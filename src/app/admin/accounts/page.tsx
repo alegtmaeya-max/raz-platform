@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requireStaff } from '@/lib/access/server';
 import { ROLE_LABELS, isStaffRole } from '@/lib/access/types';
 import { AccountControls } from '@/components/account-controls';
+import { TrainingAccessCard } from '@/components/training-access-card';
 export const metadata = { title: 'الحسابات والصلاحيات' };
 type Account = { user_id: string; full_name: string | null; email: string | null; status: string; roles: string[]; created_at: string };
 export default async function AccountsPage() {
@@ -10,6 +11,7 @@ export default async function AccountsPage() {
   if (error) throw new Error('Accounts could not be loaded');
   const accounts = (data ?? []) as Account[];
   return <><div className="page-heading"><span className="eyebrow">إدارة الوصول</span><h1>الحسابات والصلاحيات</h1><p>امنح الموظف الأدوار التي يحتاجها فقط، ووثّق سبب كل تغيير.</p></div>
+    <TrainingAccessCard userId={context.user_id} enabled={context.roles.includes('training_admin')} mfaRecent={context.mfa_recent} />
     {!context.mfa_recent && <div className="notice workspace-note"><p>أعد التحقق الإضافي قبل تعديل حساب أو صلاحية.</p><Link href="/staff/mfa">تأكيد التحقق</Link></div>}
     <p className="hint">تعرض القائمة أحدث ٢٠٠ حساب. إنشاء الموظفين واستعادة هويتهم يتمان بإجراء موثق لدى مسؤول المركز.</p>
     <div className="account-list workspace-note">{accounts.length ? accounts.map((account) => <article className="panel" key={account.user_id}>
