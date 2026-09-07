@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
 
 test('migration enforces catalog visibility, enrollment isolation and exact attendance in PostgreSQL', async () => {
@@ -17,7 +17,10 @@ test('migration enforces catalog visibility, enrollment isolation and exact atte
       grant usage on schema auth to anon, authenticated;
       grant execute on function auth.uid() to anon, authenticated;
     `);
-    await db.exec(await readFile(new URL('../supabase/migrations/202609060001_foundation.sql', import.meta.url), 'utf8'));
+    const migrations = new URL('../supabase/migrations/', import.meta.url);
+    for (const file of (await readdir(migrations)).filter((name) => name.endsWith('.sql')).sort()) {
+      await db.exec(await readFile(new URL(file, migrations), 'utf8'));
+    }
     await db.exec(`
       insert into auth.users values ('00000000-0000-4000-8000-000000000001'), ('00000000-0000-4000-8000-000000000002');
       insert into public.courses(id,slug,title,summary,status) values
