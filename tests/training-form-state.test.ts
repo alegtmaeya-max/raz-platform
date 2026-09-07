@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createTrainingDraft, trainingDraftReducer } from '../src/components/training/form-controls';
+
+test('saving a sibling form preserves unsaved fields together with their original concurrency token', () => {
+  const initial = createTrainingDraft({ title: 'عنوان محفوظ', capacity: '20' }, 3);
+  const draft = trainingDraftReducer(initial, { type: 'edit', name: 'title', value: 'عنوان أعمل عليه' });
+  const afterSiblingSave = trainingDraftReducer(draft, {
+    type: 'refresh', defaults: { title: 'عنوان عُدّل في تبويب آخر', capacity: '25' }, version: 4,
+  });
+  assert.equal(afterSiblingSave.values.title, 'عنوان أعمل عليه');
+  assert.equal(afterSiblingSave.values.capacity, '20');
+  assert.equal(afterSiblingSave.version, 3, 'a stale payload must not acquire permission to overwrite version 4');
+  assert.equal(afterSiblingSave.dirty, true);
+  assert.equal(initial.values.title, 'عنوان محفوظ');
+});
+
+test('untouched forms receive both the latest values and version after another action', () => {
+  const refreshed = trainingDraftReducer(createTrainingDraft({ capacity: '20' }, 3), {
+    type: 'refresh', defaults: { capacity: '25' }, version: 4,
+  });
+  assert.deepEqual(refreshed, { values: { capacity: '25' }, version: 4, dirty: false });
+});
+
+test('own save advances the version while a following refresh cannot erase a newer edit', () => {
+  const defaults = { title: 'عنوان محفوظ' };
+  const edited = trainingDraftReducer(createTrainingDraft(defaults, 3), { type: 'edit', name: 'title', value: 'العنوان الجديد' });
+  const saved = trainingDraftReducer(edited, { type: 'saved', defaults, reset: false, sourceVersion: 3, savedVersion: 4 });
+  assert.deepEqual(saved, { values: { title: 'العنوان الجديد' }, version: 4, dirty: false });
+  const nextEdit = trainingDraftReducer(saved, { type: 'edit', name: 'title', value: 'تحسين إضافي' });
+  const refreshed = trainingDraftReducer(nextEdit, { type: 'refresh', defaults: { title: 'العنوان الجديد' }, version: 4 });
+  assert.equal(refreshed.values.title, 'تحسين إضافي');
+  assert.equal(refreshed.version, 4);
+  assert.equal(refreshed.dirty, true);
+});
+
+test('reusable creation forms keep version zero after success so the next record can be created', () => {
+  const defaults = { name: '', active: 'true' };
+  const edited = trainingDraftReducer(createTrainingDraft(defaults, 0), { type: 'edit', name: 'name', value: 'تصنيف أول' });
+  const saved = trainingDraftReducer(edited, { type: 'saved', defaults, reset: true, sourceVersion: 0, savedVersion: 1 });
+  assert.deepEqual(saved, { values: defaults, version: 0, dirty: false });
+  const next = trainingDraftReducer(saved, { type: 'edit', name: 'name', value: 'تصنيف ثانٍ' });
+  assert.equal(next.version, 0);
+  assert.equal(next.values.name, 'تصنيف ثانٍ');
+});
+
+test('out-of-order refreshes cannot roll back a successful save but a newer server version can refresh a clean form', () => {
+  const defaults = { title: 'النسخة القديمة' };
+  const edited = trainingDraftReducer(createTrainingDraft(defaults, 3), { type: 'edit', name: 'title', value: 'نسختي المحفوظة' });
+  const saved = trainingDraftReducer(edited, { type: 'saved', defaults, reset: false, sourceVersion: 3, savedVersion: 4 });
+  const staleRefresh = trainingDraftReducer(saved, { type: 'refresh', defaults, version: 3 });
+  assert.equal(staleRefresh.values.title, 'نسختي المحفوظة');
+  assert.equal(staleRefresh.version, 4);
+  const newerRefresh = trainingDraftReducer(staleRefresh, { type: 'refresh', defaults: { title: 'تحديث لاحق محفوظ' }, version: 5 });
+  assert.equal(newerRefresh.values.title, 'تحديث لاحق محفوظ');
+  assert.equal(newerRefresh.version, 5);
+});

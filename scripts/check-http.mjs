@@ -22,6 +22,7 @@ try {
     ['/admin/accounts', 307, '/staff/access'], ['/admin/audit', 307, '/staff/access'],
     ['/admin/security', 307, '/staff/access'],
     ['/admin/training', 307, '/staff/access'], ['/admin/training/courses', 307, '/staff/access'],
+    ['/admin/training/courses/new', 307, '/staff/access'],
     ['/admin/training/offerings/00000000-0000-4000-8000-000000000099', 307, '/staff/access'],
     ['/trainer', 307, '/staff/access'], ['/trainer/offerings/00000000-0000-4000-8000-000000000099', 307, '/staff/access'],
     ['/my-courses/00000000-0000-4000-8000-000000000099', 307, '/access'], ['/staff/mfa', 307, '/staff/access'],

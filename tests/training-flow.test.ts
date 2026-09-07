@@ -13,11 +13,11 @@ test('M2 form contract reaches published anonymous catalog with exact Riyadh dat
     await db.query('select public.admin_set_role($1,$2,true,$3)', [userId(1), 'training_admin', 'Isolated training form integration']);
     async function submit(entity: string, fields: Record<string, string>) {
       const form = new FormData();
-      Object.entries({ entity, expected_version: '0', reason: 'اختبار معزول لحفظ التدريب', ...fields }).forEach(([k,v]) => form.set(k,v));
+      Object.entries({ entity, expected_version: '0', ...fields }).forEach(([k,v]) => form.set(k,v));
       const parsed = parseTrainingChange(form, 'save');
       assert.ok(parsed.params && 'payload' in parsed.params, parsed.error ?? 'Form parsing failed');
       const p = parsed.params;
-      return (await db.query<{ result: { id: string; version: number } }>('select public.training_save($1,$2,$3,$4) as result', [p.entity, JSON.stringify(p.payload), p.expected_version, p.reason])).rows[0].result;
+      return (await db.query<{ result: { id: string; version: number } }>('select public.training_save($1,$2,$3) as result', [p.entity, JSON.stringify(p.payload), p.expected_version])).rows[0].result;
     }
     const category = await submit('category', { name: 'التطوير المهني', slug: 'career', description: '', active: 'true' });
     const course = await submit('course', { title: 'مهارات القيادة', slug: 'leadership', summary: 'برنامج عملي لبناء مهارات القيادة والتواصل', outcomes: 'إدارة الاجتماعات\nتطوير مهارات التواصل', audience: 'قادة الفرق', prerequisites: '', category_id: category.id });

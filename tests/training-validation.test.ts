@@ -25,3 +25,45 @@ test('training submission keeps create/update versions consistent and rejects ma
   form.set('id', 'tampered'); assert.ok(parseTrainingChange(form, 'save').error);
   form.delete('id'); form.set('expected_version', '0'); form.set('active', 'yes'); assert.ok(parseTrainingChange(form, 'save').error);
 });
+
+function trainingForm(fields: Record<string, string>) {
+  const form = new FormData();
+  Object.entries(fields).forEach(([key, value]) => form.set(key, value));
+  return form;
+}
+test('Arabic course creation needs no manual URL or reason; editing never silently replaces a URL', () => {
+  const form = trainingForm({ entity: 'course', expected_version: '0', title: 'مهارات التدريب', summary: 'برنامج تطوير مهارات التدريب والتواصل', outcomes: '', audience: '', prerequisites: '', category_id: '' });
+  const result = parseTrainingChange(form, 'save');
+  assert.ok(result.params?.payload, result.error ?? 'Course parsing failed');
+  assert.match(String(result.params.payload.slug), /^course-[a-f0-9]{16}$/);
+  assert.equal('reason' in result.params, false);
+  form.set('id', '00000000-0000-4000-8000-000000000001'); form.set('expected_version', '2');
+  assert.match(parseTrainingChange(form, 'save').error ?? '', /الرابط/);
+  form.set('slug', 'existing-course');
+  const edit = parseTrainingChange(form, 'save');
+  assert.ok(edit.params?.payload);
+  assert.equal(edit.params.payload.slug, 'existing-course');
+});
+test('registration defaults apply only on creation and never erase existing edited windows', () => {
+  const form = trainingForm({ entity: 'offering', expected_version: '0', course_id: '00000000-0000-4000-8000-000000000001', starts_at: '2060-10-01T09:00', ends_at: '2060-10-01T13:00', delivery_mode: 'online', location: '', price_sar: '0', capacity: '20', attendance_percent: '80', completion_requirements: '' });
+  const now = new Date('2060-09-01T10:15:47Z');
+  const created = parseTrainingChange(form, 'save', now);
+  assert.ok(created.params?.payload, created.error ?? 'Offering creation failed');
+  assert.equal(created.params.payload.registration_opens_at, '2060-09-01T10:15:00.000Z');
+  assert.equal(created.params.payload.registration_closes_at, '2060-10-01T06:00:00.000Z');
+  form.set('id', '00000000-0000-4000-8000-000000000002'); form.set('expected_version', '3');
+  assert.ok(parseTrainingChange(form, 'save', now).error);
+  form.set('registration_opens_at', '2060-09-02T09:00'); form.set('registration_closes_at', '2060-09-20T17:00');
+  const edited = parseTrainingChange(form, 'save', now);
+  assert.ok(edited.params?.payload, edited.error ?? 'Offering editing failed');
+  assert.equal(edited.params.payload.registration_opens_at, '2060-09-02T06:00:00.000Z');
+  assert.equal(edited.params.payload.registration_closes_at, '2060-09-20T14:00:00.000Z');
+});
+test('one-step publication and routine assignments need no reason and retain concurrency guards', () => {
+  const form = trainingForm({ offering_id: '00000000-0000-4000-8000-000000000001', expected_version: '4', expected_course_version: '3' });
+  assert.deepEqual(parseTrainingChange(form, 'publish').params, { offering_id: '00000000-0000-4000-8000-000000000001', expected_version: 4, expected_course_version: 3 });
+  form.delete('expected_course_version'); assert.ok(parseTrainingChange(form, 'publish').error);
+  form.set('trainer_id', '00000000-0000-4000-8000-000000000002'); form.set('enabled', 'true');
+  const assignment = parseTrainingChange(form, 'assign');
+  assert.ok(assignment.params); assert.equal('reason' in assignment.params, false);
+});

@@ -52,32 +52,38 @@ function date(form: FormData, key: string) {
   if (!value) throw new Error('راجع التاريخ والوقت بتوقيت مكة.');
   return value;
 }
-function slug(form: FormData) {
-  const value = bounded(form, 'slug', 1, 120);
+function slug(form: FormData, entity: 'course' | 'category', creating: boolean) {
+  const supplied = stringValue(form, 'slug');
+  if (!supplied && !creating) throw new Error('احتفظ بالرابط المختصر الحالي أو أدخل رابطًا بديلًا صالحًا.');
+  // New Arabic titles need no manual transliteration. Existing URLs are never regenerated.
+  const value = !supplied && creating ? `${entity}-${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}` : bounded(form, 'slug', 1, 120);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(value)) throw new Error('الرابط المختصر يقبل حروفًا إنجليزية صغيرة وأرقامًا وشرطات بين الكلمات.');
   return value;
 }
-export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' | 'assign') {
+export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' | 'assign' | 'publish', now = new Date()) {
   try {
-    const reason = bounded(form, 'reason', 8, 500);
     const expected_version = integer(form, 'expected_version', 0, 2147483647);
-    if (kind === 'assign') return { params: { offering_id: uuid(form, 'offering_id'), trainer_id: uuid(form, 'trainer_id'), enabled: boolean(form, 'enabled'), expected_version, reason } };
+    if (kind === 'publish') {
+      if (expected_version < 1) throw new Error('حدّث الصفحة لتحميل إصدار الدفعة الحالي.');
+      return { params: { offering_id: uuid(form, 'offering_id'), expected_version, expected_course_version: integer(form, 'expected_course_version', 1, 2147483647) } };
+    }
+    if (kind === 'assign') return { params: { offering_id: uuid(form, 'offering_id'), trainer_id: uuid(form, 'trainer_id'), enabled: boolean(form, 'enabled'), expected_version } };
     const entity = stringValue(form, 'entity') as TrainingEntity;
     if (!entities.includes(entity)) throw new Error('اختر نوع سجل صحيحًا.');
     if (kind === 'transition') {
       const new_status = stringValue(form, 'new_status');
       if (!['course', 'offering'].includes(entity) || !['draft', 'published', 'closed', 'archived'].includes(new_status) || expected_version < 1) throw new Error('اختر حالة صحيحة للسجل.');
-      return { params: { entity, entity_id: uuid(form, 'entity_id'), expected_version, new_status, reason } };
+      return { params: { entity, entity_id: uuid(form, 'entity_id'), expected_version, new_status } };
     }
     const id = uuid(form, 'id', true);
     if ((id && expected_version === 0) || (!id && expected_version !== 0)) throw new Error('حدّث الصفحة لتحميل إصدار السجل الحالي.');
     const payload: Record<string, unknown> = id ? { id } : {};
-    if (entity === 'category') Object.assign(payload, { name: bounded(form, 'name', 2, 120), slug: slug(form), description: bounded(form, 'description', 0, 2000), active: boolean(form, 'active') });
+    if (entity === 'category') Object.assign(payload, { name: bounded(form, 'name', 2, 120), slug: slug(form, 'category', !id), description: bounded(form, 'description', 0, 2000), active: boolean(form, 'active') });
     if (entity === 'trainer') Object.assign(payload, { display_name: bounded(form, 'display_name', 2, 160), bio: bounded(form, 'bio', 0, 4000), specialty: bounded(form, 'specialty', 0, 200), user_id: uuid(form, 'user_id', true), active: boolean(form, 'active') });
     if (entity === 'course') {
       const outcomes = bounded(form, 'outcomes', 0, 10000).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
       if (outcomes.length > 30 || outcomes.some(x => x.length > 500)) throw new Error('أدخل حتى ٣٠ مخرجًا، بحد أقصى ٥٠٠ حرف لكل مخرج.');
-      Object.assign(payload, { slug: slug(form), title: bounded(form, 'title', 3, 180), summary: bounded(form, 'summary', 10, 2000), outcomes, audience: bounded(form, 'audience', 0, 2000), prerequisites: bounded(form, 'prerequisites', 0, 2000), category_id: uuid(form, 'category_id', true) });
+      Object.assign(payload, { slug: slug(form, 'course', !id), title: bounded(form, 'title', 3, 180), summary: bounded(form, 'summary', 10, 2000), outcomes, audience: bounded(form, 'audience', 0, 2000), prerequisites: bounded(form, 'prerequisites', 0, 2000), category_id: uuid(form, 'category_id', true) });
     }
     if (entity === 'offering' || entity === 'session') {
       const starts_at = date(form, 'starts_at'), ends_at = date(form, 'ends_at');
@@ -90,11 +96,12 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
       if (price_halalas === null || attendance_threshold_bps === null) throw new Error('أدخل سعرًا غير سالب ونسبة حضور من ٠ إلى ١٠٠، بمنزلتين عشريتين كحد أقصى.');
       const delivery_mode = stringValue(form, 'delivery_mode');
       if (!['online', 'in_person'].includes(delivery_mode)) throw new Error('اختر طريقة تقديم الدورة.');
-      const registration_opens_at = date(form, 'registration_opens_at'), registration_closes_at = date(form, 'registration_closes_at');
+      const registration_opens_at = !id && !stringValue(form, 'registration_opens_at') ? new Date(Math.floor(now.getTime() / 60000) * 60000).toISOString() : date(form, 'registration_opens_at');
+      const registration_closes_at = !id && !stringValue(form, 'registration_closes_at') ? String(payload.starts_at) : date(form, 'registration_closes_at');
       if (registration_opens_at >= registration_closes_at || registration_closes_at > String(payload.starts_at)) throw new Error('نافذة التسجيل يجب أن تنتهي بعد فتحها وقبل بدء الدفعة أو عند بدئها.');
       Object.assign(payload, { course_id: uuid(form, 'course_id'), registration_opens_at, registration_closes_at, delivery_mode, location: bounded(form, 'location', 0, 500), price_halalas, capacity: integer(form, 'capacity', 1, 2147483647), attendance_threshold_bps, completion_requirements: bounded(form, 'completion_requirements', 0, 4000) });
     }
     if (entity === 'session') Object.assign(payload, { offering_id: uuid(form, 'offering_id'), title: bounded(form, 'title', 2, 180), active: boolean(form, 'active') });
-    return { params: { entity, payload, expected_version, reason } };
+    return { params: { entity, payload, expected_version } };
   } catch (error) { return { error: error instanceof Error ? error.message : 'راجع البيانات المدخلة.' }; }
 }

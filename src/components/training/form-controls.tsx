@@ -1,0 +1,29 @@
+export type TrainingFields = Record<string, string>;
+export type TrainingDraft = { values: TrainingFields; version?: number; dirty: boolean };
+export type TrainingDraftEvent =
+  | { type: 'edit'; name: string; value: string }
+  | { type: 'refresh'; defaults: TrainingFields; version?: number }
+  | { type: 'saved'; defaults: TrainingFields; sourceVersion?: number; savedVersion?: number; reset: boolean };
+
+export function createTrainingDraft(values: TrainingFields, version?: number): TrainingDraft {
+  return { values, version, dirty: false };
+}
+
+// A draft and its concurrency token are one snapshot. Refreshes from another
+// form may replace untouched state, but must never attach a newer token to an
+// older unsaved payload. The database can then reject an actual stale write.
+export function trainingDraftReducer(state: TrainingDraft, event: TrainingDraftEvent): TrainingDraft {
+  if (event.type === 'edit') return { ...state, values: { ...state.values, [event.name]: event.value }, dirty: true };
+  if (event.type === 'refresh') {
+    if (state.dirty) return state;
+    // A save result can arrive before the refreshed server tree. Never roll
+    // a confirmed version back to the older props still on the screen.
+    if (state.version !== undefined && event.version !== undefined && event.version < state.version) return state;
+    return createTrainingDraft(event.defaults, event.version);
+  }
+  return {
+    values: event.reset ? event.defaults : state.values,
+    version: event.sourceVersion === undefined ? undefined : event.reset && event.sourceVersion === 0 ? 0 : event.savedVersion ?? state.version,
+    dirty: false,
+  };
+}
