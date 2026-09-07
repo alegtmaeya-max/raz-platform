@@ -29,6 +29,7 @@ jobs:
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ''
       NEXT_PUBLIC_PHONE_AUTH_ENABLED: 'false'
       NEXT_PUBLIC_TURNSTILE_SITE_KEY: ''
+      RAZ_HTTP_EXPECT_LOGIN: 'unconfigured'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

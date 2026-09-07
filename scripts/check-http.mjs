@@ -2,6 +2,9 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import assert from 'node:assert/strict';
 
+const expectedLogin = process.env.RAZ_HTTP_EXPECT_LOGIN ?? 'form';
+assert.ok(['form', 'unconfigured'].includes(expectedLogin), 'RAZ_HTTP_EXPECT_LOGIN must be form or unconfigured');
+
 // Anonymous HTTP integration against the built application. This is not browser
 // or provider QA; it creates no accounts, cookies, roles, courses or payments.
 const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '4180'], { stdio: ['ignore', 'pipe', 'pipe'] });
@@ -36,8 +39,14 @@ try {
       assert.match(response.headers.get('cache-control') ?? '', /no-store/, `${path}: private cache`);
     }
     if (path === '/staff/access') {
-      assert.match(body, /دخول الموظفين/); assert.match(body, /البريد الإلكتروني للعمل/);
-      assert.match(body, /dir="rtl"/); assert.match(body, /autocomplete="current-password"/i);
+      assert.match(body, /دخول الموظفين/); assert.match(body, /dir="rtl"/);
+      if (expectedLogin === 'unconfigured') {
+        assert.match(body, /دخول فريق العمل غير متاح حاليًا/);
+        assert.doesNotMatch(body, /<input[^>]*type="password"/i, 'Unconfigured login must not accept credentials');
+      } else {
+        assert.match(body, /البريد الإلكتروني للعمل/);
+        assert.match(body, /autocomplete="current-password"/i);
+      }
     }
     console.log(`PASS ${path}: ${response.status}${location ? ` -> ${location}` : ''}`);
   }
