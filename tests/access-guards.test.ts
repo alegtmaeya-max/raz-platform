@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { isDefinitivelyInvalidSession, parseAccessContext, staffAccessDecision, validChangeInput, type AccessContext } from '../src/lib/access/types';
+
+const admin: AccessContext = {
+  user_id: '00000000-0000-4000-8000-000000000001', status: 'active', session_valid: true,
+  roles: ['system_admin'], aal: 'aal2', staff_verified: true, mfa_recent: true,
+};
+
+test('only definitive session rejection permits local cleanup; provider outages and bans do not imply revocation', () => {
+  for (const error of [{ name: 'AuthSessionMissingError' }, { code: 'bad_jwt' }, { code: 'user_not_found' }]) assert.equal(isDefinitivelyInvalidSession(error), true);
+  for (const error of [null, {}, { name: 'AuthRetryableFetchError' }, { code: 'user_banned' }, { code: 'unexpected_failure' }]) assert.equal(isDefinitivelyInvalidSession(error), false);
+});
+
+test('staff guard requires independent identity, session, role and MFA evidence', () => {
+  assert.equal(staffAccessDecision(null), 'login');
+  assert.equal(staffAccessDecision({ ...admin, session_valid: false }), 'login');
+  assert.equal(staffAccessDecision({ ...admin, status: 'disabled' }), 'disabled');
+  assert.equal(staffAccessDecision({ ...admin, roles: [] }), 'forbidden');
+  assert.equal(staffAccessDecision({ ...admin, aal: 'aal1' }), 'mfa');
+  assert.equal(staffAccessDecision({ ...admin, staff_verified: false }), 'mfa');
+  assert.equal(staffAccessDecision(admin, 'system_admin'), 'allow');
+});
+
+test('a staff role or MFA alone never gives system administrator access', () => {
+  for (const role of ['training_admin', 'trainer', 'finance', 'support'] as const) {
+    assert.equal(staffAccessDecision({ ...admin, roles: [role] }, 'system_admin'), 'forbidden');
+  }
+  assert.equal(staffAccessDecision({ ...admin, roles: ['finance', 'trainer'] }, 'system_admin'), 'forbidden');
+  assert.equal(staffAccessDecision({ ...admin, roles: ['system_admin', 'trainer'] }, 'trainer'), 'allow');
+  assert.equal(staffAccessDecision({ ...admin, mfa_recent: false }, 'system_admin', true), 'reauth');
+  assert.equal(staffAccessDecision({ ...admin, mfa_recent: false }, 'system_admin'), 'allow');
+});
+
+test('malformed or expanded authorization responses fail closed', () => {
+  assert.deepEqual(parseAccessContext(admin), admin);
+  for (const value of [null, [], {}, { ...admin, roles: ['owner'] }, { ...admin, roles: 'system_admin' },
+    { ...admin, session_valid: 'true' }, { ...admin, mfa_recent: undefined }, { ...admin, user_id: null }]) {
+    assert.equal(parseAccessContext(value), null);
+  }
+});
+
+test('administrative changes require an explicit UUID and a bounded nonblank reason', () => {
+  const form = new FormData();
+  form.set('user_id', admin.user_id); form.set('reason', '  نقل مهام الموظف  ');
+  assert.deepEqual(validChangeInput(form), { userId: admin.user_id, reason: 'نقل مهام الموظف' });
+  form.set('reason', '        '); assert.equal(validChangeInput(form), null);
+  form.set('reason', 'a'.repeat(501)); assert.equal(validChangeInput(form), null);
+  form.set('reason', 'سبب معتمد'); form.set('user_id', 'someone@example.com');
+  assert.equal(validChangeInput(form), null);
+});

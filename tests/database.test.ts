@@ -1,28 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, readdir } from 'node:fs/promises';
-import { PGlite } from '@electric-sql/pglite';
+import { asAnon, asUser, createDatabase, createUser } from './helpers/database';
 
 test('migration enforces catalog visibility, enrollment isolation and exact attendance in PostgreSQL', async () => {
-  const db = new PGlite();
+  const db = await createDatabase();
   try {
-    // Minimal Supabase Auth surface; production uses Supabase's own verified JWT context.
+    await createUser(db, 1);
+    await createUser(db, 2);
     await db.exec(`
-      create role anon; create role authenticated; create role service_role bypassrls;
-      create schema auth;
-      create table auth.users (id uuid primary key);
-      create function auth.uid() returns uuid language sql stable as $$
-        select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
-      $$;
-      grant usage on schema auth to anon, authenticated;
-      grant execute on function auth.uid() to anon, authenticated;
-    `);
-    const migrations = new URL('../supabase/migrations/', import.meta.url);
-    for (const file of (await readdir(migrations)).filter((name) => name.endsWith('.sql')).sort()) {
-      await db.exec(await readFile(new URL(file, migrations), 'utf8'));
-    }
-    await db.exec(`
-      insert into auth.users values ('00000000-0000-4000-8000-000000000001'), ('00000000-0000-4000-8000-000000000002');
       insert into public.courses(id,slug,title,summary,status) values
         ('10000000-0000-4000-8000-000000000001','published','دورة منشورة','وصف الدورة المنشورة للاختبار','published'),
         ('10000000-0000-4000-8000-000000000002','draft','دورة مسودة','وصف الدورة المسودة للاختبار','draft'),
@@ -35,11 +20,11 @@ test('migration enforces catalog visibility, enrollment isolation and exact atte
         ('00000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000001','pending'),
         ('00000000-0000-4000-8000-000000000002','20000000-0000-4000-8000-000000000003','active');
     `);
-    await db.exec('set role anon;');
+    await asAnon(db);
     assert.equal((await db.query('select * from public.courses')).rows.length, 1);
     assert.equal((await db.query('select * from public.offerings')).rows.length, 1);
     await assert.rejects(db.query('select * from public.enrollments'), /permission denied/);
-    await db.exec("reset role; set role authenticated; set request.jwt.claim.sub = '00000000-0000-4000-8000-000000000001';");
+    await asUser(db, 1);
     assert.equal((await db.query('select * from public.profiles')).rows.length, 1);
     const enrolled = await db.query<{ learner_id: string }>('select * from public.enrollments');
     assert.equal(enrolled.rows.length, 1);
@@ -52,7 +37,7 @@ test('migration enforces catalog visibility, enrollment isolation and exact atte
     await db.exec("update public.profiles set full_name = 'المتدرب الأول';");
     assert.equal((await db.query("update public.profiles set full_name = 'محاولة' where id = '00000000-0000-4000-8000-000000000002' returning id")).rows.length, 0);
     await assert.rejects(db.query("update public.profiles set id = '00000000-0000-4000-8000-000000000003'"), /permission denied/);
-    await db.exec("set request.jwt.claim.sub = '00000000-0000-4000-8000-000000000002';");
+    await asUser(db, 2);
     assert.equal((await db.query('select * from public.courses')).rows.length, 2);
     assert.equal((await db.query('select * from public.offerings')).rows.length, 2);
     assert.equal((await db.query('select * from public.enrollments')).rows.length, 1);

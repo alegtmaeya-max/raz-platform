@@ -1,0 +1,42 @@
+export const STAFF_ROLES = ['system_admin', 'training_admin', 'trainer', 'finance', 'support'] as const;
+export type StaffRole = typeof STAFF_ROLES[number];
+export const ROLE_LABELS: Record<StaffRole, string> = {
+  system_admin: 'مدير النظام', training_admin: 'إدارة التدريب', trainer: 'المدرب', finance: 'المالية', support: 'الدعم',
+};
+export type AccessContext = {
+  user_id: string; status: 'active' | 'disabled'; session_valid: boolean;
+  roles: StaffRole[]; aal: string; staff_verified: boolean; mfa_recent: boolean;
+};
+export type ActionResult = { error?: string; message?: string };
+export function isDefinitivelyInvalidSession(error: { name?: string; code?: string } | null): boolean {
+  return Boolean(error && (error.name === 'AuthSessionMissingError' || error.code === 'bad_jwt' || error.code === 'user_not_found'));
+}
+export function isStaffRole(value: string): value is StaffRole {
+  return (STAFF_ROLES as readonly string[]).includes(value);
+}
+export function parseAccessContext(value: unknown): AccessContext | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  if (typeof v.user_id !== 'string' || !v.user_id || !['active', 'disabled'].includes(String(v.status))
+    || typeof v.session_valid !== 'boolean' || typeof v.staff_verified !== 'boolean'
+    || typeof v.mfa_recent !== 'boolean' || typeof v.aal !== 'string'
+    || !Array.isArray(v.roles) || !v.roles.every((r) => typeof r === 'string' && isStaffRole(r))) return null;
+  return v as AccessContext;
+}
+export type AccessDecision = 'allow' | 'login' | 'disabled' | 'forbidden' | 'mfa' | 'reauth';
+export function staffAccessDecision(context: AccessContext | null, role?: StaffRole, recent = false): AccessDecision {
+  if (!context) return 'login';
+  if (context.status !== 'active') return 'disabled';
+  if (!context.session_valid) return 'login';
+  if (!context.roles.length) return 'forbidden';
+  if (context.aal !== 'aal2' || !context.staff_verified) return 'mfa';
+  if (role && !context.roles.includes(role)) return 'forbidden';
+  if (recent && !context.mfa_recent) return 'reauth';
+  return 'allow';
+}
+export function validChangeInput(form: FormData) {
+  const userId = form.get('user_id'); const reason = form.get('reason');
+  if (typeof userId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)
+    || typeof reason !== 'string' || reason.trim().length < 8 || reason.trim().length > 500) return null;
+  return { userId, reason: reason.trim() };
+}

@@ -1,0 +1,54 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import assert from 'node:assert/strict';
+
+// Anonymous HTTP integration against the built application. This is not browser
+// or provider QA; it creates no accounts, cookies, roles, courses or payments.
+const child = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '4180'], { stdio: ['ignore', 'pipe', 'pipe'] });
+const exited = once(child, 'exit');
+let readyTimer;
+try {
+  await new Promise((resolve, reject) => {
+    readyTimer = setTimeout(() => reject(new Error('HTTP test server did not become ready')), 15000);
+    child.stdout.on('data', (data) => { if (data.toString().includes('Ready')) { clearTimeout(readyTimer); resolve(); } });
+    child.once('error', reject);
+    child.once('exit', (code) => reject(new Error(`HTTP test server exited with ${code}`)));
+  });
+  const cases = [
+    ['/staff/access', 200, null], ['/admin', 307, '/staff/access'],
+    ['/admin/accounts', 307, '/staff/access'], ['/admin/audit', 307, '/staff/access'],
+    ['/admin/security', 307, '/staff/access'], ['/staff/mfa', 307, '/staff/access'],
+    ['/my-courses', 307, '/access'], ['/access-denied', 200, null], ['/not-a-real-page', 404, null],
+  ];
+  for (const [path, expectedStatus, location] of cases) {
+    const response = await fetch(`http://127.0.0.1:4180${path}`, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
+    const body = await response.text();
+    if (location && response.status === 200) {
+      // Next.js streaming redirects use a meta refresh once headers were sent.
+      const meta = body.match(/<meta[^>]*id="__next-page-redirect"[^>]*>/)?.[0] ?? '';
+      assert.ok(meta.includes(`url=${location}"`), `${path}: missing safe streamed redirect`);
+    } else {
+      assert.equal(response.status, expectedStatus, path);
+      if (location) assert.equal(response.headers.get('location'), location, path);
+    }
+    if (location) assert.doesNotMatch(body, /معرف الحساب:|أحدث ١٠٠ إجراء|تعديل الصلاحيات/, `${path}: private page content`);
+    if (path.startsWith('/admin') || path.startsWith('/staff') || path === '/my-courses') {
+      assert.match(response.headers.get('cache-control') ?? '', /no-store/, `${path}: private cache`);
+    }
+    if (path === '/staff/access') {
+      assert.match(body, /دخول الموظفين/); assert.match(body, /البريد الإلكتروني للعمل/);
+      assert.match(body, /dir="rtl"/); assert.match(body, /autocomplete="current-password"/i);
+    }
+    console.log(`PASS ${path}: ${response.status}${location ? ` -> ${location}` : ''}`);
+  }
+  for (const path of ['/raz-logo.png', '/fonts/arabic-400.woff']) {
+    const response = await fetch(`http://127.0.0.1:4180${path}`, { signal: AbortSignal.timeout(10000) });
+    assert.equal(response.status, 200, path);
+    assert.ok((await response.arrayBuffer()).byteLength > 0, path);
+    console.log(`PASS asset ${path}`);
+  }
+} finally {
+  clearTimeout(readyTimer);
+  if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
+  await exited;
+}
