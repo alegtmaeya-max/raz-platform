@@ -9,7 +9,7 @@ const config: NextConfig = {
       { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
       { key: 'X-Frame-Options', value: 'DENY' },
       { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-    ] }, ...['/admin/:path*', '/staff/:path*', '/my-courses/:path*', '/access-denied'].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0' }] }))];
+    ] }, ...['/admin/:path*', '/staff/:path*', '/trainer/:path*', '/my-courses/:path*', '/access-denied'].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0' }] }))];
   },
 };
 export default config;

@@ -1,0 +1,20 @@
+import 'server-only';
+import { requireLearner, requireStaff } from '@/lib/access/server';
+import type { OfferingContext, TrainingWorkspace } from './types';
+import { UUID_PATTERN } from './validation';
+
+export async function readTrainingWorkspace(): Promise<TrainingWorkspace> {
+  const { db } = await requireStaff('training_admin');
+  const { data, error } = await db.rpc('training_workspace');
+  const keys: Array<keyof TrainingWorkspace> = ['courses', 'offerings', 'categories', 'trainers', 'sessions', 'assignments', 'trainer_accounts'];
+  if (error || !data || keys.some(key => !Array.isArray(data[key]))) throw new Error('Training workspace could not be loaded');
+  return data as TrainingWorkspace;
+}
+export async function readOfferingContext(id: string, role: 'learner' | 'trainer'): Promise<OfferingContext | null> {
+  const { db } = role === 'trainer' ? await requireStaff('trainer') : await requireLearner();
+  if (!UUID_PATTERN.test(id)) return null;
+  const { data, error } = await db.rpc('training_offering_context', { offering_id: id });
+  if (error?.code === '42501' || error?.code === '22023') return null;
+  if (error || !data || !data.course || !data.offering || !Array.isArray(data.sessions) || !Array.isArray(data.trainers)) throw new Error('Offering context could not be loaded');
+  return data as OfferingContext;
+}

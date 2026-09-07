@@ -1,0 +1,13 @@
+import { readTrainingWorkspace } from '@/lib/training/server';
+import { CategoryForm } from '@/components/training/entity-forms';
+import { ActiveBadge, TrainingHeading, EmptyTraining } from '@/components/training/display';
+
+export default async function TrainingCategories() {
+  const { categories } = await readTrainingWorkspace();
+  return <><TrainingHeading title="تصنيفات الدورات" description="نظّم الدورات حسب المجالات ليسهل على المتدرب الوصول إلى ما يناسبه." />
+    <section className="panel training-section" id="new-category"><h2>إضافة تصنيف</h2><CategoryForm /></section>
+    <section className="training-section"><div className="training-section-heading"><h2>التصنيفات الحالية</h2><span className="hint">{categories.length.toLocaleString('ar-SA')} تصنيف</span></div>
+      {categories.length ? <div className="training-list">{categories.map((category) => <article className="panel" key={`${category.id}:${category.version}`}><div className="training-section-heading"><h3>{category.name}</h3><ActiveBadge active={category.active} /></div>{category.description && <p>{category.description}</p>}<details className="training-edit"><summary>تعديل التصنيف</summary><CategoryForm item={category} /></details></article>)}</div> : <EmptyTraining title="أضف أول تصنيف" description="مثل القيادة أو المهارات المهنية. يلزم ربط الدورة بتصنيف مفعّل قبل نشرها." />}
+    </section>
+  </>;
+}

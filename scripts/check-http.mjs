@@ -20,7 +20,11 @@ try {
   const cases = [
     ['/staff/access', 200, null], ['/admin', 307, '/staff/access'],
     ['/admin/accounts', 307, '/staff/access'], ['/admin/audit', 307, '/staff/access'],
-    ['/admin/security', 307, '/staff/access'], ['/staff/mfa', 307, '/staff/access'],
+    ['/admin/security', 307, '/staff/access'],
+    ['/admin/training', 307, '/staff/access'], ['/admin/training/courses', 307, '/staff/access'],
+    ['/admin/training/offerings/00000000-0000-4000-8000-000000000099', 307, '/staff/access'],
+    ['/trainer', 307, '/staff/access'], ['/trainer/offerings/00000000-0000-4000-8000-000000000099', 307, '/staff/access'],
+    ['/my-courses/00000000-0000-4000-8000-000000000099', 307, '/access'], ['/staff/mfa', 307, '/staff/access'],
     ['/my-courses', 307, '/access'], ['/access-denied', 200, null], ['/not-a-real-page', 404, null],
   ];
   for (const [path, expectedStatus, location] of cases) {
@@ -34,8 +38,8 @@ try {
       assert.equal(response.status, expectedStatus, path);
       if (location) assert.equal(response.headers.get('location'), location, path);
     }
-    if (location) assert.doesNotMatch(body, /معرف الحساب:|أحدث ١٠٠ إجراء|تعديل الصلاحيات/, `${path}: private page content`);
-    if (path.startsWith('/admin') || path.startsWith('/staff') || path === '/my-courses') {
+    if (location) assert.doesNotMatch(body, /معرف الحساب:|أحدث ١٠٠ إجراء|تعديل الصلاحيات|إنشاء تصنيف|إضافة دفعة|سبب الإجراء/, `${path}: private page content`);
+    if (path.startsWith('/admin') || path.startsWith('/staff') || path.startsWith('/trainer') || path.startsWith('/my-courses')) {
       assert.match(response.headers.get('cache-control') ?? '', /no-store/, `${path}: private cache`);
     }
     if (path === '/staff/access') {

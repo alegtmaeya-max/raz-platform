@@ -1,0 +1,100 @@
+import type { TrainingEntity } from './types';
+
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const entities: TrainingEntity[] = ['category', 'trainer', 'course', 'offering', 'session'];
+export function normalizeDigits(value: string) {
+  return value.trim().replace(/[٠-٩]/g, (n) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(n))).replace(/[۰-۹]/g, (n) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(n))).replace('٫', '.');
+}
+// Decimal string conversion avoids floating point money and silently rounded inputs.
+export function decimalHundredths(value: string, maximum = 2147483647): number | null {
+  const normalized = normalizeDigits(value);
+  if (!/^\d+(?:\.\d{1,2})?$/.test(normalized)) return null;
+  const [whole, fraction = ''] = normalized.split('.');
+  const amount = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
+  return Number.isSafeInteger(amount) && amount <= maximum ? amount : null;
+}
+export function toMakkahInput(value: string | null | undefined): string {
+  if (!value) return '';
+  const time = Date.parse(value);
+  return Number.isFinite(time) ? new Date(time + 3 * 60 * 60 * 1000).toISOString().slice(0, 16) : '';
+}
+export function fromMakkahInput(value: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}:00+03:00`);
+  if (!Number.isFinite(date.getTime()) || toMakkahInput(date.toISOString()) !== value) return null;
+  const year = Number(value.slice(0, 4));
+  return year >= 2000 && year <= 2200 ? date.toISOString() : null;
+}
+function stringValue(form: FormData, key: string): string { const v = form.get(key); return typeof v === 'string' ? v.trim() : ''; }
+function bounded(form: FormData, key: string, min: number, max: number) {
+  const value = stringValue(form, key);
+  if (value.length < min || value.length > max) throw new Error('راجع أطوال الحقول المطلوبة.');
+  return value;
+}
+function uuid(form: FormData, key: string, optional = false) {
+  const value = stringValue(form, key);
+  if (optional && !value) return null;
+  if (!UUID_PATTERN.test(value)) throw new Error('اختر سجلًا صحيحًا من القائمة.');
+  return value;
+}
+function integer(form: FormData, key: string, min: number, max: number) {
+  const value = normalizeDigits(stringValue(form, key));
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) < min || Number(value) > max) throw new Error('راجع السعة وإصدار السجل؛ يلزم عدد صحيح ضمن الحدود.');
+  return Number(value);
+}
+function boolean(form: FormData, key: string) {
+  const value = stringValue(form, key);
+  if (!['true', 'false'].includes(value)) throw new Error('اختر حالة صحيحة.');
+  return value === 'true';
+}
+function date(form: FormData, key: string) {
+  const value = fromMakkahInput(stringValue(form, key));
+  if (!value) throw new Error('راجع التاريخ والوقت بتوقيت مكة.');
+  return value;
+}
+function slug(form: FormData) {
+  const value = bounded(form, 'slug', 1, 120);
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(value)) throw new Error('الرابط المختصر يقبل حروفًا إنجليزية صغيرة وأرقامًا وشرطات بين الكلمات.');
+  return value;
+}
+export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' | 'assign') {
+  try {
+    const reason = bounded(form, 'reason', 8, 500);
+    const expected_version = integer(form, 'expected_version', 0, 2147483647);
+    if (kind === 'assign') return { params: { offering_id: uuid(form, 'offering_id'), trainer_id: uuid(form, 'trainer_id'), enabled: boolean(form, 'enabled'), expected_version, reason } };
+    const entity = stringValue(form, 'entity') as TrainingEntity;
+    if (!entities.includes(entity)) throw new Error('اختر نوع سجل صحيحًا.');
+    if (kind === 'transition') {
+      const new_status = stringValue(form, 'new_status');
+      if (!['course', 'offering'].includes(entity) || !['draft', 'published', 'closed', 'archived'].includes(new_status) || expected_version < 1) throw new Error('اختر حالة صحيحة للسجل.');
+      return { params: { entity, entity_id: uuid(form, 'entity_id'), expected_version, new_status, reason } };
+    }
+    const id = uuid(form, 'id', true);
+    if ((id && expected_version === 0) || (!id && expected_version !== 0)) throw new Error('حدّث الصفحة لتحميل إصدار السجل الحالي.');
+    const payload: Record<string, unknown> = id ? { id } : {};
+    if (entity === 'category') Object.assign(payload, { name: bounded(form, 'name', 2, 120), slug: slug(form), description: bounded(form, 'description', 0, 2000), active: boolean(form, 'active') });
+    if (entity === 'trainer') Object.assign(payload, { display_name: bounded(form, 'display_name', 2, 160), bio: bounded(form, 'bio', 0, 4000), specialty: bounded(form, 'specialty', 0, 200), user_id: uuid(form, 'user_id', true), active: boolean(form, 'active') });
+    if (entity === 'course') {
+      const outcomes = bounded(form, 'outcomes', 0, 10000).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      if (outcomes.length > 30 || outcomes.some(x => x.length > 500)) throw new Error('أدخل حتى ٣٠ مخرجًا، بحد أقصى ٥٠٠ حرف لكل مخرج.');
+      Object.assign(payload, { slug: slug(form), title: bounded(form, 'title', 3, 180), summary: bounded(form, 'summary', 10, 2000), outcomes, audience: bounded(form, 'audience', 0, 2000), prerequisites: bounded(form, 'prerequisites', 0, 2000), category_id: uuid(form, 'category_id', true) });
+    }
+    if (entity === 'offering' || entity === 'session') {
+      const starts_at = date(form, 'starts_at'), ends_at = date(form, 'ends_at');
+      if (ends_at <= starts_at) throw new Error('موعد النهاية يجب أن يكون بعد البداية.');
+      Object.assign(payload, { starts_at, ends_at });
+    }
+    if (entity === 'offering') {
+      const price_halalas = decimalHundredths(stringValue(form, 'price_sar'));
+      const attendance_threshold_bps = decimalHundredths(stringValue(form, 'attendance_percent'), 10000);
+      if (price_halalas === null || attendance_threshold_bps === null) throw new Error('أدخل سعرًا غير سالب ونسبة حضور من ٠ إلى ١٠٠، بمنزلتين عشريتين كحد أقصى.');
+      const delivery_mode = stringValue(form, 'delivery_mode');
+      if (!['online', 'in_person'].includes(delivery_mode)) throw new Error('اختر طريقة تقديم الدورة.');
+      const registration_opens_at = date(form, 'registration_opens_at'), registration_closes_at = date(form, 'registration_closes_at');
+      if (registration_opens_at >= registration_closes_at || registration_closes_at > String(payload.starts_at)) throw new Error('نافذة التسجيل يجب أن تنتهي بعد فتحها وقبل بدء الدفعة أو عند بدئها.');
+      Object.assign(payload, { course_id: uuid(form, 'course_id'), registration_opens_at, registration_closes_at, delivery_mode, location: bounded(form, 'location', 0, 500), price_halalas, capacity: integer(form, 'capacity', 1, 2147483647), attendance_threshold_bps, completion_requirements: bounded(form, 'completion_requirements', 0, 4000) });
+    }
+    if (entity === 'session') Object.assign(payload, { offering_id: uuid(form, 'offering_id'), title: bounded(form, 'title', 2, 180), active: boolean(form, 'active') });
+    return { params: { entity, payload, expected_version, reason } };
+  } catch (error) { return { error: error instanceof Error ? error.message : 'راجع البيانات المدخلة.' }; }
+}

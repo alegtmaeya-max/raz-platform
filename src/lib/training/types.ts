@@ -1,0 +1,14 @@
+export type TrainingEntity = 'category' | 'trainer' | 'course' | 'offering' | 'session';
+export type TrainingStatus = 'draft' | 'published' | 'closed' | 'archived';
+export const STATUS_LABELS: Record<TrainingStatus, string> = { draft: 'مسودة', published: 'منشور', closed: 'التسجيل مغلق', archived: 'مؤرشف' };
+export type Versioned = { id: string; version: number };
+export type TrainingCategory = Versioned & { name: string; slug: string; description: string; active: boolean };
+export type TrainingTrainer = Versioned & { display_name: string; bio: string; specialty: string; user_id: string | null; active: boolean };
+export type TrainingCourse = Versioned & { slug: string; title: string; summary: string; outcomes: string[]; audience: string; prerequisites: string; category_id: string | null; status: TrainingStatus };
+export type TrainingOffering = Versioned & { course_id: string; starts_at: string; ends_at: string; registration_opens_at: string; registration_closes_at: string; delivery_mode: 'online' | 'in_person'; location: string; price_halalas: number; capacity: number; attendance_threshold_bps: number; completion_requirements: string; currency: 'SAR'; status: TrainingStatus; occupied_seats: number; terms_version_id: string | null };
+export type TrainingSession = Versioned & { offering_id: string; title: string; starts_at: string; ends_at: string; active: boolean };
+export type TrainingAssignment = { offering_id: string; trainer_id: string; active: boolean };
+export type TrainerAccount = { user_id: string; full_name: string; email: string };
+export type TrainingWorkspace = { courses: TrainingCourse[]; offerings: TrainingOffering[]; categories: TrainingCategory[]; trainers: TrainingTrainer[]; sessions: TrainingSession[]; assignments: TrainingAssignment[]; trainer_accounts: TrainerAccount[] };
+export type TrainingActionResult = { error?: string; message?: string; id?: string; version?: number };
+export type OfferingContext = { course: TrainingCourse; offering: TrainingOffering; sessions: TrainingSession[]; trainers: Array<Omit<TrainingTrainer, 'user_id'>>; enrollment: { id: string; status: string } | null; terms: { price_halalas: number; attendance_threshold_bps: number; completion_requirements: string; starts_at: string; ends_at: string } | null };

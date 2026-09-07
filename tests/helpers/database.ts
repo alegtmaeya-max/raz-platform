@@ -5,7 +5,7 @@ export const userId = (n: number) => `00000000-0000-4000-8000-${String(n).padSta
 export const sessionId = (n: number) => `30000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const factorId = (n: number) => `40000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
-export async function createDatabase() {
+export async function createDatabase(options: { beforeMigration?: (db: PGlite, filename: string) => Promise<void> } = {}) {
   const db = new PGlite();
   // Isolated structural fixture only. Production JWT verification, Auth lifecycle,
   // rate limits, provider delivery and concurrent connections are not emulated.
@@ -43,6 +43,7 @@ export async function createDatabase() {
   `);
   const migrations = new URL('../../supabase/migrations/', import.meta.url);
   for (const file of (await readdir(migrations)).filter((name) => name.endsWith('.sql')).sort()) {
+    await options.beforeMigration?.(db, file);
     await db.exec(await readFile(new URL(file, migrations), 'utf8'));
   }
   return db;
