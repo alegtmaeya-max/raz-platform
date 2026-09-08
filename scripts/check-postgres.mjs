@@ -1,0 +1,306 @@
+// Native PostgreSQL QA on an ephemeral GitHub Actions service container.
+// No app dependencies, remote URLs, .env files, provider Auth or real identities.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { readFile, readdir } from 'node:fs/promises';
+import { createHash, randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+
+if (process.env.GITHUB_ACTIONS !== 'true'
+  || process.env.RAZ_QA_POSTGRES_DISPOSABLE !== 'raz_qa_service_only'
+  || !/^[a-f0-9]{64}$/.test(process.env.RAZ_QA_PG_CONTAINER ?? '')) {
+  throw new Error('This destructive fixture runner only accepts its disposable GitHub Actions PostgreSQL service. It has no remote-connection mode.');
+}
+const container = process.env.RAZ_QA_PG_CONTAINER;
+const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+  !/SUPABASE|DATABASE|POSTGRES|^PG|TURNSTILE|PHONE_AUTH|PASSWORD|TOKEN|SECRET/i.test(key)));
+const connections = [];
+const evidence = { engine: '', migrations: [], cases: [], diagnostics: [], restore: null };
+const docker = (args, options = {}) => spawn('docker', ['exec', '-i', container, ...args], { env: cleanEnv, ...options });
+
+async function command(args) {
+  return new Promise((resolve, reject) => {
+    const child = docker(args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    let out = '', error = '';
+    const timer = setTimeout(() => { child.kill(); reject(new Error(`Timed out: ${args[0]}`)); }, 60_000);
+    child.stdout.on('data', data => { out += data; });
+    child.stderr.on('data', data => { error += data; });
+    child.on('error', reject);
+    child.on('exit', code => { clearTimeout(timer); code === 0 ? resolve(out.trim()) : reject(new Error(`${args[0]} failed: ${error}`)); });
+  });
+}
+
+class Connection {
+  constructor(database = 'raz_qa') {
+    assert.ok(['raz_qa', 'raz_qa_restored'].includes(database));
+    this.child = docker(['psql', '-X', '-qAt', '-h', '/var/run/postgresql', '-U', 'postgres', '-d', database,
+      '-v', 'ON_ERROR_STOP=off', '-P', 'pager=off'], { stdio: ['pipe', 'pipe', 'pipe'] });
+    this.pending = null;
+    this.buffer = '';
+    this.error = '';
+    this.child.stdout.on('data', chunk => {
+      this.buffer += chunk;
+      let end;
+      while ((end = this.buffer.indexOf('\n')) >= 0) {
+        const line = this.buffer.slice(0, end).replace(/\r$/, '');
+        this.buffer = this.buffer.slice(end + 1);
+        if (!this.pending) continue;
+        if (line.startsWith(this.pending.marker)) {
+          const pending = this.pending;
+          this.pending = null;
+          clearTimeout(pending.timer);
+          pending.resolve({ state: line.slice(pending.marker.length).trim(), output: pending.lines.join('\n'), error: this.error });
+        } else this.pending.lines.push(line);
+      }
+    });
+    this.child.stderr.on('data', chunk => { this.error += chunk; });
+    this.child.on('error', error => this.abort(error));
+    this.child.on('exit', code => this.abort(new Error(`psql exited (${code})`)));
+    connections.push(this);
+  }
+  abort(error) {
+    if (this.pending) { clearTimeout(this.pending.timer); this.pending.reject(error); this.pending = null; }
+  }
+  query(sql) {
+    assert.equal(this.pending, null, 'Queries on one connection must be sequential');
+    return new Promise((resolve, reject) => {
+      const marker = `__raz_${randomUUID().replaceAll('-', '')}__`;
+      this.error = '';
+      const timer = setTimeout(() => { this.abort(new Error('SQL query timed out')); this.child.kill(); }, 20_000);
+      this.pending = { marker, resolve, reject, timer, lines: [] };
+      this.child.stdin.write(`${sql}\n\\echo ${marker} :SQLSTATE\n`);
+    });
+  }
+  async ok(sql) {
+    const result = await this.query(sql);
+    assert.equal(result.state, '00000', `Unexpected SQL failure: ${result.error}`);
+    return result.output.trim();
+  }
+  async json(sql) { return JSON.parse(await this.ok(sql)); }
+  close() { if (!this.child.stdin.destroyed && !this.child.stdin.writableEnded) this.child.stdin.end('\\q\n'); }
+}
+
+const literal = value => `'${String(value).replaceAll("'", "''")}'`;
+const userId = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const sessionId = n => `30000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const factorId = n => `40000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const reason = literal('Isolated native PostgreSQL QA');
+async function asUser(connection, n) {
+  await connection.ok('reset role;');
+  const claims = { sub: userId(n), role: 'authenticated', aal: 'aal2', session_id: sessionId(n),
+    amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) }] };
+  await connection.ok(`select set_config('request.jwt.claims',${literal(JSON.stringify(claims))},false);`);
+  await connection.ok('set role authenticated;');
+}
+const roleChange = (n, role, enabled) => `select public.admin_set_role(${literal(userId(n))},${literal(role)},${enabled},${reason});`;
+const saveCategory = (name, id, version = 0) => `select public.training_save('category',${literal(JSON.stringify({
+  ...(id ? { id } : {}), name, slug: 'native-race-category', description: '', active: true,
+}))}::jsonb,${version});`;
+
+async function waitForBlock(observer, waiting, blocking) {
+  const deadline = Date.now() + 8_000;
+  while (Date.now() < deadline) {
+    const blocked = await observer.ok(`select ${blocking}=any(pg_blocking_pids(${waiting}));`);
+    if (blocked === 't') return;
+    await delay(50);
+  }
+  throw new Error(`The competing backend did not demonstrably wait on the first transaction (${waiting} / ${blocking})`);
+}
+async function race(name, first, second, observer, expectedState) {
+  const pending = second();
+  // Attach a rejection observer immediately; failures are asserted after cleanup.
+  pending.catch(() => {});
+  try {
+    await waitForBlock(observer, first.waiterPid, first.holderPid);
+    await first.connection.ok('commit;');
+    const outcome = await pending;
+    assert.equal(outcome.state, expectedState, `${name}: ${outcome.error}`);
+    evidence.cases.push({ name, blocked_on_independent_backend: true, expected_sqlstate: expectedState, result: 'passed' });
+    return outcome;
+  } finally {
+    await first.connection.ok('rollback;');
+  }
+}
+
+const observer = new Connection();
+const a = new Connection();
+const b = new Connection();
+try {
+  evidence.engine = await observer.ok('select version();');
+  assert.match(evidence.engine, /^PostgreSQL 17\./);
+  await observer.ok('\\set ON_ERROR_STOP on\nselect 1;');
+  assert.equal(await observer.ok("select count(*) from information_schema.tables where table_schema not in ('pg_catalog','information_schema');"), '0', 'Fixture database must be empty');
+  assert.equal(await observer.ok("select count(*) from pg_roles where rolname in ('anon','authenticated','service_role');"), '0', 'Fixture roles must not pre-exist');
+  // Same structural Auth surface as tests/helpers/database.ts; no credentials,
+  // signatures, provider endpoints, OTP delivery or real Auth are emulated here.
+  await observer.ok(`
+    create role anon; create role authenticated; create role service_role bypassrls;
+    create schema auth;
+    create type auth.aal_level as enum ('aal1','aal2');
+    create type auth.factor_type as enum ('totp','phone','webauthn');
+    create type auth.factor_status as enum ('unverified','verified');
+    create table auth.users (id uuid primary key,email varchar(255),email_confirmed_at timestamptz,
+      deleted_at timestamptz,banned_until timestamptz,is_anonymous boolean default false,
+      raw_user_meta_data jsonb default '{}',raw_app_meta_data jsonb default '{}');
+    create table auth.mfa_factors (id uuid primary key,user_id uuid not null references auth.users(id),
+      factor_type auth.factor_type not null,status auth.factor_status not null,
+      created_at timestamptz not null default now(),updated_at timestamptz not null default now());
+    create table auth.sessions (id uuid primary key,user_id uuid not null references auth.users(id),
+      created_at timestamptz not null default now(),updated_at timestamptz not null default now(),
+      factor_id uuid references auth.mfa_factors(id) on delete set null,aal auth.aal_level,not_after timestamptz,refreshed_at timestamp);
+    create function auth.jwt() returns jsonb language sql stable as $$
+      select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb); $$;
+    create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub','')::uuid; $$;
+    grant usage on schema auth to anon,authenticated;
+    grant execute on function auth.uid(),auth.jwt() to anon,authenticated;
+  `);
+  const migrations = new URL('../supabase/migrations/', import.meta.url);
+  for (const filename of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
+    const sql = await readFile(new URL(filename, migrations), 'utf8');
+    // psql ON_ERROR_STOP ensures an intermediate migration statement cannot be
+    // hidden by a later successful statement or transaction rollback.
+    await observer.ok('\\set ON_ERROR_STOP on\n' + sql);
+    evidence.migrations.push({ filename, sha256: createHash('sha256').update(sql).digest('hex') });
+  }
+  for (let n = 1; n <= 3; n++) {
+    await observer.ok(`insert into auth.users(id,email,email_confirmed_at) values(${literal(userId(n))},'fixture${n}@example.test',now());
+      insert into auth.mfa_factors(id,user_id,factor_type,status) values(${literal(factorId(n))},${literal(userId(n))},'totp','verified');
+      insert into auth.sessions(id,user_id,aal,factor_id) values(${literal(sessionId(n))},${literal(userId(n))},'aal2',${literal(factorId(n))});`);
+  }
+  await observer.ok(`select private.bootstrap_first_admin(${literal(userId(1))},${reason});`);
+  await asUser(a, 1);
+  await a.ok(roleChange(2, 'system_admin', true));
+  await a.ok(roleChange(3, 'training_admin', true));
+  const aPid = Number(await a.ok('select pg_backend_pid();'));
+  const bPid = Number(await b.ok('select pg_backend_pid();'));
+  assert.notEqual(aPid, bPid);
+  const first = { connection: a, holderPid: aPid, waiterPid: bPid };
+
+  // 1. Revocation commits before the waiting writer acquires the shared lock.
+  await asUser(a, 1); await asUser(b, 3);
+  await a.ok('begin;'); await a.ok(roleChange(3, 'training_admin', false));
+  await b.ok('begin;');
+  await race('role revocation blocks and then rejects waiting training write', first, () => b.query(saveCategory('Must not exist')), observer, '42501');
+  await b.ok('rollback;');
+  assert.equal(await observer.ok("select count(*) from private.training_categories;"), '0');
+  await a.ok(roleChange(3, 'training_admin', true));
+
+  // 2. In the reverse order a previously authorized write completes, then
+  // revocation commits and prevents every subsequent write by that subject.
+  await asUser(a, 3); await asUser(b, 1);
+  await a.ok('begin;');
+  const category = await a.json(saveCategory('First committed category'));
+  await b.ok('begin;');
+  await race('authorized write completes before waiting revocation', first, () => b.query(roleChange(3, 'training_admin', false)), observer, '00000');
+  await b.ok('commit;');
+  assert.equal((await a.query(saveCategory('Rejected later', category.id, category.version))).state, '42501');
+  await b.ok(roleChange(3, 'training_admin', true));
+
+  // 3. Concurrent editors submit the same version; exactly one update survives.
+  await asUser(a, 3); await asUser(b, 3);
+  const auditBefore = Number(await observer.ok("select count(*) from private.audit_events where action='training.category.update';"));
+  await a.ok('begin;'); await a.ok(saveCategory('Winning edit', category.id, category.version));
+  await b.ok('begin;');
+  await race('same-version concurrent edits preserve the first update', first, () => b.query(saveCategory('Lost update forbidden', category.id, category.version)), observer, '40001');
+  await b.ok('rollback;');
+  assert.equal(await observer.ok(`select name from private.training_categories where id=${literal(category.id)};`), 'Winning edit');
+  assert.equal(Number(await observer.ok("select count(*) from private.audit_events where action='training.category.update';")), auditBefore + 1);
+
+  // 4–5. Two administrators cannot concurrently remove or disable themselves.
+  for (const mode of ['role', 'account']) {
+    await asUser(a, 1); await asUser(b, 2);
+    const mutation = n => mode === 'role' ? roleChange(n, 'system_admin', false)
+      : `select public.admin_set_account_status(${literal(userId(n))},false,${reason});`;
+    await a.ok('begin;'); await a.ok(mutation(1)); await b.ok('begin;');
+    await race(`last eligible administrator survives concurrent ${mode} removal`, first, () => b.query(mutation(2)), observer, '23514');
+    await b.ok('rollback;');
+    assert.equal(await observer.ok('select count(*) from private.eligible_system_administrators();'), '1');
+    if (mode === 'role') await b.ok(roleChange(1, 'system_admin', true));
+    else await b.ok(`select public.admin_set_account_status(${literal(userId(1))},true,${reason});`);
+  }
+
+  // 6. A waiting writer with an existing session is rejected after revocation.
+  await asUser(a, 2); await asUser(b, 3);
+  await a.ok('begin;'); await a.ok(`select public.admin_revoke_sessions(${literal(userId(3))},${reason});`);
+  await b.ok('begin;');
+  await race('session revocation rejects a waiting training write', first, () => b.query(saveCategory('Revoked session edit', category.id, 2)), observer, '42501');
+  await b.ok('rollback;');
+  assert.equal(await observer.ok(`select name from private.training_categories where id=${literal(category.id)};`), 'Winning edit');
+
+  // Synthetic scale diagnostics. This is not a production load acceptance gate.
+  // Direct seed is permitted only in this fresh service; values remain fictional.
+  await observer.ok(`insert into auth.users(id,email,email_confirmed_at)
+    select ('00000000-0000-4000-9000-'||lpad(i::text,12,'0'))::uuid,'scale'||i||'@example.test',now() from generate_series(1,2000) i;
+    insert into public.courses(id,slug,title,summary,outcomes,audience,category_id,status)
+    select ('10000000-0000-4000-9000-'||lpad(i::text,12,'0'))::uuid,'scale-course-'||i,'Synthetic course '||i,
+      'Synthetic performance fixture only',array['Synthetic outcome'],'Synthetic audience',${literal(category.id)},'published' from generate_series(1,100) i;
+    insert into public.offerings(id,course_id,starts_at,ends_at,delivery_mode,price_halalas,capacity,status,completion_requirements)
+    select ('20000000-0000-4000-9000-'||lpad(i::text,12,'0'))::uuid,
+      ('10000000-0000-4000-9000-'||lpad(((i-1)/2+1)::text,12,'0'))::uuid,
+      '2099-01-01 09:00Z'::timestamptz+i*interval '1 day','2099-01-01 13:00Z'::timestamptz+i*interval '1 day',
+      'online',10000,20,'published','Synthetic completion requirements' from generate_series(1,200) i;
+    select private.training_terms_snapshot(id) from public.offerings;
+    insert into private.training_sessions(offering_id,title,starts_at,ends_at)
+    select o.id,'Synthetic session '||i,o.starts_at+(i-1)*interval '1 hour',o.starts_at+i*interval '1 hour'
+      from public.offerings o cross join generate_series(1,4) i;
+    analyze;`);
+  await asUser(a, 2); await a.ok(roleChange(2, 'training_admin', true));
+  for (const [name, sql] of [
+    ['training_workspace', 'select public.training_workspace()'],
+    ['training_catalog', 'select public.training_catalog()'],
+    ['account_search', "select public.admin_search_accounts('scale',1,25)"],
+  ]) {
+    await a.ok(`${sql};`); // Warm once; do not report a cold-start measurement.
+    const samples = [];
+    for (let i = 0; i < 20; i++) {
+      const plan = await a.json(`explain (analyze,buffers,format json) ${sql};`);
+      samples.push(plan[0]['Execution Time']);
+    }
+    samples.sort((x, y) => x - y);
+    const bytes = Number(await a.ok(`select octet_length(result::text) from (${sql}) q(result);`));
+    evidence.diagnostics.push({ name, samples: 20, p95_ms: samples[18], max_ms: samples[19], response_bytes: bytes,
+      scope: 'server execution only; synthetic 2003 accounts / 100 courses / 200 offerings / 800 sessions; no production SLA' });
+  }
+
+  // Native logical dump and restore into a second empty database, never in place.
+  async function snapshot(connection) {
+    await connection.ok('reset role;');
+    const tables = await connection.json("select json_agg(format('%I.%I',schemaname,tablename) order by schemaname,tablename) from pg_tables where schemaname in ('auth','public','private');");
+    const data = {};
+    for (const table of tables) data[table] = await connection.json(`select json_build_object('rows',count(*),'md5',md5(coalesce(string_agg(to_jsonb(t)::text,E'\\n' order by to_jsonb(t)::text),''))) from ${table} t;`);
+    const structure = await connection.json(`select json_build_object(
+      'tables',(select json_agg(json_build_array(n.nspname,c.relname,c.relrowsecurity,c.relforcerowsecurity,c.relacl) order by n.nspname,c.relname)
+        from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('auth','public','private') and c.relkind='r'),
+      'functions',(select json_agg(pg_get_functiondef(p.oid) order by n.nspname,p.proname,pg_get_function_identity_arguments(p.oid))
+        from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('auth','public','private')),
+      'policies',(select json_agg(to_jsonb(p) order by p.schemaname,p.tablename,p.policyname) from pg_policies p where p.schemaname in ('auth','public','private')),
+      'indexes',(select json_agg(json_build_array(schemaname,tablename,indexname,indexdef) order by schemaname,tablename,indexname)
+        from pg_indexes where schemaname in ('auth','public','private')),
+      'constraints',(select json_agg(json_build_array(n.nspname,c.relname,k.conname,pg_get_constraintdef(k.oid)) order by n.nspname,c.relname,k.conname)
+        from pg_constraint k join pg_class c on c.oid=k.conrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('auth','public','private')),
+      'triggers',(select json_agg(pg_get_triggerdef(t.oid) order by n.nspname,c.relname,t.tgname)
+        from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where not t.tgisinternal and n.nspname in ('auth','public','private')));`);
+    return { data, structure };
+  }
+  const before = await snapshot(observer);
+  await command(['pg_dump', '-h', '/var/run/postgresql', '-U', 'postgres', '-d', 'raz_qa', '--format=custom', '--file=/tmp/raz-qa.dump']);
+  await command(['createdb', '-h', '/var/run/postgresql', '-U', 'postgres', 'raz_qa_restored']);
+  await command(['pg_restore', '-h', '/var/run/postgresql', '-U', 'postgres', '-d', 'raz_qa_restored', '--exit-on-error', '/tmp/raz-qa.dump']);
+  const restored = new Connection('raz_qa_restored');
+  assert.deepEqual(await snapshot(restored), before, 'Logical restore must preserve data, functions, RLS, policies, indexes, constraints and triggers');
+  await asUser(restored, 2);
+  const page = await restored.json("select public.admin_search_accounts('scale',1,25);");
+  assert.equal(page.total, 2000); assert.equal(page.accounts.length, 25);
+  await asUser(restored, 3);
+  assert.equal((await restored.query(saveCategory('Restored revoked session', category.id, 2))).state, '42501');
+  await restored.ok('reset role; set role anon;');
+  assert.equal((await restored.query('select public.training_workspace();')).state, '42501');
+  assert.equal((await restored.json('select public.training_catalog();')).courses.length, 100);
+  evidence.restore = { result: 'passed', identical_tables: Object.keys(before.data).length,
+    identical_schema_guards: true, protected_rpc_after_restore: 'passed',
+    scope: 'logical database restore, structural Auth fixtures only; provider Auth, storage objects, deployment and provider configuration excluded' };
+  console.log(JSON.stringify(evidence, null, 2));
+  console.log('PASS: 6 independent-backend races, synthetic SQL diagnostics and isolated logical restore.');
+} finally {
+  for (const connection of connections) connection.close();
+}
