@@ -6,19 +6,40 @@
 
 | البند | الدليل |
 |---|---|
-| آخر مرجع منفذ | [`458ae1e82faae31d607660d47b68d2bbe9dc5983`](https://github.com/alegtmaeya-max/raz-platform/commit/458ae1e82faae31d607660d47b68d2bbe9dc5983) |
-| آخر تشغيل مكتمل | [Local Auth integration QA — 34260339244](https://github.com/alegtmaeya-max/raz-platform/actions/runs/34260339244)، الوظيفة [102178083891](https://github.com/alegtmaeya-max/raz-platform/actions/runs/34260339244/job/102178083891) |
-| النتيجة الفعلية | **فشل الفحص: مجموعتان ناجحتان، والثالثة فشلت عند توقع رمز خطأ إعادة التحدي؛ المجموعات ٤–١١ لم تُنفذ.** انتهت الوظيفة في `2026-09-08T18:05:45Z` |
-| التصحيح اللاحق | صُحح توقع عقد TOTP إلى HTTP 422 و`mfa_ip_address_mismatch` وفق مصدر GoTrue المثبت؛ لم تُعتمد الحالات الإحدى عشرة إلى أن ينجح تشغيل جديد كامل |
+| آخر مرجع منفذ | [`472fc44f9e1c9f57dc3308315e6463e76b7758bc`](https://github.com/alegtmaeya-max/raz-platform/commit/472fc44f9e1c9f57dc3308315e6463e76b7758bc) |
+| آخر تشغيل مكتمل | [Local Auth integration QA — 34262296022](https://github.com/alegtmaeya-max/raz-platform/actions/runs/34262296022)، الوظيفة [102182997634](https://github.com/alegtmaeya-max/raz-platform/actions/runs/34262296022/job/102182997634) |
+| النتيجة الفعلية | **نجاح مجموعات الحالات الإحدى عشرة، مؤكد بقراءة سجل الوظيفة وعدّ ١١ سطر PASS، إضافة إلى `PASS local-auth-integration-summary cases=11`.** انتهت الوظيفة بنجاح في `2026-09-08T18:22:00Z` |
+| تصحيح عقد TOTP | نجح الفحص بعد تصحيح توقع إعادة التحدي إلى HTTP 422 و`mfa_ip_address_mismatch` وفق مصدر GoTrue المثبت، مع بقاء شرط عدم إصدار token ومنع الطلب الإداري برمز AAL1 الأصلي |
 | الأداة المثبتة | Supabase CLI `2.117.0`، مُثبتة بإصدار محدد داخل الوظيفة؛ Node 24 واعتماديات التطبيق من `package-lock.json` |
 | بيئة المزود | القالب الرسمي لهذا الإصدار يحدد GoTrue `v2.196.0` وPostgREST `v16.2` وصورة PostgreSQL `17.6.1.167`. لم تُقرأ أو تُعدّل إعدادات المشروع السحابي |
 | ملفات الفحص | [الوظيفة](../.github/workflows/auth-integration-qa.yml)، [السكربت](../scripts/check-auth-integration.mjs)، [تهيئة الاختبار](../tests/integration/supabase/config.toml) |
 
 المصدر المباشر لإصدارات صور الخدمات هو [قالب CLI المثبت](https://github.com/supabase/cli/blob/v2.117.0/apps/cli-go/pkg/config/templates/Dockerfile). النسخة المثبتة متاحة في [إصدار Supabase CLI الرسمي](https://github.com/supabase/cli/releases/tag/v2.117.0).
 
+## أحدث نجاح مثبت من سجل CI
+
+بدأت خطوة التكامل في `2026-09-08T18:20:21Z` وانتهت بنجاح في `2026-09-08T18:21:54Z` على المرجع `472fc44f9e1c9f57dc3308315e6463e76b7758bc`. هذه أسطر النتائج المقروءة من [سجل الوظيفة 102182997634](https://github.com/alegtmaeya-max/raz-platform/actions/runs/34262296022/job/102182997634)، دون بيانات التجهيز أو أسراره:
+
+```text
+PASS fresh-local-stack-and-provider-created-fixtures
+PASS signed-jwt-tampering-rejected-by-postgrest
+PASS aal1-invalid-totp-and-consumed-challenge-replay-are-rejected
+PASS provider-metadata-cannot-grant-roles-and-role-matrix-is-enforced
+PASS trainer-assignment-is-scoped-through-real-postgrest
+PASS role-revocation-denies-retained-provider-signed-token
+PASS session-revocation-denies-retained-token-and-allows-new-sign-in
+PASS account-disable-and-reenable-never-revive-retained-session
+PASS refresh-rotation-and-signout-invalidate-old-private-access
+PASS factor-deletion-denies-retained-session-with-another-factor-present
+PASS provider-issued-access-token-expires-without-client-auto-refresh
+PASS local-auth-integration-summary cases=11
+```
+
+نجح أيضًا إعداد الخدمات وتطبيق الترحيلات، ثم إيقاف البيئة وإزالة بياناتها المؤقتة. يثبت هذا التشغيل رفض إعادة challenge TOTP الناجح نفسه، وعدم إحياء الجلسة القديمة عند إعادة تفعيل الحساب، ورفض JWT المنتهي بـHTTP 401 بعد سماحية PostgREST؛ تبقى حدود الدلالة المبينة أدناه قائمة. نجاح هذه النسخة لا يغيّر نتيجة المحاولات السابقة أو ينسب إليها حالات لم تصل إلى تنفيذها.
+
 ## الحالات المقاسة
 
-هذه أسماء مجموعات سيناريوهات، وليست عدد جميع assertions داخل السكربت. يصف الجدول نطاق الفحص المطلوب ولا يعني نجاح جميع المجموعات؛ آخر تشغيل مكتمل أثبت نجاح المجموعتين الأولى والثانية فقط قبل التوقف داخل الثالثة.
+هذه أسماء مجموعات سيناريوهات، وليست عدد جميع assertions داخل السكربت. نجحت جميع المجموعات أدناه في التشغيل `34262296022` على المرجع المحدد أعلاه.
 
 | المجموعة | ما يقيسه الفحص |
 |---|---|
@@ -56,7 +77,7 @@
 
 ## محاولات التحقق السابقة
 
-في [الوظيفة 102178083891 على `458ae1e`](https://github.com/alegtmaeya-max/raz-platform/actions/runs/34260339244/job/102178083891) سجّل التشغيل:
+في [الوظيفة 102178083891 على `458ae1e`](https://github.com/alegtmaeya-max/raz-platform/actions/runs/34260339244/job/102178083891) انتهى الفحص بالفشل في `2026-09-08T18:05:45Z`: نجحت مجموعتان، وفشلت الثالثة، ولم تُنفذ المجموعات ٤–١١. سجّل التشغيل:
 
 ```text
 PASS fresh-local-stack-and-provider-created-fixtures
