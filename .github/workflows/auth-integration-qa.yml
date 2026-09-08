@@ -24,9 +24,11 @@ jobs:
       # No repository or cloud credentials are used by this job.
       SUPABASE_ACCESS_TOKEN: ''
       SUPABASE_DB_PASSWORD: ''
-      RAZ_AUTH_QA_WORKDIR: ${{ runner.temp }}/raz-auth-qa
-      RAZ_AUTH_QA_STATUS_FILE: ${{ runner.temp }}/raz-auth-qa/status.json
     steps:
+      - name: Set disposable runner paths
+        run: |
+          echo "RAZ_AUTH_QA_WORKDIR=$RUNNER_TEMP/raz-auth-qa" >> "$GITHUB_ENV"
+          echo "RAZ_AUTH_QA_STATUS_FILE=$RUNNER_TEMP/raz-auth-qa/status.json" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
