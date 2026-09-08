@@ -17,13 +17,13 @@ function AdvancedFields({ title = 'إعدادات إضافية', children }: { t
 }
 
 export function CategoryForm({ item, onSuccess }: { item?: TrainingCategory } & SuccessHandler) {
-  return <TrainingForm key={item?.id ?? 'new-category'} action={saveTraining} recordVersion={item?.version ?? 0} defaults={{ name: item?.name ?? '', slug: item?.slug ?? '', description: item?.description ?? '', active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ التصنيف' : 'إضافة التصنيف'}>
+  return <TrainingForm key={item?.id ?? 'new-category'} action={saveTraining} validationContext={{ entity: 'category', creating: !item }} recordVersion={item?.version ?? 0} defaults={{ name: item?.name ?? '', slug: item?.slug ?? '', description: item?.description ?? '', active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ التصنيف' : 'إضافة التصنيف'}>
     <EntityIdentity entity="category" item={item} /><div className="training-form-grid">
       <TextField name="name" label="اسم التصنيف" required minLength={2} maxLength={120} wide placeholder="مثل: القيادة والإدارة" />
     </div>
     <AdvancedFields>
       <TextField name="description" label="وصف التصنيف (اختياري)" multiline maxLength={2000} wide />
-      <TextField name="slug" label={item ? 'الرابط المختصر' : 'الرابط المختصر (اختياري)'} required={Boolean(item)} maxLength={120} dir="ltr" pattern="[a-z0-9]+(-[a-z0-9]+)*" hint={item ? 'احتفظ بالرابط الحالي ما لم ترغب في تغييره. استخدم حروفًا إنجليزية وأرقامًا وشرطات.' : 'يُنشأ تلقائيًا عند تركه فارغًا. يمكنك تخصيصه بحروف إنجليزية وأرقام وشرطات.'} />
+      <TextField name="slug" label={item ? 'الرابط المختصر' : 'الرابط المختصر (اختياري)'} required={Boolean(item)} maxLength={120} dir="ltr" hint={item ? 'احتفظ بالرابط الحالي ما لم ترغب في تغييره. استخدم حروفًا إنجليزية وأرقامًا وشرطات.' : 'يُنشأ تلقائيًا عند تركه فارغًا. يمكنك تخصيصه بحروف إنجليزية وأرقام وشرطات.'} />
       {item ? <ActiveField /> : <HiddenField name="active" value="true" />}
     </AdvancedFields>
   </TrainingForm>;
@@ -31,7 +31,7 @@ export function CategoryForm({ item, onSuccess }: { item?: TrainingCategory } & 
 
 export function TrainerForm({ item, accounts, onSuccess }: { item?: TrainingTrainer; accounts: TrainerAccount[] } & SuccessHandler) {
   const linkedAccountPresent = !item?.user_id || accounts.some((account) => account.user_id === item.user_id);
-  return <TrainingForm key={item?.id ?? 'new-trainer'} action={saveTraining} recordVersion={item?.version ?? 0} defaults={{ display_name: item?.display_name ?? '', bio: item?.bio ?? '', specialty: item?.specialty ?? '', user_id: item?.user_id ?? '', active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ ملف المدرب' : 'إضافة المدرب'}>
+  return <TrainingForm key={item?.id ?? 'new-trainer'} action={saveTraining} validationContext={{ entity: 'trainer', creating: !item, trainerAccounts: accounts }} recordVersion={item?.version ?? 0} defaults={{ display_name: item?.display_name ?? '', bio: item?.bio ?? '', specialty: item?.specialty ?? '', user_id: item?.user_id ?? '', active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ ملف المدرب' : 'إضافة المدرب'}>
     <EntityIdentity entity="trainer" item={item} /><div className="training-form-grid">
       <TextField name="display_name" label="اسم المدرب" required minLength={2} maxLength={160} />
       <TextField name="specialty" label="التخصص (اختياري)" maxLength={200} placeholder="مثل: تطوير القيادات" />
@@ -49,7 +49,7 @@ export function TrainerForm({ item, accounts, onSuccess }: { item?: TrainingTrai
 }
 
 export function CourseForm({ item, categories, onSuccess, redirectOnCreate = true }: { item?: TrainingCourse; categories: TrainingCategory[]; redirectOnCreate?: boolean } & SuccessHandler) {
-  return <TrainingForm key={item?.id ?? 'new-course'} action={saveTraining} recordVersion={item?.version ?? 0} defaults={{ title: item?.title ?? '', slug: item?.slug ?? '', summary: item?.summary ?? '', outcomes: item?.outcomes.join('\n') ?? '', audience: item?.audience ?? '', prerequisites: item?.prerequisites ?? '', category_id: item?.category_id ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/courses' : undefined} submitLabel={item ? 'حفظ بيانات الدورة' : 'حفظ الدورة والمتابعة'}>
+  return <TrainingForm key={item?.id ?? 'new-course'} action={saveTraining} validationContext={{ entity: 'course', creating: !item, courseStatus: item?.status, categories }} recordVersion={item?.version ?? 0} defaults={{ title: item?.title ?? '', slug: item?.slug ?? '', summary: item?.summary ?? '', outcomes: item?.outcomes.join('\n') ?? '', audience: item?.audience ?? '', prerequisites: item?.prerequisites ?? '', category_id: item?.category_id ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/courses' : undefined} submitLabel={item ? 'حفظ بيانات الدورة' : 'حفظ الدورة والمتابعة'}>
     <EntityIdentity entity="course" item={item} />
     <div className="training-form-grid">
       <TextField name="title" label="اسم الدورة" required minLength={3} maxLength={180} wide placeholder="اكتب اسمًا واضحًا يعرّف بالدورة" />
@@ -60,13 +60,13 @@ export function CourseForm({ item, categories, onSuccess, redirectOnCreate = tru
     </div>
     <AdvancedFields title="متطلبات الالتحاق والرابط">
       <TextField name="prerequisites" label="متطلبات الالتحاق (اختياري)" maxLength={2000} multiline wide hint="معرفة أو خبرة سابقة يحتاجها المتدرب، إن وجدت." />
-      <TextField name="slug" label={item ? 'رابط الدورة' : 'رابط الدورة (اختياري)'} required={Boolean(item)} maxLength={120} dir="ltr" pattern="[a-z0-9]+(-[a-z0-9]+)*" wide hint={item ? 'احتفظ بالرابط الحالي لتستمر الروابط التي سبق مشاركتها في العمل. تغييره يغيّر عنوان صفحة الدورة.' : 'يُنشأ تلقائيًا. لتخصيصه، استخدم حروفًا إنجليزية وأرقامًا وشرطات، مثل leadership-skills.'} />
+      <TextField name="slug" label={item ? 'رابط الدورة' : 'رابط الدورة (اختياري)'} required={Boolean(item)} maxLength={120} dir="ltr" wide hint={item ? 'احتفظ بالرابط الحالي لتستمر الروابط التي سبق مشاركتها في العمل. تغييره يغيّر عنوان صفحة الدورة.' : 'يُنشأ تلقائيًا. لتخصيصه، استخدم حروفًا إنجليزية وأرقامًا وشرطات، مثل leadership-skills.'} />
     </AdvancedFields>
   </TrainingForm>;
 }
 
-export function OfferingForm({ item, courseId, onSuccess, redirectOnCreate = true }: { item?: TrainingOffering; courseId: string; redirectOnCreate?: boolean } & SuccessHandler) {
-  return <TrainingForm key={item?.id ?? 'new-offering'} action={saveTraining} recordVersion={item?.version ?? 0} defaults={{ starts_at: toMakkahInput(item?.starts_at ?? ''), ends_at: toMakkahInput(item?.ends_at ?? ''), registration_opens_at: toMakkahInput(item?.registration_opens_at ?? ''), registration_closes_at: toMakkahInput(item?.registration_closes_at ?? ''), delivery_mode: item?.delivery_mode ?? 'online', location: item?.location ?? '', price_sar: item ? (item.price_halalas / 100).toFixed(2) : '0', capacity: String(item?.capacity ?? 20), attendance_percent: String((item?.attendance_threshold_bps ?? 8000) / 100), completion_requirements: item?.completion_requirements ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/offerings' : undefined} submitLabel={item ? 'حفظ موعد الدورة وإعداداتها' : 'حفظ الموعد والمتابعة للجلسات والمدربين'}>
+export function OfferingForm({ item, courseId, sessions, onSuccess, redirectOnCreate = true }: { item?: TrainingOffering; courseId: string; sessions?: TrainingSession[]; redirectOnCreate?: boolean } & SuccessHandler) {
+  return <TrainingForm key={item?.id ?? 'new-offering'} action={saveTraining} validationContext={{ entity: 'offering', creating: !item, offering: item, sessions }} recordVersion={item?.version ?? 0} defaults={{ starts_at: toMakkahInput(item?.starts_at ?? ''), ends_at: toMakkahInput(item?.ends_at ?? ''), registration_opens_at: toMakkahInput(item?.registration_opens_at ?? ''), registration_closes_at: toMakkahInput(item?.registration_closes_at ?? ''), delivery_mode: item?.delivery_mode ?? 'online', location: item?.location ?? '', price_sar: item ? (item.price_halalas / 100).toFixed(2) : '0', capacity: String(item?.capacity ?? 20), attendance_percent: String((item?.attendance_threshold_bps ?? 8000) / 100), completion_requirements: item?.completion_requirements ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/offerings' : undefined} submitLabel={item ? 'حفظ موعد الدورة وإعداداتها' : 'حفظ الموعد والمتابعة للجلسات والمدربين'}>
     <EntityIdentity entity="offering" item={item} /><HiddenField name="course_id" value={courseId} />
     {Boolean(item?.occupied_seats) && <p className="notice">يوجد متدربون مسجلون. تبقى أسعارهم ومواعيدهم وشروط إكمالهم محفوظة، ويمكنك زيادة المقاعد.</p>}
     <section className="training-form-section"><header><h3>متى وأين تُقام الدورة؟</h3><p>جميع المواعيد بتوقيت مكة المكرمة.</p></header>
@@ -78,7 +78,7 @@ export function OfferingForm({ item, courseId, onSuccess, redirectOnCreate = tru
       </div>
     </section>
     <section className="training-form-section"><header><h3>التسجيل والمقاعد</h3></header><div className="training-form-grid">
-      <TextField name="price_sar" label="رسوم التسجيل (ر.س)" required inputMode="decimal" dir="ltr" pattern="[0-9٠-٩۰-۹]+([.٫][0-9٠-٩۰-۹]{1,2})?" readOnly={Boolean(item?.occupied_seats)} hint="اترك السعر صفرًا إذا كانت الدورة مجانية." />
+      <TextField name="price_sar" label="رسوم التسجيل (ر.س)" required inputMode="decimal" dir="ltr" readOnly={Boolean(item?.occupied_seats)} hint="اترك السعر صفرًا إذا كانت الدورة مجانية." />
       <TextField name="capacity" label="عدد المقاعد" type="number" required min={Math.max(1, item?.occupied_seats ?? 0)} step={1} dir="ltr" hint={item ? `المقاعد المشغولة حاليًا: ${item.occupied_seats}` : undefined} />
     </div>
     {!item && <p className="training-defaults">يفتح التسجيل بعد النشر، ويُغلق عند بداية الدورة. يمكنك تخصيص موعديه أدناه.</p>}
@@ -95,13 +95,13 @@ export function OfferingForm({ item, courseId, onSuccess, redirectOnCreate = tru
   </TrainingForm>;
 }
 
-export function SessionForm({ item, offering, onSuccess }: { item?: TrainingSession; offering: TrainingOffering } & SuccessHandler) {
+export function SessionForm({ item, offering, sessions, crossTrainerSessions, onSuccess }: { item?: TrainingSession; offering: TrainingOffering; sessions?: TrainingSession[]; crossTrainerSessions?: TrainingSession[] } & SuccessHandler) {
   const scheduleLocked = offering.occupied_seats > 0;
-  return <TrainingForm key={item?.id ?? 'new-session'} action={saveTraining} recordVersion={item?.version ?? 0} defaults={{ title: item?.title ?? '', starts_at: toMakkahInput(item?.starts_at ?? offering.starts_at), ends_at: toMakkahInput(item?.ends_at ?? offering.ends_at), active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ الجلسة' : 'إضافة الجلسة'}>
+  return <TrainingForm key={item?.id ?? 'new-session'} action={saveTraining} validationContext={{ entity: 'session', creating: !item, recordId: item?.id, offering, sessions, crossTrainerSessions }} recordVersion={item?.version ?? 0} defaults={{ title: item?.title ?? '', starts_at: toMakkahInput(item?.starts_at ?? offering.starts_at), ends_at: toMakkahInput(item?.ends_at ?? offering.ends_at), active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ الجلسة' : 'إضافة الجلسة'}>
     <EntityIdentity entity="session" item={item} /><HiddenField name="offering_id" value={offering.id} /><div className="training-form-grid">
       <TextField name="title" label="عنوان الجلسة" required minLength={2} maxLength={180} wide placeholder="مثل: اللقاء الأول — مدخل إلى موضوع الدورة" />
-      <TextField name="starts_at" label="تاريخ ووقت البداية — مكة" type="datetime-local" required min={toMakkahInput(offering.starts_at)} max={toMakkahInput(offering.ends_at)} dir="ltr" readOnly={scheduleLocked} />
-      <TextField name="ends_at" label="تاريخ ووقت النهاية — مكة" type="datetime-local" required min={toMakkahInput(offering.starts_at)} max={toMakkahInput(offering.ends_at)} dir="ltr" readOnly={scheduleLocked} />
+      <TextField name="starts_at" label="تاريخ ووقت البداية — مكة" type="datetime-local" required dir="ltr" readOnly={scheduleLocked} />
+      <TextField name="ends_at" label="تاريخ ووقت النهاية — مكة" type="datetime-local" required dir="ltr" readOnly={scheduleLocked} />
     </div>
     {item ? <AdvancedFields title="حالة الجلسة"><SelectField name="active" label="حالة الجلسة" required disabled={scheduleLocked}><option value="true">جلسة قائمة</option><option value="false">ملغاة</option></SelectField></AdvancedFields> : <HiddenField name="active" value="true" />}
     <p className="hint">{scheduleLocked ? 'للدفعة تسجيلات قائمة؛ يمكنك تعديل عنوان الجلسة، مع بقاء مواعيدها وحالتها محفوظة.' : item ? 'يجب أن تقع الجلسة ضمن موعد الدورة، وألا تتداخل مع جلسة أخرى.' : 'اقترحنا موعد الدورة لتبدأ منه. اضبط وقت هذه الجلسة قبل إضافتها، خاصةً إذا كانت الدورة متعددة الأيام.'}</p>
@@ -111,7 +111,7 @@ export function SessionForm({ item, offering, onSuccess }: { item?: TrainingSess
 export function TrainerAssignmentForm({ offering, trainers, assignedIds = [], onSuccess }: { offering: TrainingOffering; trainers: TrainingTrainer[]; assignedIds?: string[] } & SuccessHandler) {
   const availableTrainers = trainers.filter((trainer) => trainer.active && !assignedIds.includes(trainer.id));
   if (!availableTrainers.length) return <p className="notice">{trainers.some((trainer) => trainer.active) ? 'جميع المدربين المتاحين مسندون إلى هذه الدفعة.' : 'أضف مدربًا لتتمكن من إسناده إلى هذه الدفعة.'}</p>;
-  return <TrainingForm key={offering.id} action={assignTrainer} recordVersion={offering.version} defaults={{ trainer_id: availableTrainers.length === 1 ? availableTrainers[0].id : '' }} resetOnSuccess onSuccess={onSuccess} submitLabel="إسناد المدرب">
+  return <TrainingForm key={offering.id} action={assignTrainer} requiredFields={{ trainer_id: 'اختر المدرب قبل الإسناد.' }} recordVersion={offering.version} defaults={{ trainer_id: availableTrainers.length === 1 ? availableTrainers[0].id : '' }} resetOnSuccess onSuccess={onSuccess} submitLabel="إسناد المدرب">
     <HiddenField name="offering_id" value={offering.id} /><HiddenField name="expected_version" value={offering.version} /><HiddenField name="enabled" value="true" />
     <SelectField name="trainer_id" label="اختر مدربًا لهذه الدفعة" required><option value="">اختر المدرب</option>{availableTrainers.map((trainer) => <option value={trainer.id} key={trainer.id}>{trainer.display_name}{trainer.specialty ? ` — ${trainer.specialty}` : ''}</option>)}</SelectField>
     <p className="hint">يمكن إسناد أكثر من مدرب. يتحقق النظام من تعارض المواعيد تلقائيًا.</p>

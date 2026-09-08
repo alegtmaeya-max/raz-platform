@@ -1,48 +1,98 @@
 'use client';
 
-import { createContext, useActionState, useContext, useEffect, useId, useReducer } from 'react';
+import { createContext, useActionState, useContext, useEffect, useId, useReducer, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { TrainingActionResult } from '@/lib/training/types';
+import { validateTrainingInput, type TrainingInputContext, type TrainingInputValidation } from '@/lib/training/input-validation';
 import { useTrainingFeedback } from './frame';
 import { createTrainingDraft, trainingDraftReducer, type TrainingFields } from './form-controls';
 
 type Fields = TrainingFields;
-type FormContextValue = { values: Fields; setValue: (name: string, value: string) => void; pending: boolean; prefix: string; version?: number };
+type FormContextValue = {
+  values: Fields; setValue: (name: string, value: string) => void; touch: (name: string) => void;
+  visible: (name: string) => boolean; validation: TrainingInputValidation; pending: boolean; prefix: string; version?: number;
+};
 const FormContext = createContext<FormContextValue | null>(null);
 type TrainingAction = (previous: TrainingActionResult, form: FormData) => Promise<TrainingActionResult>;
+const EMPTY_VALIDATION: TrainingInputValidation = { errors: {}, warnings: {}, bounds: {} };
 
-export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ التغييرات', resetOnSuccess = false, createHref, onSuccess, recordVersion, submitTone = 'primary', submitDisabled = false }: {
+function revealField(form: HTMLFormElement, name: string) {
+  const field = form.elements.namedItem(name);
+  if (!(field instanceof HTMLElement)) return;
+  let parent: HTMLElement | null = field.parentElement;
+  while (parent) { if (parent instanceof HTMLDetailsElement) parent.open = true; parent = parent.parentElement; }
+  field.focus();
+}
+
+export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ التغييرات', resetOnSuccess = false, createHref, onSuccess, recordVersion, submitTone = 'primary', submitDisabled = false, validationContext, requiredFields }: {
   action: TrainingAction; defaults: Fields; children: React.ReactNode; submitLabel?: string; resetOnSuccess?: boolean; createHref?: string;
   onSuccess?: (result: TrainingActionResult) => void; recordVersion?: number; submitTone?: 'primary' | 'secondary' | 'danger'; submitDisabled?: boolean;
+  validationContext?: TrainingInputContext; requiredFields?: Record<string, string>;
 }) {
   const [draft, dispatch] = useReducer(trainingDraftReducer, { defaults, recordVersion }, (initial) => createTrainingDraft(initial.defaults, initial.recordVersion));
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [attempted, setAttempted] = useState(false);
+  const [clock, setClock] = useState<number | null>(null);
+  const [submittedValues, setSubmittedValues] = useState<string | null>(null);
   const defaultsKey = JSON.stringify(defaults);
+  const valuesKey = JSON.stringify(draft.values);
   const prefix = useId();
   const router = useRouter();
   const feedback = useTrainingFeedback();
+  const timedValidation = Boolean(validationContext);
+  useEffect(() => {
+    if (!timedValidation) return;
+    setClock(Date.now());
+    const timer = setInterval(() => setClock(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, [timedValidation]);
   useEffect(() => {
     dispatch({ type: 'refresh', defaults: JSON.parse(defaultsKey) as Fields, version: recordVersion });
   }, [defaultsKey, recordVersion, draft.dirty]);
+  const validate = (now: number | null): TrainingInputValidation => {
+    const result = validationContext && now !== null ? validateTrainingInput(draft.values, validationContext, now) : { ...EMPTY_VALIDATION, errors: {}, bounds: {} };
+    for (const [name, message] of Object.entries(requiredFields ?? {})) {
+      result.bounds[name] = { required: true };
+      if (!draft.values[name]?.trim()) result.errors[name] = message;
+    }
+    return result;
+  };
+  const validation = validate(clock);
+  const errorEntries = Object.entries(validation.errors);
+  const visible = (name: string) => attempted || Boolean(touched[name]) || Boolean(draft.values[name]?.trim());
+  const visibleErrors = errorEntries.filter(([name]) => visible(name));
+  const touch = (name: string) => setTouched(previous => previous[name] ? previous : { ...previous, [name]: true });
   const [state, formAction, pending] = useActionState(async (previous: TrainingActionResult, form: FormData) => {
+    setSubmittedValues(valuesKey);
     const result = await action(previous, form);
     if (result.message) {
       feedback(result.message);
       dispatch({ type: 'saved', defaults, reset: resetOnSuccess, sourceVersion: recordVersion, savedVersion: result.version });
+      setTouched({});
+      setAttempted(false);
       onSuccess?.(result);
       if (createHref && result.id) router.push(`${createHref}/${result.id}`);
       router.refresh();
     }
     return result;
   }, {});
-  return <FormContext.Provider value={{ values: draft.values, pending, prefix, version: draft.version, setValue: (name, value) => dispatch({ type: 'edit', name, value }) }}>
-    <form action={formAction} className="training-form" aria-busy={pending} onInvalidCapture={(event) => {
-      // Optional settings stay collapsed until needed, including invalid input.
-      const details = (event.target as HTMLElement).closest('details');
-      if (details) details.open = true;
+  return <FormContext.Provider value={{ values: draft.values, pending, prefix, validation, visible, touch, version: draft.version, setValue: (name, value) => { touch(name); dispatch({ type: 'edit', name, value }); } }}>
+    <form action={formAction} className="training-form" aria-busy={pending} onSubmit={(event) => {
+      const currentErrors = validate(Date.now()).errors;
+      const first = Object.keys(currentErrors)[0];
+      if (first) { event.preventDefault(); setAttempted(true); setClock(Date.now()); revealField(event.currentTarget, first); }
+    }} onInvalidCapture={(event) => {
+      const field = event.target as HTMLInputElement;
+      touch(field.name);
+      revealField(event.currentTarget, field.name);
     }}>
       <fieldset disabled={pending}>{children}</fieldset>
-      <div className="training-form-footer"><button className={`button${submitTone !== 'primary' ? ` training-button-${submitTone}` : ''}`} type="submit" disabled={pending || submitDisabled}>{pending ? 'جارٍ التنفيذ…' : submitLabel}</button>
-        <div role="status" aria-live="polite" aria-atomic="true">{state.error && <p className="form-error">{state.error}</p>}{state.message && <p className="training-success">{state.message}</p>}</div></div>
+      {errorEntries.length > 0 && <div className="training-validation-summary" id={`${prefix}-validation`}>
+        <p>{visibleErrors.length ? 'صحّح الحقول الموضحة قبل الحفظ:' : 'أكمل الحقول المطلوبة لتتمكن من الحفظ.'}</p>
+        {visibleErrors.length > 0 && <ul>{visibleErrors.map(([name, message]) => <li key={name}><button type="button" onClick={(event) => { const form = event.currentTarget.form; if (form) revealField(form, name); }}>{message}</button></li>)}</ul>}
+      </div>}
+      <div className="training-form-footer"><button className={`button${submitTone !== 'primary' ? ` training-button-${submitTone}` : ''}`} type="submit" disabled={pending || submitDisabled || errorEntries.length > 0} aria-describedby={errorEntries.length ? `${prefix}-validation` : undefined}>{pending ? 'جارٍ التنفيذ…' : submitLabel}</button>
+        <div role="status" aria-live="polite" aria-atomic="true">{submittedValues === valuesKey && state.error && <p className="form-error">{state.error}</p>}{submittedValues === valuesKey && state.message && <p className="training-success">{state.message}</p>}</div></div>
     </form>
   </FormContext.Provider>;
 }
@@ -50,7 +100,20 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
 function useField(name: string) {
   const form = useContext(FormContext);
   if (!form) throw new Error('Training fields require a TrainingForm');
-  return { id: `${form.prefix}-${name}`, value: form.values[name] ?? '', set: (value: string) => form.setValue(name, value) };
+  return {
+    id: `${form.prefix}-${name}`, value: form.values[name] ?? '', set: (value: string) => form.setValue(name, value),
+    blur: () => form.touch(name), error: form.visible(name) ? form.validation.errors[name] : undefined,
+    warning: form.validation.warnings[name], bounds: form.validation.bounds[name] ?? {},
+  };
+}
+function FieldMessages({ field, hint }: { field: ReturnType<typeof useField>; hint?: string }) {
+  return <>{hint && <p className="hint" id={`${field.id}-hint`}>{hint}</p>}<div className="training-field-feedback" aria-live="polite" aria-atomic="true">
+    {field.error && <p className="training-field-error" id={`${field.id}-error`}>{field.error}</p>}
+    {field.warning && <p className="training-field-warning" id={`${field.id}-warning`}>{field.warning}</p>}
+  </div></>;
+}
+function describedBy(field: ReturnType<typeof useField>, hint?: string) {
+  return [hint && `${field.id}-hint`, field.error && `${field.id}-error`, field.warning && `${field.id}-warning`].filter(Boolean).join(' ') || undefined;
 }
 
 export function HiddenField({ name, value }: { name: string; value: string | number }) {
@@ -63,15 +126,15 @@ export function TextField({ name, label, hint, multiline = false, wide = false, 
   min?: string | number; max?: string | number; step?: string | number; placeholder?: string; dir?: 'ltr' | 'rtl' | 'auto'; pattern?: string; inputMode?: 'text' | 'decimal' | 'numeric' | 'url'; readOnly?: boolean; autoFocus?: boolean;
 }) {
   const field = useField(name);
-  const common = { id: field.id, name, value: field.value, 'aria-describedby': hint ? `${field.id}-hint` : undefined };
+  const common = { id: field.id, name, value: field.value, onBlur: field.blur, 'aria-invalid': field.error ? true : undefined, 'aria-describedby': describedBy(field, hint) };
   return <div className={`training-field${wide ? ' training-field-wide' : ''}`}><label htmlFor={field.id}>{label}</label>
-    {multiline ? <textarea {...common} required={inputProps.required} minLength={inputProps.minLength} maxLength={inputProps.maxLength} placeholder={inputProps.placeholder} dir={inputProps.dir} readOnly={inputProps.readOnly} autoFocus={inputProps.autoFocus} onChange={(event) => field.set(event.target.value)} rows={4} />
-      : <input {...common} {...inputProps} onChange={(event) => field.set(event.target.value)} />}
-    {hint && <p className="hint" id={`${field.id}-hint`}>{hint}</p>}
+    {multiline ? <textarea {...common} required={field.bounds.required ?? inputProps.required} minLength={inputProps.minLength} maxLength={inputProps.maxLength} placeholder={inputProps.placeholder} dir={inputProps.dir} readOnly={inputProps.readOnly} autoFocus={inputProps.autoFocus} onChange={(event) => field.set(event.target.value)} rows={4} />
+      : <input {...common} {...inputProps} {...field.bounds} onChange={(event) => field.set(event.target.value)} />}
+    <FieldMessages field={field} hint={hint} />
   </div>;
 }
 
 export function SelectField({ name, label, children, hint, required = false, wide = false, disabled = false }: { name: string; label: string; children: React.ReactNode; hint?: string; required?: boolean; wide?: boolean; disabled?: boolean }) {
   const field = useField(name);
-  return <div className={`training-field${wide ? ' training-field-wide' : ''}`}><label htmlFor={field.id}>{label}</label><select id={field.id} name={name} value={field.value} onChange={(event) => field.set(event.target.value)} required={required} disabled={disabled} aria-describedby={hint ? `${field.id}-hint` : undefined}>{children}</select>{disabled && <input type="hidden" name={name} value={field.value} />}{hint && <p className="hint" id={`${field.id}-hint`}>{hint}</p>}</div>;
+  return <div className={`training-field${wide ? ' training-field-wide' : ''}`}><label htmlFor={field.id}>{label}</label><select id={field.id} name={name} value={field.value} onChange={(event) => field.set(event.target.value)} onBlur={field.blur} required={field.bounds.required ?? required} disabled={disabled} aria-invalid={field.error ? true : undefined} aria-describedby={describedBy(field, hint)}>{children}</select>{disabled && <input type="hidden" name={name} value={field.value} />}<FieldMessages field={field} hint={hint} /></div>;
 }
