@@ -116,6 +116,7 @@ async function race(name, first, second, observer, expectedState) {
     const outcome = await pending;
     assert.equal(outcome.state, expectedState, `${name}: ${outcome.error}`);
     evidence.cases.push({ name, blocked_on_independent_backend: true, expected_sqlstate: expectedState, result: 'passed' });
+    console.log(`PASS race: ${name} (${expectedState})`);
     return outcome;
   } finally {
     await first.connection.ok('rollback;');
@@ -269,9 +270,12 @@ try {
     const data = {};
     for (const table of tables) data[table] = await connection.json(`select json_build_object('rows',count(*),'md5',md5(coalesce(string_agg(to_jsonb(t)::text,E'\\n' order by to_jsonb(t)::text),''))) from ${table} t;`);
     const structure = await connection.json(`select json_build_object(
-      'tables',(select json_agg(json_build_array(n.nspname,c.relname,c.relrowsecurity,c.relforcerowsecurity,c.relacl) order by n.nspname,c.relname)
+      'tables',(select json_agg(json_build_array(n.nspname,c.relname,c.relrowsecurity,c.relforcerowsecurity,
+          (select json_agg(acl::text order by acl::text) from unnest(coalesce(c.relacl,acldefault('r',c.relowner))) acl)) order by n.nspname,c.relname)
         from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname in ('auth','public','private') and c.relkind='r'),
-      'functions',(select json_agg(pg_get_functiondef(p.oid) order by n.nspname,p.proname,pg_get_function_identity_arguments(p.oid))
+      'functions',(select json_agg(json_build_array(pg_get_functiondef(p.oid),
+          (select json_agg(acl::text order by acl::text) from unnest(coalesce(p.proacl,acldefault('f',p.proowner))) acl))
+          order by n.nspname,p.proname,pg_get_function_identity_arguments(p.oid))
         from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('auth','public','private')),
       'policies',(select json_agg(to_jsonb(p) order by p.schemaname,p.tablename,p.policyname) from pg_policies p where p.schemaname in ('auth','public','private')),
       'indexes',(select json_agg(json_build_array(schemaname,tablename,indexname,indexdef) order by schemaname,tablename,indexname)
@@ -287,7 +291,16 @@ try {
   await command(['createdb', '-h', '/var/run/postgresql', '-U', 'postgres', 'raz_qa_restored']);
   await command(['pg_restore', '-h', '/var/run/postgresql', '-U', 'postgres', '-d', 'raz_qa_restored', '--exit-on-error', '/tmp/raz-qa.dump']);
   const restored = new Connection('raz_qa_restored');
-  assert.deepEqual(await snapshot(restored), before, 'Logical restore must preserve data, functions, RLS, policies, indexes, constraints and triggers');
+  const after = await snapshot(restored);
+  // Compare effective ACLs: PostgreSQL can store default owner privileges as
+  // NULL after a dump/restore, which is equivalent to an explicit default ACL.
+  // Per-section digests keep failure logs readable without dumping SQL or rows.
+  assert.deepEqual(Object.keys(after.data), Object.keys(before.data), 'Restored table set differs');
+  for (const table of Object.keys(before.data)) assert.deepEqual(after.data[table], before.data[table], `Restored table differs: ${table}`);
+  const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  for (const section of Object.keys(before.structure)) {
+    assert.equal(digest(after.structure[section]), digest(before.structure[section]), `Restored schema differs: ${section}`);
+  }
   await asUser(restored, 2);
   const page = await restored.json("select public.admin_search_accounts('scale',1,25);");
   assert.equal(page.total, 2000); assert.equal(page.accounts.length, 25);

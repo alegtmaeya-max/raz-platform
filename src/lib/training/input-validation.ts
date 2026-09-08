@@ -1,5 +1,5 @@
 import type { TrainingAssignment, TrainingCategory, TrainingCourse, TrainingEntity, TrainingOffering, TrainingSession, TrainingStatus, TrainingTrainer, TrainerAccount } from './types';
-import { decimalHundredths, fromMakkahInput, normalizeDigits, toMakkahInput, UUID_PATTERN } from './validation';
+import { decimalHundredths, resolveMakkahInput, normalizeDigits, toMakkahInput, UUID_PATTERN } from './validation';
 
 export type TrainingInputContext = {
   entity: TrainingEntity | 'assignment';
@@ -8,6 +8,8 @@ export type TrainingInputContext = {
   /** Current offering for its form; parent offering for a session form. */
   offering?: TrainingOffering;
   sessions?: TrainingSession[];
+  /** Original record, so unchanged minute controls keep imported sub-minute precision. */
+  session?: TrainingSession;
   /** Sessions in other published/closed offerings sharing an assigned trainer. */
   crossTrainerSessions?: TrainingSession[];
   occupiedSeats?: number;
@@ -38,6 +40,9 @@ export function validateTrainingInput(values: Record<string, string>, context: T
   const warnings: Record<string, string> = {};
   const bounds: TrainingInputValidation['bounds'] = {};
   const value = (key: string) => (values[key] ?? '').trim();
+  const originalDates = context.creating ? undefined : context.entity === 'offering' ? context.offering
+    : context.entity === 'session' ? context.session ?? context.sessions?.find(session => session.id === (context.recordId ?? value('id'))) : undefined;
+  const preservedDates = new Set<string>();
   const error = (key: string, message: string) => { errors[key] ??= message; };
   const required = (key: string, enabled = true) => { bounds[key] = { ...bounds[key], required: enabled }; };
   const text = (key: string, label: string, min: number, max: number) => {
@@ -67,11 +72,14 @@ export function validateTrainingInput(values: Record<string, string>, context: T
       if (mandatory) error(key, `حدد ${label}.`);
       return null;
     }
-    const parsed = fromMakkahInput(normalizeDigits(value(key)));
+    const normalized = normalizeDigits(value(key));
+    const original = originalDates && key in originalDates ? Reflect.get(originalDates, key) as string : undefined;
+    const parsed = resolveMakkahInput(normalized, original);
     if (!parsed) {
       error(key, 'أدخل تاريخًا ووقتًا صحيحين بتوقيت مكة، بين عامي ٢٠٠٠ و٢٢٠٠.');
       return null;
     }
+    if (original && parsed === original) preservedDates.add(key);
     return Date.parse(parsed);
   };
   const dateMin = (key: string, timestamp: number) => {
@@ -254,5 +262,14 @@ export function validateTrainingInput(values: Record<string, string>, context: T
   }
   // A field with a blocking error does not also announce a secondary publication warning.
   for (const key of Object.keys(errors)) delete warnings[key];
+  // Native minute bounds must include a valid unchanged source value even if its
+  // duration is shorter than a minute. Exact containment/conflict checks above
+  // still reject invalid schedules; changing the control resumes normal bounds.
+  for (const key of preservedDates) {
+    if (errors[key]) continue;
+    const displayed = normalizeDigits(value(key));
+    if (displayed < String(bounds[key]?.min ?? MIN_DATE)) bounds[key].min = displayed;
+    if (displayed > String(bounds[key]?.max ?? MAX_DATE)) bounds[key].max = displayed;
+  }
   return { errors, warnings, bounds };
 }

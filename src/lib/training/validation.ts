@@ -25,6 +25,16 @@ export function fromMakkahInput(value: string): string | null {
   const year = Number(value.slice(0, 4));
   return year >= 2000 && year <= 2200 ? date.toISOString() : null;
 }
+/** Keep source seconds/microseconds when a minute-level control is unchanged.
+ * The original is submitted data, not an authorization claim: SQL still checks
+ * versions, ownership, schedule constraints and immutable occupied-offering dates.
+ */
+export function resolveMakkahInput(value: string, original?: string): string | null {
+  const parsed = fromMakkahInput(value);
+  if (!parsed) return null;
+  if (original && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})$/.test(original) && toMakkahInput(original) === value) return original;
+  return parsed;
+}
 function stringValue(form: FormData, key: string): string { const v = form.get(key); return typeof v === 'string' ? v.trim() : ''; }
 function bounded(form: FormData, key: string, min: number, max: number) {
   const value = stringValue(form, key);
@@ -47,8 +57,8 @@ function boolean(form: FormData, key: string) {
   if (!['true', 'false'].includes(value)) throw new Error('اختر حالة صحيحة.');
   return value === 'true';
 }
-function date(form: FormData, key: string) {
-  const value = fromMakkahInput(stringValue(form, key));
+function date(form: FormData, key: string, preserveOriginal = false) {
+  const value = resolveMakkahInput(stringValue(form, key), preserveOriginal ? stringValue(form, `original_${key}`) : undefined);
   if (!value) throw new Error('راجع التاريخ والوقت بتوقيت مكة.');
   return value;
 }
@@ -86,8 +96,8 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
       Object.assign(payload, { slug: slug(form, 'course', !id), title: bounded(form, 'title', 3, 180), summary: bounded(form, 'summary', 10, 2000), outcomes, audience: bounded(form, 'audience', 0, 2000), prerequisites: bounded(form, 'prerequisites', 0, 2000), category_id: uuid(form, 'category_id', true) });
     }
     if (entity === 'offering' || entity === 'session') {
-      const starts_at = date(form, 'starts_at'), ends_at = date(form, 'ends_at');
-      if (ends_at <= starts_at) throw new Error('موعد النهاية يجب أن يكون بعد البداية.');
+      const starts_at = date(form, 'starts_at', Boolean(id)), ends_at = date(form, 'ends_at', Boolean(id));
+      if (Date.parse(ends_at) <= Date.parse(starts_at)) throw new Error('موعد النهاية يجب أن يكون بعد البداية.');
       Object.assign(payload, { starts_at, ends_at });
     }
     if (entity === 'offering') {
@@ -96,9 +106,9 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
       if (price_halalas === null || attendance_threshold_bps === null) throw new Error('أدخل سعرًا غير سالب ونسبة حضور من ٠ إلى ١٠٠، بمنزلتين عشريتين كحد أقصى.');
       const delivery_mode = stringValue(form, 'delivery_mode');
       if (!['online', 'in_person'].includes(delivery_mode)) throw new Error('اختر طريقة تقديم الدورة.');
-      const registration_opens_at = !id && !stringValue(form, 'registration_opens_at') ? new Date(Math.floor(now.getTime() / 60000) * 60000).toISOString() : date(form, 'registration_opens_at');
-      const registration_closes_at = !id && !stringValue(form, 'registration_closes_at') ? String(payload.starts_at) : date(form, 'registration_closes_at');
-      if (registration_opens_at >= registration_closes_at || registration_closes_at > String(payload.starts_at)) throw new Error('نافذة التسجيل يجب أن تنتهي بعد فتحها وقبل بدء الدفعة أو عند بدئها.');
+      const registration_opens_at = !id && !stringValue(form, 'registration_opens_at') ? new Date(Math.floor(now.getTime() / 60000) * 60000).toISOString() : date(form, 'registration_opens_at', Boolean(id));
+      const registration_closes_at = !id && !stringValue(form, 'registration_closes_at') ? String(payload.starts_at) : date(form, 'registration_closes_at', Boolean(id));
+      if (Date.parse(registration_opens_at) >= Date.parse(registration_closes_at) || Date.parse(registration_closes_at) > Date.parse(String(payload.starts_at))) throw new Error('نافذة التسجيل يجب أن تنتهي بعد فتحها وقبل بدء الدفعة أو عند بدئها.');
       Object.assign(payload, { course_id: uuid(form, 'course_id'), registration_opens_at, registration_closes_at, delivery_mode, location: bounded(form, 'location', 0, 500), price_halalas, capacity: integer(form, 'capacity', 1, 2147483647), attendance_threshold_bps, completion_requirements: bounded(form, 'completion_requirements', 0, 4000) });
     }
     if (entity === 'session') Object.assign(payload, { offering_id: uuid(form, 'offering_id'), title: bounded(form, 'title', 2, 180), active: boolean(form, 'active') });

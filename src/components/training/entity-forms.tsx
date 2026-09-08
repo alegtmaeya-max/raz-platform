@@ -15,6 +15,11 @@ function sessionRange(offering: TrainingOffering) {
 function EntityIdentity({ entity, item }: { entity: string; item?: { id: string; version: number } }) {
   return <><HiddenField name="entity" value={entity} /><HiddenField name="id" value={item?.id ?? ''} /><HiddenField name="expected_version" value={item?.version ?? 0} /></>;
 }
+function DateSources({ item }: { item?: TrainingOffering | TrainingSession }) {
+  if (!item) return null;
+  return <>{(['starts_at', 'ends_at', 'registration_opens_at', 'registration_closes_at'] as const).filter(key => key in item).map(key =>
+    <HiddenField key={key} name={`original_${key}`} value={Reflect.get(item, key) as string} />)}</>;
+}
 function ActiveField({ label = 'الحالة' }: { label?: string }) {
   return <SelectField name="active" label={label} required><option value="true">مفعّل</option><option value="false">غير مفعّل</option></SelectField>;
 }
@@ -73,7 +78,7 @@ export function CourseForm({ item, categories, onSuccess, redirectOnCreate = tru
 
 export function OfferingForm({ item, courseId, sessions, onSuccess, redirectOnCreate = true }: { item?: TrainingOffering; courseId: string; sessions?: TrainingSession[]; redirectOnCreate?: boolean } & SuccessHandler) {
   return <TrainingForm key={item?.id ?? 'new-offering'} action={saveTraining} validationContext={{ entity: 'offering', creating: !item, offering: item, sessions }} recordVersion={item?.version ?? 0} defaults={{ starts_at: toMakkahInput(item?.starts_at ?? ''), ends_at: toMakkahInput(item?.ends_at ?? ''), registration_opens_at: toMakkahInput(item?.registration_opens_at ?? ''), registration_closes_at: toMakkahInput(item?.registration_closes_at ?? ''), delivery_mode: item?.delivery_mode ?? 'online', location: item?.location ?? '', price_sar: item ? (item.price_halalas / 100).toFixed(2) : '0', capacity: String(item?.capacity ?? 20), attendance_percent: String((item?.attendance_threshold_bps ?? 8000) / 100), completion_requirements: item?.completion_requirements ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/offerings' : undefined} submitLabel={item ? 'حفظ موعد الدورة وإعداداتها' : 'حفظ الموعد والمتابعة للجلسات والمدربين'}>
-    <EntityIdentity entity="offering" item={item} /><HiddenField name="course_id" value={courseId} />
+    <EntityIdentity entity="offering" item={item} /><DateSources item={item} /><HiddenField name="course_id" value={courseId} />
     {Boolean(item?.occupied_seats) && <p className="notice">يوجد متدربون مسجلون. تبقى أسعارهم ومواعيدهم وشروط إكمالهم محفوظة، ويمكنك زيادة المقاعد.</p>}
     <section className="training-form-section"><header><h3>متى وأين تُقام الدورة؟</h3><p>جميع المواعيد بتوقيت مكة المكرمة.</p></header>
       <div className="training-form-grid">
@@ -103,8 +108,8 @@ export function OfferingForm({ item, courseId, sessions, onSuccess, redirectOnCr
 
 export function SessionForm({ item, offering, sessions, crossTrainerSessions, onSuccess }: { item?: TrainingSession; offering: TrainingOffering; sessions?: TrainingSession[]; crossTrainerSessions?: TrainingSession[] } & SuccessHandler) {
   const scheduleLocked = offering.occupied_seats > 0;
-  return <TrainingForm key={item?.id ?? 'new-session'} action={saveTraining} validationContext={{ entity: 'session', creating: !item, recordId: item?.id, offering, sessions, crossTrainerSessions }} recordVersion={item?.version ?? 0} defaults={{ title: item?.title ?? '', starts_at: toMakkahInput(item?.starts_at), ends_at: toMakkahInput(item?.ends_at), active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ الجلسة' : 'إضافة الجلسة'}>
-    <EntityIdentity entity="session" item={item} /><HiddenField name="offering_id" value={offering.id} /><p className="hint"><strong>فترة الدفعة:</strong> {sessionRange(offering)}</p><div className="training-form-grid">
+  return <TrainingForm key={item?.id ?? 'new-session'} action={saveTraining} validationContext={{ entity: 'session', creating: !item, recordId: item?.id, session: item, offering, sessions, crossTrainerSessions }} recordVersion={item?.version ?? 0} defaults={{ title: item?.title ?? '', starts_at: toMakkahInput(item?.starts_at), ends_at: toMakkahInput(item?.ends_at), active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ الجلسة' : 'إضافة الجلسة'}>
+    <EntityIdentity entity="session" item={item} /><DateSources item={item} /><HiddenField name="offering_id" value={offering.id} /><p className="hint"><strong>فترة الدفعة:</strong> {sessionRange(offering)}</p><div className="training-form-grid">
       <TextField name="title" label="عنوان الجلسة" required minLength={2} maxLength={180} wide placeholder="مثل: اللقاء الأول — مدخل إلى موضوع الدورة" />
       <TextField name="starts_at" label="تاريخ ووقت البداية — مكة" type="datetime-local" required dir="ltr" readOnly={scheduleLocked} />
       <TextField name="ends_at" label="تاريخ ووقت النهاية — مكة" type="datetime-local" required dir="ltr" readOnly={scheduleLocked} />

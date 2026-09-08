@@ -1,0 +1,308 @@
+// Real, disposable GoTrue + PostgREST integration. No browser or cloud access.
+// Never log SDK payloads: even failure objects may contain fixture credentials.
+// References: https://supabase.com/docs/guides/local-development/cli/getting-started
+// https://supabase.com/docs/reference/javascript/auth-mfa-challengeandverify
+// https://supabase.com/docs/reference/javascript/auth-admin-deletefactor
+// https://supabase.com/docs/guides/auth/sessions
+import { createClient } from '@supabase/supabase-js';
+import { createHmac, randomBytes } from 'node:crypto';
+import { readFile, realpath, stat } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { join, relative } from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
+
+const run = promisify(execFile);
+let activeCase = 'local-environment-guard';
+let passed = 0;
+class SafeFailure extends Error {}
+function check(value, label) { if (!value) throw new SafeFailure(label); }
+function success(result, label) {
+  if (result.error) {
+    const code = /^[a-zA-Z0-9_]+$/.test(result.error.code ?? '') ? result.error.code : 'provider-error';
+    throw new SafeFailure(`${label}:${code}`);
+  }
+  return result.data;
+}
+async function caseOf(name, execute) {
+  activeCase = name;
+  await execute();
+  passed++;
+  console.log(`PASS ${name}`);
+}
+function payload(token) {
+  check(typeof token === 'string' && token.split('.').length === 3, 'jwt-format');
+  return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString());
+}
+function decodeBase32(secret) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let buffer = 0, bits = 0;
+  const bytes = [];
+  for (const character of secret.toUpperCase().replace(/=+$/, '')) {
+    const value = alphabet.indexOf(character);
+    check(value >= 0, 'totp-secret-format');
+    buffer = (buffer << 5) | value; bits += 5;
+    if (bits >= 8) { bits -= 8; bytes.push((buffer >> bits) & 255); }
+  }
+  return Buffer.from(bytes);
+}
+function totp(secret, counter = Math.floor(Date.now() / 30000), digits = 6) {
+  const value = Buffer.alloc(8);
+  value.writeBigUInt64BE(BigInt(counter));
+  const hash = createHmac('sha1', decodeBase32(secret)).update(value).digest();
+  const offset = hash[hash.length - 1] & 15;
+  const binary = hash.readUInt32BE(offset) & 0x7fffffff;
+  return String(binary % (10 ** digits)).padStart(digits, '0');
+}
+// Published RFC 6238 vector proves the fixture generator independently of Auth.
+check(totp('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 1, 8) === '94287082', 'totp-rfc6238-vector');
+
+async function main() {
+  check(process.env.GITHUB_ACTIONS === 'true', 'github-disposable-runner-required');
+  const runner = await realpath(process.env.RUNNER_TEMP ?? '');
+  const directory = await realpath(process.env.RAZ_AUTH_QA_WORKDIR ?? '');
+  check(relative(runner, directory) === 'raz-auth-qa', 'disposable-directory-required');
+  const statusPath = await realpath(process.env.RAZ_AUTH_QA_STATUS_FILE ?? '');
+  check(statusPath === join(directory, 'status.json'), 'local-status-file-required');
+  check(((await stat(statusPath)).mode & 0o077) === 0, 'private-status-file-required');
+  const configuration = await readFile(join(directory, 'supabase/config.toml'), 'utf8');
+  check(configuration.includes('project_id = "raz-auth-qa"'), 'disposable-project-required');
+  const status = JSON.parse(await readFile(statusPath, 'utf8'));
+  const api = new URL(status.API_URL);
+  const database = new URL(status.DB_URL);
+  check(api.origin === 'http://127.0.0.1:54321' || api.origin === 'http://localhost:54321', 'loopback-api-required');
+  check(['127.0.0.1', 'localhost'].includes(database.hostname)
+    && database.port === '54322' && database.pathname === '/postgres'
+    && database.username === 'postgres', 'loopback-postgres-required');
+  const publicKey = status.PUBLISHABLE_KEY || status.ANON_KEY;
+  const secretKey = status.SECRET_KEY || status.SERVICE_ROLE_KEY;
+  check(publicKey && secretKey, 'local-generated-keys-required');
+  const origin = api.origin;
+  async function localFetch(input, init) {
+    const target = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
+    check(target.origin === origin, 'nonlocal-request-blocked');
+    return fetch(input, { ...init, redirect: 'error', signal: AbortSignal.timeout(15000) });
+  }
+  const client = (key = publicKey) => createClient(origin, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { fetch: localFetch },
+  });
+  const operator = client(secretKey);
+  async function sql(statement) {
+    try {
+      const result = await run('psql', ['-X', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-c', statement], {
+        timeout: 15000, maxBuffer: 1024 * 1024,
+        env: { PATH: process.env.PATH, PGHOST: database.hostname, PGPORT: database.port,
+          PGDATABASE: 'postgres', PGUSER: 'postgres', PGPASSWORD: decodeURIComponent(database.password), PGSSLMODE: 'disable' },
+      });
+      return result.stdout.trim();
+    } catch { throw new SafeFailure('local-postgres-operation-failed'); }
+  }
+  const literalUuid = value => {
+    check(/^[0-9a-f-]{36}$/.test(value), 'fixture-uuid-required');
+    return `'${value}'::uuid`;
+  };
+  async function request(path, token, body, method = 'POST') {
+    const response = await localFetch(`${origin}${path}`, {
+      method, headers: { apikey: publicKey, ...(token ? { Authorization: `Bearer ${token}` } : {}), 'Content-Type': 'application/json' },
+      ...(method !== 'GET' ? { body: JSON.stringify(body ?? {}) } : {}),
+    });
+    const text = await response.text();
+    let data;
+    try { data = text ? JSON.parse(text) : null; } catch { throw new SafeFailure('api-json-required'); }
+    return { status: response.status, data };
+  }
+  const rpc = (token, name, values = {}) => request(`/rest/v1/rpc/${name}`, token, values);
+  const expectDenied = result => check([401, 403].includes(result.status), 'expected-authorization-denial');
+  function expectOk(result) { check(result.status >= 200 && result.status < 300, `unexpected-http-${result.status}`); return result.data; }
+  async function token(person) {
+    const session = success(await person.client.auth.getSession(), 'fixture-session').session;
+    check(session, 'fixture-session-required');
+    if (payload(session.access_token).exp <= Date.now() / 1000 + 15) {
+      return success(await person.client.auth.refreshSession(), 'fixture-refresh').session.access_token;
+    }
+    return session.access_token;
+  }
+  async function makePerson(name) {
+    const password = `Q!a9-${randomBytes(20).toString('base64url')}`;
+    const email = `${name}@example.test`;
+    const user = success(await operator.auth.admin.createUser({ email, password, email_confirm: true }), 'fixture-user-create').user;
+    check(user?.id, 'fixture-user-required');
+    const person = { id: user.id, email, password, client: client() };
+    success(await person.client.auth.signInWithPassword({ email, password }), 'fixture-sign-in');
+    return person;
+  }
+  async function enroll(person, name = 'Synthetic CI factor') {
+    const data = success(await person.client.auth.mfa.enroll({ factorType: 'totp', friendlyName: name }), 'fixture-factor-enroll');
+    check(data.type === 'totp' && data.totp?.secret, 'fixture-totp-required');
+    return { id: data.id, secret: data.totp.secret, lastCounter: -1 };
+  }
+  async function verify(person, factor) {
+    let counter = Math.floor(Date.now() / 30000);
+    if (counter <= factor.lastCounter) {
+      const delay = (factor.lastCounter + 1) * 30000 - Date.now() + 100;
+      check(delay >= 0 && delay <= 31000, 'bounded-totp-step-wait');
+      await pause(delay);
+      counter = Math.floor(Date.now() / 30000);
+    }
+    // Refresh before a challenge if waiting crossed the deliberately short JWT expiry.
+    await token(person);
+    const data = success(await person.client.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totp(factor.secret, counter) }), 'fixture-factor-verify');
+    factor.lastCounter = counter;
+    check(data.access_token && payload(data.access_token).aal === 'aal2', 'provider-aal2-required');
+    return data;
+  }
+  const reason = 'Disposable local Auth integration fixture';
+  async function grant(admin, person, role, enabled = true) {
+    return expectOk(await rpc(await token(admin), 'admin_set_role', { target_user_id: person.id, role_name: role, enabled, reason }));
+  }
+  const people = {};
+  let expiryToken;
+  await caseOf('fresh-local-stack-and-provider-created-fixtures', async () => {
+    check(await sql('select count(*) from auth.users') === '0', 'empty-auth-fixture-required');
+    for (const name of ['admin', 'training', 'trainer', 'unassigned', 'learner', 'lifecycle']) people[name] = await makePerson(name);
+    expiryToken = await token(people.lifecycle);
+    check(payload(expiryToken).exp - payload(expiryToken).iat === 60, 'fixture-jwt-lifetime-required');
+    await sql(`select private.bootstrap_first_admin(${literalUuid(people.admin.id)},'Disposable local Auth integration bootstrap')`);
+    check((await sql('select count(*) from public.profiles')) === '6', 'auth-trigger-profiles-required');
+  });
+  await caseOf('signed-jwt-tampering-rejected-by-postgrest', async () => {
+    const valid = await token(people.admin);
+    expectOk(await rpc(valid, 'access_context'));
+    const parts = valid.split('.');
+    const forged = payload(valid);
+    forged.aal = 'aal2'; forged.user_metadata = { roles: ['system_admin', 'training_admin'] };
+    parts[1] = Buffer.from(JSON.stringify(forged)).toString('base64url');
+    check((await rpc(parts.join('.'), 'access_context')).status === 401, 'forged-claims-must-fail-signature');
+    expectDenied(await rpc(null, 'admin_search_accounts'));
+  });
+  await caseOf('aal1-and-two-invalid-totp-codes-cannot-open-administration', async () => {
+    const admin = people.admin;
+    const factor = await enroll(admin);
+    admin.factor = factor;
+    expectDenied(await rpc(await token(admin), 'admin_search_accounts'));
+    const counter = Math.floor(Date.now() / 30000);
+    const acceptedCodes = new Set(Array.from({ length: 7 }, (_, offset) => totp(factor.secret, counter + offset - 3)));
+    let wrong = '000000';
+    while (acceptedCodes.has(wrong)) wrong = String(Number(wrong) + 1).padStart(6, '0');
+    let expiredCounter = counter - 20;
+    while (acceptedCodes.has(totp(factor.secret, expiredCounter))) expiredCounter--;
+    for (const invalidCode of [wrong, totp(factor.secret, expiredCounter)]) {
+      const challenge = success(await admin.client.auth.mfa.challenge({ factorId: factor.id }), 'fixture-negative-challenge');
+      const rejected = await admin.client.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code: invalidCode });
+      check(rejected.error && ['mfa_verification_failed', 'mfa_verification_rejected'].includes(rejected.error.code), 'invalid-totp-must-be-rejected');
+      const access = expectOk(await rpc(await token(admin), 'access_context'));
+      check(access.staff_verified === false && access.aal === 'aal1', 'negative-mfa-must-remain-unverified');
+      expectDenied(await rpc(await token(admin), 'admin_search_accounts'));
+    }
+    await verify(admin, factor);
+    const access = expectOk(await rpc(await token(admin), 'access_context'));
+    check(access.staff_verified && access.mfa_recent && access.roles.includes('system_admin'), 'trusted-aal2-and-amr-required');
+    expectOk(await rpc(await token(admin), 'admin_search_accounts'));
+  });
+  await caseOf('provider-metadata-cannot-grant-roles-and-role-matrix-is-enforced', async () => {
+    for (const [name, role] of [['training', 'training_admin'], ['trainer', 'trainer'], ['unassigned', 'trainer']]) {
+      await grant(people.admin, people[name], role);
+      people[name].factor = await enroll(people[name]);
+      await verify(people[name], people[name].factor);
+    }
+    success(await people.learner.client.auth.updateUser({ data: { roles: ['system_admin', 'training_admin'], is_admin: true } }), 'fixture-metadata-update');
+    success(await people.learner.client.auth.refreshSession(), 'fixture-metadata-refresh');
+    const access = expectOk(await rpc(await token(people.learner), 'access_context'));
+    check(access.roles.length === 0, 'metadata-must-not-grant-roles');
+    for (const name of ['admin', 'trainer', 'unassigned', 'learner']) expectDenied(await rpc(await token(people[name]), 'training_workspace'));
+    for (const name of ['training', 'trainer', 'unassigned', 'learner']) expectDenied(await rpc(await token(people[name]), 'admin_search_accounts'));
+    expectOk(await rpc(await token(people.training), 'training_workspace'));
+  });
+  let offering;
+  await caseOf('trainer-assignment-is-scoped-through-real-postgrest', async () => {
+    const save = async (entity, values) => expectOk(await rpc(await token(people.training), 'training_save', {
+      entity, payload: values, expected_version: 0, reason,
+    }));
+    const category = await save('category', { name: 'Auth QA category', slug: 'auth-qa-category', active: true });
+    const course = await save('course', { title: 'Auth QA course', slug: 'auth-qa-course', summary: 'Disposable local course fixture.',
+      audience: 'Synthetic accounts', outcomes: ['Verify authorization'], prerequisites: '', category_id: category.id });
+    const trainer = await save('trainer', { display_name: 'Synthetic trainer', bio: '', specialty: '', user_id: people.trainer.id, active: true });
+    offering = await save('offering', { course_id: course.id, starts_at: '2099-01-10T09:00:00Z', ends_at: '2099-01-10T11:00:00Z',
+      registration_opens_at: '2099-01-01T00:00:00Z', registration_closes_at: '2099-01-09T00:00:00Z', delivery_mode: 'online',
+      location: '', price_halalas: 0, capacity: 10, attendance_threshold_bps: 8000, completion_requirements: 'Attend the fixture session.' });
+    offering = expectOk(await rpc(await token(people.training), 'training_assign_trainer', {
+      offering_id: offering.id, trainer_id: trainer.id, enabled: true, expected_version: offering.version, reason,
+    }));
+    const own = expectOk(await rpc(await token(people.trainer), 'training_offering_context', { offering_id: offering.id }));
+    check(own.offering.id === offering.id && own.enrollment === null, 'assigned-trainer-context-required');
+    check(own.trainers.every(row => !('user_id' in row) && !('email' in row)), 'trainer-account-fields-must-stay-private');
+    for (const name of ['unassigned', 'learner', 'admin']) expectDenied(await rpc(await token(people[name]), 'training_offering_context', { offering_id: offering.id }));
+    const catalog = expectOk(await rpc(null, 'training_catalog'));
+    check(catalog.courses.length === 0 && catalog.offerings.length === 0, 'drafts-must-remain-private');
+  });
+  await caseOf('role-revocation-denies-retained-provider-signed-token', async () => {
+    const retained = await token(people.trainer);
+    await grant(people.admin, people.trainer, 'trainer', false);
+    expectDenied(await rpc(retained, 'training_offering_context', { offering_id: offering.id }));
+    check(!expectOk(await rpc(retained, 'access_context')).roles.includes('trainer'), 'retained-token-must-observe-revocation');
+    await grant(people.admin, people.trainer, 'trainer');
+    expectOk(await rpc(retained, 'training_offering_context', { offering_id: offering.id }));
+  });
+  await caseOf('session-revocation-denies-retained-token-and-allows-new-sign-in', async () => {
+    const retained = await token(people.trainer);
+    expectOk(await rpc(await token(people.admin), 'admin_revoke_sessions', { target_user_id: people.trainer.id, reason }));
+    expectDenied(await rpc(retained, 'training_offering_context', { offering_id: offering.id }));
+    check(expectOk(await rpc(retained, 'access_context')).session_valid === false, 'revoked-session-must-fail');
+    success(await people.trainer.client.auth.signInWithPassword({ email: people.trainer.email, password: people.trainer.password }), 'fixture-new-sign-in');
+    await verify(people.trainer, people.trainer.factor);
+    const current = await token(people.trainer);
+    check(payload(current).session_id !== payload(retained).session_id, 'new-provider-session-required');
+    expectOk(await rpc(current, 'training_offering_context', { offering_id: offering.id }));
+  });
+  await caseOf('refresh-rotation-and-signout-invalidate-old-private-access', async () => {
+    const learner = people.learner;
+    const before = success(await learner.client.auth.getSession(), 'fixture-refresh-before').session;
+    const refreshed = success(await learner.client.auth.refreshSession(), 'fixture-refresh-rotation').session;
+    check(before.refresh_token !== refreshed.refresh_token, 'refresh-token-must-rotate');
+    check(payload(before.access_token).session_id === payload(refreshed.access_token).session_id, 'refresh-keeps-session-identity');
+    check(expectOk(await rpc(refreshed.access_token, 'access_context')).session_valid, 'refreshed-session-must-work');
+    expectOk(await rpc(refreshed.access_token, 'revoke_current_session'));
+    success(await learner.client.auth.signOut({ scope: 'local' }), 'fixture-provider-signout');
+    expectDenied(await rpc(refreshed.access_token, 'training_my_enrollments'));
+    const oldRefresh = await client().auth.refreshSession({ refresh_token: refreshed.refresh_token });
+    check(oldRefresh.error, 'signed-out-refresh-must-fail');
+    const identity = literalUuid(payload(refreshed.access_token).session_id);
+    check(await sql(`select count(*) from auth.sessions where id=${identity}`) === '0', 'provider-signout-must-remove-session');
+  });
+  await caseOf('factor-deletion-denies-retained-session-with-another-factor-present', async () => {
+    const trainer = people.trainer;
+    const second = await enroll(trainer, 'Second synthetic CI factor');
+    await verify(trainer, second);
+    const retained = await token(trainer);
+    check(await sql(`select factor_id::text from auth.sessions where id=${literalUuid(payload(retained).session_id)}`) === second.id, 'session-must-use-second-factor');
+    // GoTrue deletes active sessions when a verified factor is deleted. This
+    // integration case proves that lifecycle outcome, not an isolated SQL-factor
+    // predicate branch. The latter is covered separately by access-control.test.ts.
+    success(await operator.auth.admin.mfa.deleteFactor({ userId: trainer.id, id: second.id }), 'fixture-factor-delete');
+    const remaining = success(await operator.auth.admin.mfa.listFactors({ userId: trainer.id }), 'fixture-factor-list').factors;
+    check(remaining.some(f => f.id === trainer.factor.id && f.status === 'verified'), 'other-verified-factor-must-remain');
+    expectDenied(await rpc(retained, 'training_offering_context', { offering_id: offering.id }));
+    success(await trainer.client.auth.signInWithPassword({ email: trainer.email, password: trainer.password }), 'fixture-factor-recovery-signin');
+    await verify(trainer, trainer.factor);
+    expectOk(await rpc(await token(trainer), 'training_offering_context', { offering_id: offering.id }));
+  });
+  await caseOf('provider-issued-access-token-expires-without-client-auto-refresh', async () => {
+    const claims = payload(expiryToken);
+    const remaining = claims.exp * 1000 + 1500 - Date.now();
+    check(remaining <= 62000, 'bounded-expiry-wait');
+    let wait = Math.max(0, remaining);
+    while (wait > 0) { const slice = Math.min(wait, 20000); await pause(slice); wait -= slice; }
+    check((await rpc(expiryToken, 'access_context')).status === 401, 'expired-signed-token-must-fail');
+    success(await people.lifecycle.client.auth.refreshSession(), 'fixture-expired-access-refresh');
+    check(expectOk(await rpc(await token(people.lifecycle), 'access_context')).session_valid, 'refresh-after-access-expiry-must-work');
+  });
+  console.log(`PASS local-auth-integration-summary cases=${passed}`);
+}
+
+main().catch(error => {
+  // Only static labels and provider error codes; never stack traces or payloads.
+  const label = error instanceof SafeFailure ? error.message : 'unexpected-local-test-failure';
+  console.error(`FAIL ${activeCase} ${label}`);
+  process.exitCode = 1;
+});
