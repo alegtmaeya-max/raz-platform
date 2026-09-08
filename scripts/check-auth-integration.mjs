@@ -289,11 +289,16 @@ async function main() {
   });
   await caseOf('provider-issued-access-token-expires-without-client-auto-refresh', async () => {
     const claims = payload(expiryToken);
-    const remaining = claims.exp * 1000 + 1500 - Date.now();
-    check(remaining <= 62000, 'bounded-expiry-wait');
+    // PostgREST explicitly accepts 30 seconds of clock skew for exp/iat/nbf.
+    // Wait beyond that documented tolerance, rather than expecting rejection
+    // immediately at exp. Keep the token unchanged and automatic refresh off.
+    // https://docs.postgrest.org/en/stable/references/auth.html#time-based-claims-validation
+    const remaining = claims.exp * 1000 + 31500 - Date.now();
+    check(remaining <= 92000, 'bounded-expiry-wait');
     let wait = Math.max(0, remaining);
     while (wait > 0) { const slice = Math.min(wait, 20000); await pause(slice); wait -= slice; }
-    check((await rpc(expiryToken, 'access_context')).status === 401, 'expired-signed-token-must-fail');
+    const expired = await rpc(expiryToken, 'access_context');
+    check(expired.status === 401, `expired-signed-token-must-fail-http-${expired.status}`);
     success(await people.lifecycle.client.auth.refreshSession(), 'fixture-expired-access-refresh');
     check(expectOk(await rpc(await token(people.lifecycle), 'access_context')).session_valid, 'refresh-after-access-expiry-must-work');
   });
