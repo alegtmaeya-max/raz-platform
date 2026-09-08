@@ -9,14 +9,27 @@ export function EditorTabs({ tabs, initialTab, label }: { tabs: EditorTab[]; ini
   const [selected, setSelected] = useState(tabs.some((tab) => tab.id === initialTab) ? initialTab : tabs[0].id);
   const prefix = useId();
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+  const panels = useRef<Record<string, HTMLDivElement | null>>({});
   const searchParams = useSearchParams();
   const requested = searchParams.get('tab') ?? initialTab;
   const nextSelected = tabs.some((tab) => tab.id === requested) ? requested : tabs[0].id;
   useEffect(() => { setSelected(nextSelected); }, [nextSelected]);
+  const requestedField = searchParams.get('focus');
+  useEffect(() => {
+    const allowed = ['category_id', 'audience', 'outcomes', 'starts_at', 'registration_closes_at', 'registration_opens_at', 'completion_requirements', 'location'];
+    if (selected !== nextSelected || !requestedField || !allowed.includes(requestedField)) return;
+    const target = panels.current[selected]?.querySelector<HTMLElement>(`[name="${requestedField}"]`);
+    if (!target) return;
+    let section = target.closest('details');
+    while (section) { section.open = true; section = section.parentElement?.closest('details') ?? null; }
+    target.scrollIntoView({ block: 'center' });
+    target.focus({ preventScroll: true });
+  }, [selected, nextSelected, requestedField]);
   const select = (id: string) => {
     setSelected(id);
     const url = new URL(window.location.href);
     url.searchParams.set('tab', id);
+    url.searchParams.delete('focus');
     url.hash = '';
     window.history.replaceState(null, '', url);
   };
@@ -33,6 +46,6 @@ export function EditorTabs({ tabs, initialTab, label }: { tabs: EditorTab[]; ini
         else return;
         event.preventDefault(); select(tabs[next].id); buttons.current[next]?.focus();
       }}><span>{tab.label}</span>{typeof tab.count === 'number' && <span className="training-tab-count">{tab.count.toLocaleString('ar-SA')}</span>}</button>)}</div>
-    {tabs.map((tab) => <div key={tab.id} id={`${prefix}-panel-${tab.id}`} role="tabpanel" tabIndex={0} aria-labelledby={`${prefix}-tab-${tab.id}`} hidden={selected !== tab.id} className="training-editor-panel">{tab.content}</div>)}
+    {tabs.map((tab) => <div key={tab.id} ref={(node) => { panels.current[tab.id] = node; }} id={`${prefix}-panel-${tab.id}`} role="tabpanel" tabIndex={0} aria-labelledby={`${prefix}-tab-${tab.id}`} hidden={selected !== tab.id} className="training-editor-panel">{tab.content}</div>)}
   </div>;
 }

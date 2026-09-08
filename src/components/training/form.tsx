@@ -11,9 +11,9 @@ type FormContextValue = { values: Fields; setValue: (name: string, value: string
 const FormContext = createContext<FormContextValue | null>(null);
 type TrainingAction = (previous: TrainingActionResult, form: FormData) => Promise<TrainingActionResult>;
 
-export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ التغييرات', resetOnSuccess = false, createHref, onSuccess, recordVersion, submitTone = 'primary' }: {
+export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ التغييرات', resetOnSuccess = false, createHref, onSuccess, recordVersion, submitTone = 'primary', submitDisabled = false }: {
   action: TrainingAction; defaults: Fields; children: React.ReactNode; submitLabel?: string; resetOnSuccess?: boolean; createHref?: string;
-  onSuccess?: (result: TrainingActionResult) => void; recordVersion?: number; submitTone?: 'primary' | 'secondary' | 'danger';
+  onSuccess?: (result: TrainingActionResult) => void; recordVersion?: number; submitTone?: 'primary' | 'secondary' | 'danger'; submitDisabled?: boolean;
 }) {
   const [draft, dispatch] = useReducer(trainingDraftReducer, { defaults, recordVersion }, (initial) => createTrainingDraft(initial.defaults, initial.recordVersion));
   const defaultsKey = JSON.stringify(defaults);
@@ -41,7 +41,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
       if (details) details.open = true;
     }}>
       <fieldset disabled={pending}>{children}</fieldset>
-      <div className="training-form-footer"><button className={`button${submitTone !== 'primary' ? ` training-button-${submitTone}` : ''}`} type="submit" disabled={pending}>{pending ? 'جارٍ الحفظ…' : submitLabel}</button>
+      <div className="training-form-footer"><button className={`button${submitTone !== 'primary' ? ` training-button-${submitTone}` : ''}`} type="submit" disabled={pending || submitDisabled}>{pending ? 'جارٍ التنفيذ…' : submitLabel}</button>
         <div role="status" aria-live="polite" aria-atomic="true">{state.error && <p className="form-error">{state.error}</p>}{state.message && <p className="training-success">{state.message}</p>}</div></div>
     </form>
   </FormContext.Provider>;

@@ -44,7 +44,9 @@ async function changeTraining(form: FormData, kind: 'save' | 'transition' | 'ass
     if (!data || typeof data.id !== 'string' || !Number.isInteger(data.version)) return { error: 'تعذر تأكيد نتيجة الحفظ. حدّث الصفحة للتحقق من السجل.' };
     revalidatePath('/admin/training', 'layout'); revalidatePath('/admin/audit');
     revalidatePath('/courses', 'layout'); revalidatePath('/'); revalidatePath('/trainer', 'layout'); revalidatePath('/my-courses', 'layout');
-    return { message: 'تم حفظ التغيير وتسجيل الإجراء.', id: data.id, version: data.version };
+    const message = kind === 'publish' ? 'تم نشر الدفعة بنجاح وأصبحت متاحة في صفحة الدورة.'
+      : kind === 'transition' && input.params.new_status === 'published' ? 'تم نشر صفحة الدورة بنجاح.' : 'تم حفظ التغيير وتسجيل الإجراء.';
+    return { message, id: data.id, version: data.version };
   } catch { return { error: 'تعذر تأكيد الحفظ. حدّث الصفحة قبل تكرار الإجراء.' }; }
 }
 export async function saveTraining(_previous: TrainingActionResult, form: FormData): Promise<TrainingActionResult> { return changeTraining(form, 'save'); }

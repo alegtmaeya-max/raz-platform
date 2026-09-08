@@ -124,10 +124,17 @@ export function UnassignTrainerForm({ offering, trainer, onSuccess }: { offering
   </TrainingForm></div>;
 }
 
-export function PublishOfferingForm({ course, offering, onSuccess }: { course: TrainingCourse; offering: TrainingOffering } & SuccessHandler) {
+export function PublishOfferingForm({ course, offering, onSuccess, disabled = false }: { course: TrainingCourse; offering: TrainingOffering; disabled?: boolean } & SuccessHandler) {
   if (course.status === 'archived' || offering.status === 'archived' || offering.status === 'published') return null;
-  return <TrainingForm key={offering.id} action={publishTrainingOffering} recordVersion={offering.version} defaults={{}} onSuccess={onSuccess} submitLabel={course.status === 'draft' ? 'نشر الدورة والدفعة' : offering.status === 'closed' ? 'إعادة فتح التسجيل' : 'نشر الدفعة'}>
+  return <TrainingForm key={offering.id} action={publishTrainingOffering} recordVersion={offering.version} defaults={{}} onSuccess={onSuccess} submitDisabled={disabled} submitLabel={course.status === 'draft' ? 'نشر الدورة والدفعة الآن' : offering.status === 'closed' ? 'إعادة فتح التسجيل' : 'نشر الدفعة الآن'}>
     <HiddenField name="offering_id" value={offering.id} /><HiddenField name="expected_version" value={offering.version} /><HiddenField name="expected_course_version" value={course.version} />
+  </TrainingForm>;
+}
+
+export function PublishCourseForm({ course, disabled = false }: { course: TrainingCourse; disabled?: boolean }) {
+  if (course.status !== 'draft') return null;
+  return <TrainingForm action={transitionTraining} recordVersion={course.version} defaults={{}} submitDisabled={disabled} submitLabel="نشر صفحة الدورة الآن">
+    <HiddenField name="entity" value="course" /><HiddenField name="entity_id" value={course.id} /><HiddenField name="expected_version" value={course.version} /><HiddenField name="new_status" value="published" />
   </TrainingForm>;
 }
 
