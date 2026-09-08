@@ -1,8 +1,8 @@
-import type { TrainingCategory, TrainingEntity, TrainingOffering, TrainingSession, TrainingStatus, TrainerAccount } from './types';
+import type { TrainingAssignment, TrainingCategory, TrainingCourse, TrainingEntity, TrainingOffering, TrainingSession, TrainingStatus, TrainingTrainer, TrainerAccount } from './types';
 import { decimalHundredths, fromMakkahInput, normalizeDigits, toMakkahInput, UUID_PATTERN } from './validation';
 
 export type TrainingInputContext = {
-  entity: TrainingEntity;
+  entity: TrainingEntity | 'assignment';
   creating: boolean;
   recordId?: string;
   /** Current offering for its form; parent offering for a session form. */
@@ -14,6 +14,12 @@ export type TrainingInputContext = {
   courseStatus?: TrainingStatus;
   categories?: TrainingCategory[];
   trainerAccounts?: TrainerAccount[];
+  courses?: TrainingCourse[];
+  /** Active assignments of the trainer profile being edited, including draft/archived offerings. */
+  assignedOfferings?: TrainingOffering[];
+  trainers?: TrainingTrainer[];
+  assignments?: TrainingAssignment[];
+  offerings?: TrainingOffering[];
 };
 export type TrainingInputValidation = {
   errors: Record<string, string>;
@@ -84,16 +90,58 @@ export function validateTrainingInput(values: Record<string, string>, context: T
     text('description', 'وصف التصنيف', 0, 2000);
     checkSlug();
     boolean('active');
+    if (value('active') === 'false' && context.courses?.some(course => course.category_id === context.recordId && course.status === 'published')) {
+      error('active', 'هذا التصنيف مستخدم في دورة منشورة. انقل دوراتها إلى تصنيف آخر أو أرشفها قبل إيقافه.');
+    }
   }
   if (context.entity === 'trainer') {
     text('display_name', 'اسم المدرب', 2, 160);
     text('specialty', 'التخصص', 0, 200);
     text('bio', 'نبذة المدرب', 0, 4000);
     uuid('user_id', 'حساب المدرب');
-    if (value('user_id') && context.trainerAccounts && !context.trainerAccounts.some(account => account.user_id === value('user_id'))) {
+    if (value('active') === 'true' && value('user_id') && context.trainerAccounts && !context.trainerAccounts.some(account => account.user_id === value('user_id'))) {
       error('user_id', 'الحساب المرتبط غير متاح بدور مدرب فعّال. اختر حسابًا متاحًا أو أزل الربط.');
     }
+    if (value('user_id') && context.trainers?.some(trainer => trainer.id !== context.recordId && trainer.user_id === value('user_id'))) {
+      error('user_id', 'هذا الحساب مرتبط بملف مدرب آخر. استخدم حسابًا مختلفًا أو أزل الربط السابق أولًا.');
+    }
+    if (value('active') === 'false' && context.assignedOfferings?.some(offering => offering.status === 'published' || offering.status === 'closed')) {
+      error('active', 'المدرب مسند إلى دفعة منشورة أو مغلقة التسجيل. أزل إسناده منها قبل إيقاف ملفه.');
+    }
     boolean('active');
+  }
+  if (context.entity === 'assignment') {
+    const selectedId = value('trainer_id');
+    required('trainer_id');
+    if (!selectedId) error('trainer_id', 'اختر المدرب قبل الإسناد.');
+    uuid('trainer_id', 'المدرب');
+    boolean('enabled');
+    const enabled = value('enabled') === 'true';
+    const offering = context.offering;
+    const trainer = context.trainers?.find(item => item.id === selectedId);
+    if (selectedId && context.trainers && (!trainer || (enabled && !trainer.active))) {
+      error('trainer_id', 'ملف المدرب غير متاح للإسناد. اختر مدربًا مفعّلًا.');
+    }
+    if (enabled && trainer?.user_id && context.trainerAccounts && !context.trainerAccounts.some(account => account.user_id === trainer.user_id)) {
+      error('trainer_id', 'حساب هذا المدرب لا يحمل دور مدرب فعّال. صحح ربط حسابه من صفحة المدربين أولًا.');
+    }
+    if (offering?.status === 'archived') error('trainer_id', 'الدفعة مؤرشفة؛ استعدها قبل تعديل إسناداتها.');
+    if (selectedId && offering) {
+      const assignedIds = new Set((context.assignments ?? []).filter(item => item.active && item.offering_id === offering.id).map(item => item.trainer_id));
+      if (enabled) assignedIds.add(selectedId); else assignedIds.delete(selectedId);
+      const published = offering.status === 'published' || offering.status === 'closed';
+      if (published && context.assignments && context.trainers && !context.trainers.some(item => item.active && assignedIds.has(item.id))) {
+        error('trainer_id', 'هذه الدفعة تحتاج إلى مدرب مفعّل واحد على الأقل. أسند مدربًا بديلًا قبل إزالة الإسناد الحالي.');
+      }
+      if (published && context.trainerAccounts && context.trainers?.some(item => assignedIds.has(item.id) && item.user_id && !context.trainerAccounts?.some(account => account.user_id === item.user_id))) {
+        error('trainer_id', 'يوجد مدرب مسند بحساب غير متاح. صحح حسابه أو أزل إسناده قبل حفظ التغيير.');
+      }
+      // Mirror the database's final assignment set. Removing a trainer can resolve a conflict.
+      const otherOfferingIds = new Set((context.assignments ?? []).filter(item => item.active && assignedIds.has(item.trainer_id) && item.offering_id !== offering.id && context.offerings?.some(other => other.id === item.offering_id && (other.status === 'published' || other.status === 'closed'))).map(item => item.offering_id));
+      const ownSessions = (context.sessions ?? []).filter(item => item.active && item.offering_id === offering.id);
+      const conflict = (context.sessions ?? []).find(other => other.active && otherOfferingIds.has(other.offering_id) && ownSessions.some(own => Date.parse(own.starts_at) < Date.parse(other.ends_at) && Date.parse(other.starts_at) < Date.parse(own.ends_at)));
+      if (conflict) error('trainer_id', `يتعارض الإسناد مع جلسة «${conflict.title}» في دفعة أخرى. اختر مدربًا متاحًا أو عدّل المواعيد.`);
+    }
   }
   if (context.entity === 'course') {
     const published = context.courseStatus === 'published';

@@ -1,6 +1,7 @@
 export type TrainingFields = Record<string, string>;
 export type TrainingDraft = { values: TrainingFields; version?: number; dirty: boolean };
 export type TrainingDraftEvent =
+  | { type: 'discard'; defaults: TrainingFields; version?: number }
   | { type: 'edit'; name: string; value: string }
   | { type: 'refresh'; defaults: TrainingFields; version?: number }
   | { type: 'saved'; defaults: TrainingFields; sourceVersion?: number; savedVersion?: number; reset: boolean };
@@ -13,6 +14,7 @@ export function createTrainingDraft(values: TrainingFields, version?: number): T
 // form may replace untouched state, but must never attach a newer token to an
 // older unsaved payload. The database can then reject an actual stale write.
 export function trainingDraftReducer(state: TrainingDraft, event: TrainingDraftEvent): TrainingDraft {
+  if (event.type === 'discard') return createTrainingDraft(event.defaults, event.version);
   if (event.type === 'edit') return { ...state, values: { ...state.values, [event.name]: event.value }, dirty: true };
   if (event.type === 'refresh') {
     if (state.dirty) return state;

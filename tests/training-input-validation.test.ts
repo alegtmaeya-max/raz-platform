@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { validateTrainingInput, type TrainingInputContext } from '../src/lib/training/input-validation';
 import { parseTrainingChange, toMakkahInput } from '../src/lib/training/validation';
-import type { TrainingOffering, TrainingSession } from '../src/lib/training/types';
+import type { TrainingCourse, TrainingOffering, TrainingSession, TrainingTrainer } from '../src/lib/training/types';
+import { asUser, createDatabase, createUser, userId } from './helpers/database';
 
 const now = Date.parse('2060-09-01T09:15:45Z');
 const parent: TrainingOffering = {
@@ -162,4 +163,107 @@ test('a formerly linked trainer account is flagged before saving rather than sil
   assert.ok(unavailable.errors.user_id);
   assert.deepEqual(validateTrainingInput({ ...values, user_id: '' }, { entity: 'trainer', creating: false, trainerAccounts: [] }, now).errors, {});
   assert.equal(toMakkahInput(parent.starts_at), '2060-10-01T09:00');
+});
+
+test('category deactivation is blocked only for its published courses, with recovery on reactivation', () => {
+  const values = { name: 'تصنيف التدريب', slug: 'training', description: '', active: 'false' };
+  const course: TrainingCourse = { ...courseValues, id: parent.course_id, version: 1, category_id: parent.id, outcomes: [], status: 'published' };
+  const context: TrainingInputContext = { entity: 'category', creating: false, recordId: parent.id, courses: [course] };
+  assert.match(validateTrainingInput(values, context, now).errors.active, /دورة منشورة/);
+  assert.deepEqual(validateTrainingInput({ ...values, active: 'true' }, context, now).errors, {});
+  for (const status of ['draft', 'archived'] as const) {
+    assert.deepEqual(validateTrainingInput(values, { ...context, courses: [{ ...course, status }] }, now).errors, {});
+  }
+  assert.deepEqual(validateTrainingInput(values, { ...context, courses: [{ ...course, category_id: parent.course_id }] }, now).errors, {});
+});
+
+test('trainer deactivation follows assigned-offering status without forbidding a valid account relink', () => {
+  const values = { display_name: 'مدرب التدريب', specialty: '', bio: '', active: 'false', user_id: parent.id };
+  const context: TrainingInputContext = { entity: 'trainer', creating: false, recordId: parent.course_id, trainerAccounts: [] };
+  // A dormant profile may retain a revoked-role account; the backend checks eligibility only while active.
+  assert.deepEqual(validateTrainingInput(values, context, now).errors, {});
+  for (const status of ['draft', 'archived'] as const) {
+    assert.deepEqual(validateTrainingInput(values, { ...context, assignedOfferings: [{ ...parent, status }] }, now).errors, {});
+  }
+  for (const status of ['published', 'closed'] as const) {
+    assert.match(validateTrainingInput(values, { ...context, assignedOfferings: [{ ...parent, status }] }, now).errors.active, /أزل إسناده/);
+    const relink = validateTrainingInput({ ...values, active: 'true' }, { ...context, assignedOfferings: [{ ...parent, status }], trainerAccounts: [{ user_id: parent.id, full_name: 'حساب متاح', email: 'fixture@example.test' }] }, now);
+    assert.deepEqual(relink.errors, {});
+    assert.deepEqual(validateTrainingInput({ ...values, active: 'true', user_id: '' }, { ...context, assignedOfferings: [{ ...parent, status }] }, now).errors, {});
+  }
+});
+
+test('linking a trainer account already used by another profile is caught even for inactive profiles', () => {
+  const trainer: TrainingTrainer = { id: parent.course_id, version: 1, display_name: 'مدرب', specialty: '', bio: '', active: false, user_id: parent.id };
+  const values = { display_name: 'مدرب ثانٍ', specialty: '', bio: '', active: 'false', user_id: parent.id };
+  assert.match(validateTrainingInput(values, { entity: 'trainer', creating: true, trainers: [trainer] }, now).errors.user_id, /ملف مدرب آخر/);
+  assert.deepEqual(validateTrainingInput(values, { entity: 'trainer', creating: false, recordId: trainer.id, trainers: [trainer] }, now).errors, {});
+});
+
+test('assignment removal protects a last active trainer only in published or closed offerings', () => {
+  const trainer: TrainingTrainer = { id: parent.course_id, version: 1, display_name: 'مدرب', specialty: '', bio: '', active: true, user_id: null };
+  const values = { trainer_id: trainer.id, enabled: 'false' };
+  const context: TrainingInputContext = { entity: 'assignment', creating: false, offering: parent, trainers: [trainer], assignments: [{ offering_id: parent.id, trainer_id: trainer.id, active: true }], sessions: [], offerings: [parent] };
+  assert.deepEqual(validateTrainingInput(values, context, now).errors, {});
+  for (const status of ['published', 'closed'] as const) {
+    assert.match(validateTrainingInput(values, { ...context, offering: { ...parent, status } }, now).errors.trainer_id, /مدرب مفعّل واحد/);
+    const alternate = { ...trainer, id: userId(88) };
+    const withAlternate = { ...context, offering: { ...parent, status }, trainers: [trainer, alternate], assignments: [...context.assignments!, { offering_id: parent.id, trainer_id: alternate.id, active: true }] };
+    assert.deepEqual(validateTrainingInput(values, withAlternate, now).errors, {});
+    assert.ok(validateTrainingInput(values, { ...withAlternate, trainers: [trainer, { ...alternate, active: false }] }, now).errors.trainer_id);
+  }
+});
+
+test('assignment selection checks profile/account eligibility and clears conflicts after changing selection', () => {
+  const unavailable: TrainingTrainer = { id: parent.course_id, version: 1, display_name: 'مدرب أول', specialty: '', bio: '', active: true, user_id: parent.id };
+  const available = { ...unavailable, id: userId(88), display_name: 'مدرب ثانٍ', user_id: null };
+  const otherOffering = { ...parent, id: userId(89), status: 'published' as const };
+  const ownSession = session('own-assignment', parent.starts_at, parent.ends_at);
+  const otherSession = { ...session('other-assignment', parent.starts_at, parent.ends_at), offering_id: otherOffering.id };
+  const context: TrainingInputContext = { entity: 'assignment', creating: false, offering: parent, trainers: [unavailable, available], trainerAccounts: [], assignments: [{ offering_id: otherOffering.id, trainer_id: unavailable.id, active: true }], offerings: [parent, otherOffering], sessions: [ownSession, otherSession] };
+  const values = { trainer_id: unavailable.id, enabled: 'true' };
+  assert.match(validateTrainingInput(values, context, now).errors.trainer_id, /حساب هذا المدرب/);
+  const eligibleContext = { ...context, trainers: [{ ...unavailable, user_id: null }, available] };
+  assert.match(validateTrainingInput(values, eligibleContext, now).errors.trainer_id, /يتعارض الإسناد/);
+  assert.deepEqual(validateTrainingInput({ ...values, trainer_id: available.id }, eligibleContext, now).errors, {});
+  assert.deepEqual(validateTrainingInput(values, { ...eligibleContext, offerings: [parent, { ...otherOffering, status: 'draft' }] }, now).errors, {});
+  const adjacent = { ...otherSession, starts_at: parent.ends_at, ends_at: '2060-10-01T11:00:00Z' };
+  assert.deepEqual(validateTrainingInput(values, { ...eligibleContext, sessions: [ownSession, adjacent] }, now).errors, {});
+  assert.ok(validateTrainingInput({ ...values, trainer_id: available.id }, { ...eligibleContext, trainers: [{ ...available, active: false }] }, now).errors.trainer_id);
+});
+
+test('removing a conflicting assignment is allowed and blank new-session dates do not invent overlap errors', () => {
+  const trainer: TrainingTrainer = { id: parent.course_id, version: 1, display_name: 'مدرب', specialty: '', bio: '', active: true, user_id: null };
+  const otherOffering = { ...parent, id: userId(89), status: 'published' as const };
+  const own = session('own', parent.starts_at, parent.ends_at);
+  const other = { ...session('other', parent.starts_at, parent.ends_at), offering_id: otherOffering.id };
+  const context: TrainingInputContext = { entity: 'assignment', creating: false, offering: parent, trainers: [trainer], assignments: [{ offering_id: parent.id, trainer_id: trainer.id, active: true }, { offering_id: otherOffering.id, trainer_id: trainer.id, active: true }], offerings: [parent, otherOffering], sessions: [own, other] };
+  assert.deepEqual(validateTrainingInput({ trainer_id: trainer.id, enabled: 'false' }, context, now).errors, {});
+  const blank = validateTrainingInput({ title: '', starts_at: '', ends_at: '', active: 'true' }, { entity: 'session', creating: true, offering: parent, sessions: [own] }, now);
+  assert.match(blank.errors.starts_at, /حدد تاريخ/);
+  assert.match(blank.errors.ends_at, /حدد تاريخ/);
+  assert.equal(JSON.stringify(blank.errors).includes('يتداخل'), false);
+  assert.equal(blank.bounds.starts_at.min, '2060-10-01T09:00');
+  assert.equal(blank.bounds.ends_at.max, '2060-10-01T13:00');
+});
+
+test('inactive trainer with a revoked-role account has matching live and database save behavior', async () => {
+  const db = await createDatabase();
+  try {
+    await createUser(db, 1, { mfa: true });
+    await createUser(db, 2, { mfa: true });
+    await db.query('select private.bootstrap_first_admin($1,$2)', [userId(1), 'Isolated input validation administrator']);
+    await asUser(db, 1, { aal: 'aal2' });
+    for (const [id, role] of [[userId(1), 'training_admin'], [userId(2), 'trainer']]) await db.query('select public.admin_set_role($1,$2,true,$3)', [id, role, 'Isolated trainer input validation']);
+    const payload = { display_name: 'مدرب الاختبار', specialty: '', bio: '', active: true, user_id: userId(2) };
+    const initial = (await db.query<{ result: TrainingTrainer }>('select public.training_save($1,$2,0) as result', ['trainer', JSON.stringify(payload)])).rows[0].result;
+    await db.query('select public.admin_set_role($1,$2,false,$3)', [userId(2), 'trainer', 'Isolated revoked trainer role']);
+    const inactive = { ...payload, id: initial.id, active: false };
+    const values = { ...payload, active: 'false' };
+    assert.deepEqual(validateTrainingInput(values, { entity: 'trainer', creating: false, recordId: initial.id, trainerAccounts: [] }, now).errors, {});
+    const saved = (await db.query<{ result: TrainingTrainer }>('select public.training_save($1,$2,$3) as result', ['trainer', JSON.stringify(inactive), initial.version])).rows[0].result;
+    assert.equal(saved.active, false);
+    assert.ok(validateTrainingInput({ ...values, active: 'true' }, { entity: 'trainer', creating: false, recordId: initial.id, trainerAccounts: [] }, now).errors.user_id);
+    await assert.rejects(db.query('select public.training_save($1,$2,$3)', ['trainer', JSON.stringify({ ...inactive, active: true }), saved.version]), /Linked account requires active verified trainer role/);
+  } finally { await db.close(); }
 });

@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { preservesTrainingDraft } from '@/lib/training/navigation';
 
 const FeedbackContext = createContext<(message: string) => void>(() => {});
+const DraftContext = createContext<{ hasUnsaved: boolean; setDraftDirty: (id: string, dirty: boolean) => void }>({ hasUnsaved: false, setDraftDirty: () => {} });
 const sections = [
   { href: '/admin/training', label: 'نظرة عامة' },
   { href: '/admin/training/courses', label: 'الدورات' },
@@ -13,16 +15,55 @@ const sections = [
 ];
 
 export function useTrainingFeedback() { return useContext(FeedbackContext); }
+export function useTrainingDrafts() { return useContext(DraftContext); }
 
 export function TrainingFrame({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   const [message, setMessage] = useState('');
-  return <FeedbackContext.Provider value={setMessage}>
+  const [dirtyForms, setDirtyForms] = useState<Record<string, boolean>>({});
+  const setDraftDirty = useCallback((id: string, dirty: boolean) => setDirtyForms(previous => {
+    if (Boolean(previous[id]) === dirty) return previous;
+    const next = { ...previous };
+    if (dirty) next[id] = true; else delete next[id];
+    return next;
+  }), []);
+  const hasUnsaved = Object.keys(dirtyForms).length > 0;
+  useEffect(() => {
+    if (!hasUnsaved) return;
+    const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
+    const beforeNavigate = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (!(link instanceof HTMLAnchorElement) || link.target === '_blank' || link.hasAttribute('download')) return;
+      if (preservesTrainingDraft(window.location.href, link.href)) return;
+      if (!window.confirm('لديك تعديلات غير محفوظة. هل تريد مغادرة الصفحة وفقد هذه التعديلات؟')) { event.preventDefault(); event.stopPropagation(); }
+    };
+    window.addEventListener('beforeunload', beforeUnload);
+    document.addEventListener('click', beforeNavigate, true);
+    return () => { window.removeEventListener('beforeunload', beforeUnload); document.removeEventListener('click', beforeNavigate, true); };
+  }, [hasUnsaved]);
+  const returnToDraft = () => {
+    const form = document.querySelector<HTMLFormElement>('form[data-training-dirty="true"]');
+    if (!form) return;
+    const panel = form.closest<HTMLElement>('[role="tabpanel"]');
+    if (panel?.hidden) document.getElementById(panel.getAttribute('aria-labelledby') ?? '')?.click();
+    window.requestAnimationFrame(() => {
+      if (!form.isConnected) return;
+      const field = form.querySelector<HTMLElement>('fieldset input:not([type="hidden"]):not(:disabled):not([readonly]),fieldset textarea:not(:disabled):not([readonly]),fieldset select:not(:disabled)')
+        ?? form.querySelector<HTMLElement>('button[type="submit"]:not(:disabled)');
+      let parent = field?.parentElement ?? form.parentElement;
+      while (parent) { if (parent instanceof HTMLDetailsElement) parent.open = true; parent = parent.parentElement; }
+      (field ?? form).scrollIntoView({ block: 'center', behavior: 'auto' });
+      field?.focus({ preventScroll: true });
+    });
+  };
+  return <FeedbackContext.Provider value={setMessage}><DraftContext.Provider value={{ hasUnsaved, setDraftDirty }}>
     <div className="training-workspace"><nav className="training-nav" aria-label="أقسام إدارة التدريب">{sections.map((section) => {
       const active = section.href === '/admin/training' ? path === section.href : path.startsWith(section.href) || (section.href.endsWith('/courses') && path.startsWith('/admin/training/offerings/'));
       return <Link key={section.href} href={section.href} aria-current={active ? 'page' : undefined}>{section.label}</Link>;
     })}</nav>
     <div role="status" aria-live="polite" aria-atomic="true">{message && <div className="training-feedback"><p>{message}</p><button type="button" className="text-button" onClick={() => setMessage('')}>إخفاء الرسالة</button></div>}</div>
+    {hasUnsaved && <div className="training-unsaved-banner"><div><strong>تعديلات غير محفوظة</strong><p>احفظ كل نموذج عدّلته أو تراجع عن تعديلاته قبل النشر.</p></div><button type="button" className="text-button" onClick={returnToDraft}>متابعة التعديل</button></div>}
     {children}</div>
-  </FeedbackContext.Provider>;
+  </DraftContext.Provider></FeedbackContext.Provider>;
 }
