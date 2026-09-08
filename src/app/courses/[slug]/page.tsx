@@ -14,7 +14,7 @@ function OfferingDetails({ offering, now }: { offering: Offering; now: Date }) {
     <h3>{formatMakkahDate(offering.starts_at)}</h3>
     <dl className={styles.facts}>
       <div><dt>طريقة التقديم</dt><dd>{offering.delivery_mode === 'online' ? 'عن بُعد' : 'حضوري'}</dd></div>
-      {offering.location && <div><dt>المكان</dt><dd>{offering.location}</dd></div>}
+      {offering.delivery_mode === 'in_person' && offering.location && <div><dt>المكان</dt><dd>{offering.location}</dd></div>}
       <div><dt>البداية</dt><dd><time dateTime={offering.starts_at}>{formatMakkahDate(offering.starts_at, true)}</time></dd></div>
       <div><dt>النهاية</dt><dd><time dateTime={offering.ends_at}>{formatMakkahDate(offering.ends_at, true)}</time></dd></div>
       {offering.registration_opens_at && <div><dt>بدء التسجيل</dt><dd><time dateTime={offering.registration_opens_at}>{formatMakkahDate(offering.registration_opens_at, true)}</time></dd></div>}
