@@ -9,3 +9,8 @@ export function preservesTrainingDraft(currentHref: string, nextHref: string): b
     return current.search === next.search;
   } catch { return false; }
 }
+
+/** A dirty editor only stays mounted for tab, focus and anchor changes on the same record. */
+export function losesTrainingDraft(currentHref: string, nextHref: string): boolean {
+  return !preservesTrainingDraft(currentHref, nextHref);
+}

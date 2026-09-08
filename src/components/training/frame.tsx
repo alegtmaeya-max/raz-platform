@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { preservesTrainingDraft } from '@/lib/training/navigation';
+import { losesTrainingDraft, preservesTrainingDraft } from '@/lib/training/navigation';
 
 const FeedbackContext = createContext<(message: string) => void>(() => {});
 const DraftContext = createContext<{ hasUnsaved: boolean; setDraftDirty: (id: string, dirty: boolean) => void }>({ hasUnsaved: false, setDraftDirty: () => {} });
@@ -30,17 +30,30 @@ export function TrainingFrame({ children }: { children: React.ReactNode }) {
   const hasUnsaved = Object.keys(dirtyForms).length > 0;
   useEffect(() => {
     if (!hasUnsaved) return;
+    const warning = 'لديك تعديلات غير محفوظة. هل تريد مغادرة الصفحة وفقد هذه التعديلات؟';
     const beforeUnload = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ''; };
     const beforeNavigate = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
       if (!(link instanceof HTMLAnchorElement) || link.target === '_blank' || link.hasAttribute('download')) return;
       if (preservesTrainingDraft(window.location.href, link.href)) return;
-      if (!window.confirm('لديك تعديلات غير محفوظة. هل تريد مغادرة الصفحة وفقد هذه التعديلات؟')) { event.preventDefault(); event.stopPropagation(); }
+      if (!window.confirm(warning)) { event.preventDefault(); event.stopPropagation(); }
+    };
+    type NavigationEventLike = Event & { canIntercept: boolean; destination: { url: string }; navigationType: string };
+    type NavigationLike = { addEventListener: (type: 'navigate', listener: (event: NavigationEventLike) => void) => void; removeEventListener: (type: 'navigate', listener: (event: NavigationEventLike) => void) => void };
+    const navigation = (window as Window & { navigation?: NavigationLike }).navigation;
+    const beforeHistoryNavigate = (event: NavigationEventLike) => {
+      if (event.navigationType !== 'traverse' || !event.canIntercept || !losesTrainingDraft(window.location.href, event.destination.url)) return;
+      if (!window.confirm(warning)) event.preventDefault();
     };
     window.addEventListener('beforeunload', beforeUnload);
     document.addEventListener('click', beforeNavigate, true);
-    return () => { window.removeEventListener('beforeunload', beforeUnload); document.removeEventListener('click', beforeNavigate, true); };
+    navigation?.addEventListener('navigate', beforeHistoryNavigate);
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload);
+      document.removeEventListener('click', beforeNavigate, true);
+      navigation?.removeEventListener('navigate', beforeHistoryNavigate);
+    };
   }, [hasUnsaved]);
   const returnToDraft = () => {
     const form = document.querySelector<HTMLFormElement>('form[data-training-dirty="true"]');
