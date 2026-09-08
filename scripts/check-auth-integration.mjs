@@ -137,7 +137,7 @@ async function main() {
     check(data.type === 'totp' && data.totp?.secret, 'fixture-totp-required');
     return { id: data.id, secret: data.totp.secret, lastCounter: -1 };
   }
-  async function verify(person, factor) {
+  async function verify(person, factor, checkConsumedChallenge = false) {
     let counter = Math.floor(Date.now() / 30000);
     if (counter <= factor.lastCounter) {
       const delay = (factor.lastCounter + 1) * 30000 - Date.now() + 100;
@@ -146,10 +146,24 @@ async function main() {
       counter = Math.floor(Date.now() / 30000);
     }
     // Refresh before a challenge if waiting crossed the deliberately short JWT expiry.
-    await token(person);
-    const data = success(await person.client.auth.mfa.challengeAndVerify({ factorId: factor.id, code: totp(factor.secret, counter) }), 'fixture-factor-verify');
+    const beforeToken = await token(person);
+    const code = totp(factor.secret, counter);
+    const challenge = checkConsumedChallenge
+      ? success(await person.client.auth.mfa.challenge({ factorId: factor.id }), 'fixture-replay-challenge') : null;
+    const data = success(challenge
+      ? await person.client.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code })
+      : await person.client.auth.mfa.challengeAndVerify({ factorId: factor.id, code }), 'fixture-factor-verify');
     factor.lastCounter = counter;
     check(data.access_token && payload(data.access_token).aal === 'aal2', 'provider-aal2-required');
+    if (challenge) {
+      // GoTrue v2.196.0 consumes a successfully verified challenge. Reusing that
+      // challenge with the original AAL1 token must not mint another AAL2 token.
+      // https://github.com/supabase/auth/blob/v2.196.0/internal/api/mfa.go
+      const replay = await request(`/auth/v1/factors/${factor.id}/verify`, beforeToken, { challenge_id: challenge.id, code });
+      check(replay.status === 422 && (replay.data?.error_code ?? replay.data?.code) === 'mfa_factor_not_found', 'consumed-challenge-replay-must-fail');
+      check(!replay.data?.access_token, 'replay-must-not-issue-token');
+      expectDenied(await rpc(beforeToken, 'admin_search_accounts'));
+    }
     return data;
   }
   const reason = 'Disposable local Auth integration fixture';
@@ -176,7 +190,7 @@ async function main() {
     check((await rpc(parts.join('.'), 'access_context')).status === 401, 'forged-claims-must-fail-signature');
     expectDenied(await rpc(null, 'admin_search_accounts'));
   });
-  await caseOf('aal1-and-two-invalid-totp-codes-cannot-open-administration', async () => {
+  await caseOf('aal1-invalid-totp-and-consumed-challenge-replay-are-rejected', async () => {
     const admin = people.admin;
     const factor = await enroll(admin);
     admin.factor = factor;
@@ -195,7 +209,7 @@ async function main() {
       check(access.staff_verified === false && access.aal === 'aal1', 'negative-mfa-must-remain-unverified');
       expectDenied(await rpc(await token(admin), 'admin_search_accounts'));
     }
-    await verify(admin, factor);
+    await verify(admin, factor, true);
     const access = expectOk(await rpc(await token(admin), 'access_context'));
     check(access.staff_verified && access.mfa_recent && access.roles.includes('system_admin'), 'trusted-aal2-and-amr-required');
     expectOk(await rpc(await token(admin), 'admin_search_accounts'));
@@ -254,6 +268,21 @@ async function main() {
     const current = await token(people.trainer);
     check(payload(current).session_id !== payload(retained).session_id, 'new-provider-session-required');
     expectOk(await rpc(current, 'training_offering_context', { offering_id: offering.id }));
+  });
+  await caseOf('account-disable-and-reenable-never-revive-retained-session', async () => {
+    const trainer = people.trainer;
+    const retained = await token(trainer);
+    expectOk(await rpc(await token(people.admin), 'admin_set_account_status', { target_user_id: trainer.id, enabled: false, reason }));
+    const disabled = expectOk(await rpc(retained, 'access_context'));
+    check(disabled.status === 'disabled' && !disabled.session_valid && disabled.roles.length === 0, 'disabled-account-must-have-no-access');
+    expectDenied(await rpc(retained, 'training_offering_context', { offering_id: offering.id }));
+    expectOk(await rpc(await token(people.admin), 'admin_set_account_status', { target_user_id: trainer.id, enabled: true, reason }));
+    const restored = expectOk(await rpc(retained, 'access_context'));
+    check(restored.status === 'active' && !restored.session_valid, 'reenable-must-not-restore-old-session');
+    expectDenied(await rpc(retained, 'training_offering_context', { offering_id: offering.id }));
+    success(await trainer.client.auth.signInWithPassword({ email: trainer.email, password: trainer.password }), 'fixture-enabled-sign-in');
+    await verify(trainer, trainer.factor);
+    expectOk(await rpc(await token(trainer), 'training_offering_context', { offering_id: offering.id }));
   });
   await caseOf('refresh-rotation-and-signout-invalidate-old-private-access', async () => {
     const learner = people.learner;
