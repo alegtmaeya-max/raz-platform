@@ -156,11 +156,17 @@ async function main() {
     factor.lastCounter = counter;
     check(data.access_token && payload(data.access_token).aal === 'aal2', 'provider-aal2-required');
     if (challenge) {
-      // GoTrue v2.196.0 consumes a successfully verified challenge. Reusing that
-      // challenge with the original AAL1 token must not mint another AAL2 token.
+      // GoTrue v2.196.0 marks a successful TOTP challenge with verified_at.
+      // validateChallenge rejects that marker with mfa_ip_address_mismatch;
+      // the same error code also covers IP mismatch. TOTP does not delete the
+      // challenge on success (the WebAuthn path does). Reusing this challenge
+      // with the original AAL1 token must not mint another AAL2 token.
       // https://github.com/supabase/auth/blob/v2.196.0/internal/api/mfa.go
+      // https://github.com/supabase/auth/blob/v2.196.0/internal/models/challenge.go
       const replay = await request(`/auth/v1/factors/${factor.id}/verify`, beforeToken, { challenge_id: challenge.id, code });
-      check(replay.status === 422 && (replay.data?.error_code ?? replay.data?.code) === 'mfa_factor_not_found', 'consumed-challenge-replay-must-fail');
+      const replayCode = replay.data?.error_code ?? replay.data?.code;
+      const safeReplayCode = typeof replayCode === 'string' && /^[a-zA-Z0-9_]{1,80}$/.test(replayCode) ? replayCode : 'provider-error';
+      check(replay.status === 422 && replayCode === 'mfa_ip_address_mismatch', `consumed-challenge-replay-must-fail:http-${replay.status}:${safeReplayCode}`);
       check(!replay.data?.access_token, 'replay-must-not-issue-token');
       expectDenied(await rpc(beforeToken, 'admin_search_accounts'));
     }
