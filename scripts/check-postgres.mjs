@@ -249,6 +249,8 @@ try {
   for (const [name, sql] of [
     ['training_workspace', 'select public.training_workspace()'],
     ['training_catalog', 'select public.training_catalog()'],
+    ['training_catalog_page', 'select public.training_catalog_page()'],
+    ['training_public_course', "select public.training_public_course('scale-course-1')"],
     ['account_search', "select public.admin_search_accounts('scale',1,25)"],
   ]) {
     await a.ok(`${sql};`); // Warm once; do not report a cold-start measurement.
@@ -309,6 +311,24 @@ try {
   await restored.ok('reset role; set role anon;');
   assert.equal((await restored.query('select public.training_workspace();')).state, '42501');
   assert.equal((await restored.json('select public.training_catalog();')).courses.length, 100);
+  const visibleCourses = new Set();
+  let catalogCursor = null;
+  do {
+    const args = catalogCursor ? `'', '', ${literal(catalogCursor.at)}, ${literal(catalogCursor.id)}` : '';
+    const catalogPage = await restored.json(`select public.training_catalog_page(${args});`);
+    assert.ok(catalogPage.courses.length <= 12, 'Restored catalog page must stay bounded');
+    for (const course of catalogPage.courses) {
+      assert.ok(!visibleCourses.has(course.id), 'Restored catalog pagination must not repeat courses');
+      visibleCourses.add(course.id);
+    }
+    catalogCursor = catalogPage.next_cursor;
+    assert.equal(catalogPage.has_more, catalogCursor !== null);
+  } while (catalogCursor);
+  assert.equal(visibleCourses.size, 100, 'Restored catalog pagination must retain every published course');
+  const publicCourse = await restored.json("select public.training_public_course('scale-course-1');");
+  assert.equal(publicCourse.course.slug, 'scale-course-1');
+  assert.equal(publicCourse.offerings.length, 2);
+  assert.equal(publicCourse.sessions.length, 4);
   evidence.restore = { result: 'passed', identical_tables: Object.keys(before.data).length,
     identical_schema_guards: true, protected_rpc_after_restore: 'passed',
     scope: 'logical database restore, structural Auth fixtures only; provider Auth, storage objects, deployment and provider configuration excluded' };

@@ -255,6 +255,11 @@ async function main() {
     for (const name of ['unassigned', 'learner', 'admin']) expectDenied(await rpc(await token(people[name]), 'training_offering_context', { offering_id: offering.id }));
     const catalog = expectOk(await rpc(null, 'training_catalog'));
     check(catalog.courses.length === 0 && catalog.offerings.length === 0, 'drafts-must-remain-private');
+    const boundedCatalog = expectOk(await rpc(null, 'training_catalog_page'));
+    check(boundedCatalog.courses.length === 0 && boundedCatalog.has_more === false, 'bounded-catalog-must-hide-drafts');
+    const publicCourse = expectOk(await rpc(null, 'training_public_course', { course_slug: course.slug }));
+    check(publicCourse.course === null && publicCourse.selected_offering === null && publicCourse.sessions.length === 0,
+      'single-course-reader-must-hide-draft-program');
   });
   await caseOf('role-revocation-denies-retained-provider-signed-token', async () => {
     const retained = await token(people.trainer);

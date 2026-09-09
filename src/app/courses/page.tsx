@@ -1,15 +1,15 @@
 import { getCourses } from '@/lib/catalog';
 import { CourseList } from '@/components/course-list';
 import { CourseFilters } from '@/components/catalog-filters';
-import { catalogCategories, readCatalogFilters } from '@/lib/catalog-data';
+import { readCatalogPageQuery } from '@/lib/catalog-pages';
 export const metadata = { title: 'الدورات' };
 export const dynamic = 'force-dynamic';
 export default async function Courses({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const [result, params] = await Promise.all([getCourses(), searchParams]);
-  const filters = readCatalogFilters(params);
+  const query = readCatalogPageQuery(await searchParams);
+  const result = await getCourses(query);
   return <main id="main" className="container section">
     <div className="page-heading"><span className="eyebrow">تعلم يناسب عملك</span><h1>الدورات التدريبية</h1><p>تعرّف على المخرجات والمواعيد قبل اختيار دورتك.</p></div>
-    {result.state === 'ready' && result.courses.length > 0 && <CourseFilters filters={filters} categories={catalogCategories(result.courses)} />}
-    <CourseList result={result} filters={filters} />
+    {result.state === 'ready' && <CourseFilters query={query} categories={result.categories} selectedCategory={result.selected_category} hasMore={result.categories_has_more} nextCursor={result.categories_next_cursor} />}
+    <CourseList result={result} query={query} />
   </main>;
 }
