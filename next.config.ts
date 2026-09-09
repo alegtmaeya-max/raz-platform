@@ -1,4 +1,11 @@
 import type { NextConfig } from 'next';
+import { isPublishableSupabaseKey } from './src/lib/public-supabase-key';
+
+// Reject a misplaced server credential before Webpack can inline public env.
+const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+if (publishableKey && !isPublishableSupabaseKey(publishableKey)) {
+  throw new Error('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY must be a modern sb_publishable_ key. Server secrets and role JWTs are not accepted.');
+}
 
 const config: NextConfig = {
   poweredByHeader: false,
