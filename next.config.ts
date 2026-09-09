@@ -3,6 +3,11 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: ['terminal.local'],
+  images: {
+    // Only the public logo needs optimization. Query variants must not create
+    // unbounded cache entries for the same local image.
+    localPatterns: [{ pathname: '/raz-logo.png', search: '' }],
+  },
   async headers() {
     return [{ source: '/:path*', headers: [
       { key: 'X-Content-Type-Options', value: 'nosniff' },

@@ -61,6 +61,24 @@ try {
     assert.ok((await response.arrayBuffer()).byteLength > 0, path);
     console.log(`PASS asset ${path}`);
   }
+  // Exercise the optimizer boundary through HTTP, not just its config shape.
+  for (const [source, expectedStatus] of [
+    ['/raz-logo.png', 200],
+    ['/raz-logo.png?cache-variant=1', 400],
+    ['/fonts/arabic-400.woff', 400],
+    ['https://example.com/raz-logo.png', 400],
+  ]) {
+    const query = new URLSearchParams({ url: source, w: '128', q: '75' });
+    const response = await fetch(`http://127.0.0.1:4180/_next/image?${query}`, { signal: AbortSignal.timeout(10000) });
+    assert.equal(response.status, expectedStatus, `image source ${source}`);
+    if (expectedStatus === 200) {
+      assert.match(response.headers.get('content-type') ?? '', /^image\//);
+      assert.ok((await response.arrayBuffer()).byteLength > 0, 'optimized logo is not empty');
+    } else {
+      assert.match(await response.text(), /not allowed/i, `image source ${source}: rejected before fetching`);
+    }
+    console.log(`PASS image boundary ${source}: ${response.status}`);
+  }
 } finally {
   clearTimeout(readyTimer);
   if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM');
