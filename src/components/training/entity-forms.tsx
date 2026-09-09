@@ -45,7 +45,7 @@ export function TrainerForm({ item, accounts, trainers, assignedOfferings, onSuc
   return <TrainingForm key={item?.id ?? 'new-trainer'} action={saveTraining} validationContext={{ entity: 'trainer', creating: !item, recordId: item?.id, trainerAccounts: accounts, trainers, assignedOfferings }} recordVersion={item?.version ?? 0} defaults={{ display_name: item?.display_name ?? '', bio: item?.bio ?? '', specialty: item?.specialty ?? '', user_id: item?.user_id ?? '', active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ ملف المدرب' : 'إضافة المدرب'}>
     <EntityIdentity entity="trainer" item={item} /><div className="training-form-grid">
       <TextField name="display_name" label="اسم المدرب" required minLength={2} maxLength={160} />
-      <TextField name="specialty" label="التخصص (اختياري)" maxLength={200} placeholder="مثل: تطوير القيادات" />
+      <TextField name="specialty" label="التخصص (اختياري)" maxLength={300} placeholder="مثل: تطوير القيادات" />
       <TextField name="bio" label="نبذة عن المدرب (اختياري)" multiline maxLength={4000} wide hint="تظهر للمتدرب في صفحة الدفعة المنشورة." />
     </div>
     <AdvancedFields title="حساب الدخول وإعدادات المدرب">

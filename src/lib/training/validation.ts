@@ -89,7 +89,7 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
     if ((id && expected_version === 0) || (!id && expected_version !== 0)) throw new Error('حدّث الصفحة لتحميل إصدار السجل الحالي.');
     const payload: Record<string, unknown> = id ? { id } : {};
     if (entity === 'category') Object.assign(payload, { name: bounded(form, 'name', 2, 120), slug: slug(form, 'category', !id), description: bounded(form, 'description', 0, 2000), active: boolean(form, 'active') });
-    if (entity === 'trainer') Object.assign(payload, { display_name: bounded(form, 'display_name', 2, 160), bio: bounded(form, 'bio', 0, 4000), specialty: bounded(form, 'specialty', 0, 200), user_id: uuid(form, 'user_id', true), active: boolean(form, 'active') });
+    if (entity === 'trainer') Object.assign(payload, { display_name: bounded(form, 'display_name', 2, 160), bio: bounded(form, 'bio', 0, 4000), specialty: bounded(form, 'specialty', 0, 300), user_id: uuid(form, 'user_id', true), active: boolean(form, 'active') });
     if (entity === 'course') {
       const outcomes = bounded(form, 'outcomes', 0, 10000).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
       if (outcomes.length > 30 || outcomes.some(x => x.length > 500)) throw new Error('أدخل حتى ٣٠ مخرجًا، بحد أقصى ٥٠٠ حرف لكل مخرج.');

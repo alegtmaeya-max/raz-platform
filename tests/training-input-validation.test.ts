@@ -165,6 +165,24 @@ test('a formerly linked trainer account is flagged before saving rather than sil
   assert.equal(toMakkahInput(parent.starts_at), '2060-10-01T09:00');
 });
 
+test('an existing SQL-valid 300-character specialty remains editable and 301 characters are rejected', () => {
+  const values = { display_name: 'اسم المدرب المعدل', specialty: 'ت'.repeat(300), bio: '', active: 'true', user_id: '' };
+  const context: TrainingInputContext = { entity: 'trainer', creating: false, recordId: parent.id };
+  assert.deepEqual(validateTrainingInput(values, context, now).errors, {});
+  const parse = (specialty: string) => {
+    const form = new FormData();
+    Object.entries({ ...values, specialty, entity: 'trainer', id: parent.id, expected_version: '1' })
+      .forEach(([key, value]) => form.set(key, value));
+    return parseTrainingChange(form, 'save');
+  };
+  const valid = parse(values.specialty);
+  assert.ok(valid.params && 'payload' in valid.params, valid.error ?? 'Trainer form parsing failed');
+  assert.equal(valid.params.payload?.specialty, values.specialty);
+  const tooLong = `${values.specialty}ت`;
+  assert.ok(validateTrainingInput({ ...values, specialty: tooLong }, context, now).errors.specialty);
+  assert.ok(parse(tooLong).error);
+});
+
 test('category deactivation is blocked only for its published courses, with recovery on reactivation', () => {
   const values = { name: 'تصنيف التدريب', slug: 'training', description: '', active: 'false' };
   const course: TrainingCourse = { ...courseValues, id: parent.course_id, version: 1, category_id: parent.id, outcomes: [], status: 'published' };

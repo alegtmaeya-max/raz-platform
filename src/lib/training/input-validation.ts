@@ -104,7 +104,7 @@ export function validateTrainingInput(values: Record<string, string>, context: T
   }
   if (context.entity === 'trainer') {
     text('display_name', 'اسم المدرب', 2, 160);
-    text('specialty', 'التخصص', 0, 200);
+    text('specialty', 'التخصص', 0, 300);
     text('bio', 'نبذة المدرب', 0, 4000);
     uuid('user_id', 'حساب المدرب');
     if (value('active') === 'true' && value('user_id') && context.trainerAccounts && !context.trainerAccounts.some(account => account.user_id === value('user_id'))) {

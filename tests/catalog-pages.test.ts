@@ -41,6 +41,24 @@ test('public projection drops unexpected account, role and audit fields', async 
   assert.doesNotMatch(JSON.stringify(result), /private-account|private-terms|private@example|user_id|email/);
 });
 
+test('public readers count PostgreSQL Unicode characters without rejecting a valid page', async () => {
+  const title = '🎓'.repeat(180);
+  assert.equal(title.length, 360, 'the fixture distinguishes UTF-16 units from PostgreSQL characters');
+  const catalogResult = await loadCatalogPage(async () => ({
+    data: { ...catalog(), courses: [{ ...course, title }] }, error: null,
+  }));
+  assert.equal(catalogResult.state, 'ready');
+  assert.equal(catalogResult.courses[0]?.title, title);
+  const detailResult = await loadPublicCourse(async () => ({ data: { ...detail(), course: { ...course, title },
+    trainers: [{ id: id(3), display_name: 'مدرب', bio: '', specialty: '🎓'.repeat(300) }],
+  }, error: null }), course.slug);
+  assert.equal(detailResult.state, 'ready');
+  assert.equal(detailResult.trainers[0]?.specialty, '🎓'.repeat(300));
+  assert.equal((await loadCatalogPage(async () => ({
+    data: { ...catalog(), courses: [{ ...course, title: `${title}🎓` }] }, error: null,
+  }))).state, 'error', 'the database character limit remains enforced');
+});
+
 test('oversized collections and inconsistent continuations fail closed', async () => {
   const oversized = await loadCatalogPage(async () => ({ data: { ...catalog(), courses: Array.from({ length: 25 }, (_, i) => ({ ...course, id: id(i + 1) })) }, error: null }));
   assert.equal(oversized.state, 'error');

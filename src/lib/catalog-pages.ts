@@ -24,7 +24,8 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 const record = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 const id = (value: unknown): value is string => typeof value === 'string' && uuid.test(value);
 const date = (value: unknown): value is string => typeof value === 'string' && value.length <= 64 && value.includes('T') && Number.isFinite(Date.parse(value));
-const text = (value: unknown, max: number): value is string => typeof value === 'string' && value.length <= max;
+// PostgreSQL char_length counts code points, not UTF-16 code units.
+const text = (value: unknown, max: number): value is string => typeof value === 'string' && [...value].length <= max;
 const validSlug = (value: unknown): value is string => text(value, 120) && slug.test(value);
 
 function readCursor(value: unknown): Cursor | null {
