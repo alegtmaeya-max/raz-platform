@@ -250,7 +250,7 @@ async function main() {
     check(context.staff_verified && context.mfa_recent, 'reused-code-session-reaches-platform-mfa-guard');
     expectOk(await rpc(replay.data.access_token, 'training_workspace'));
     knownLimitations.push('fresh-challenge-totp-reuse-accepted');
-    console.log('::warning title=M2 acceptance remains blocked::Pinned local Auth accepts a used TOTP with a fresh challenge in another password-authenticated session. Single-use TOTP protection is not established.');
+    console.log('::error title=M2 Auth acceptance blocked::Pinned local Auth accepts a used TOTP with a fresh challenge in another password-authenticated session. The job will fail after completing the remaining checks.');
     console.log('OBSERVED fresh-challenge-totp-reuse=accepted independent-session=true cloud-status=unverified');
 
     // Start a real 300-second challenge timer while unrelated cases run. Never
@@ -443,8 +443,14 @@ async function main() {
     expectDenied(await rpc(after, 'training_workspace'));
     // No replacement factor or recovery privilege is granted by this test.
   });
-  console.log(`PASS local-auth-integration-summary cases=${passed} known_limitations=${knownLimitations.length}`);
+  console.log(`RESULT local-auth-integration-summary cases=${passed} known_limitations=${knownLimitations.length}`);
   for (const limitation of knownLimitations) console.log(`M2_BLOCKER ${limitation}`);
+  // A successful characterization of an unsafe provider behavior is not a
+  // successful security gate. Collect all independent evidence before failing;
+  // the workflow's always() cleanup still removes the disposable stack.
+  activeCase = 'm2-auth-acceptance';
+  check(knownLimitations.length === 0, 'known-security-limitations-block-acceptance');
+  console.log('PASS m2-auth-acceptance');
 }
 
 main().catch(error => {

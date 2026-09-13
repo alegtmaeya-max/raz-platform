@@ -71,7 +71,7 @@ jobs:
           fi
           supabase status --output json --workdir "$RAZ_AUTH_QA_WORKDIR" > "$RAZ_AUTH_QA_STATUS_FILE" 2> "$RAZ_AUTH_QA_WORKDIR/status.log"
           chmod 600 "$RAZ_AUTH_QA_STATUS_FILE"
-      - name: Verify real local Auth lifecycle and API authorization
+      - name: Verify Auth lifecycle and enforce M2 security acceptance
         run: node scripts/check-auth-integration.mjs
       - name: Remove disposable stack and generated credentials
         if: always()
