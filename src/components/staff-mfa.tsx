@@ -71,6 +71,11 @@ export function StaffMfa() {
     return () => { sequence.current += 1; };
   }, [loadFactors]);
 
+  useEffect(() => {
+    // Wait for the verification request to release the disabled field before focusing it.
+    if (codeInvalid && operation === null && stage === 'verify') codeInput.current?.focus();
+  }, [codeInvalid, operation, stage]);
+
   async function enroll() {
     if (working.current || stage !== 'setup') return;
     working.current = true;
@@ -159,7 +164,7 @@ export function StaffMfa() {
       setMessage(result.message);
       setCodeInvalid(result.codeInvalid);
       if (!result.verified) {
-        if (result.codeInvalid) { setCode(''); codeInput.current?.focus(); }
+        if (result.codeInvalid) setCode('');
         return;
       }
       // Keep enrollment secrets only in component memory, and discard them immediately on success.
