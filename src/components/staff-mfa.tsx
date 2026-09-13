@@ -6,6 +6,7 @@ import type { Factor } from '@supabase/supabase-js';
 import { browserSupabase } from '@/lib/supabase/browser';
 import './field-validation.css';
 import { normalizeVerificationCode, verificationCodeError } from '@/lib/auth-field-validation';
+import { verifyStaffCode } from '@/lib/staff-mfa';
 import './staff-auth.css';
 
 type Enrollment = { id: string; qrCode: string | null; secret: string };
@@ -154,24 +155,16 @@ export function StaffMfa() {
     setMessage('');
     let navigating = false;
     try {
-      // Always create a new challenge, including for a session already at AAL2.
-      const { error } = await browserSupabase().auth.mfa.challengeAndVerify({ factorId, code: normalized });
-      if (error) {
-        if (error.status === 429) {
-          setMessage('وصلت إلى حد المحاولات. انتظر قليلًا ثم جرّب رمزًا جديدًا.');
-        } else if (error.code === 'mfa_verification_failed' || error.code === 'mfa_verification_rejected' || error.code === 'mfa_challenge_expired') {
-          setCodeInvalid(true);
-          setCode('');
-          setMessage('الرمز غير صحيح أو انتهت صلاحيته. أدخل رمزًا جديدًا من تطبيق التحقق.');
-        } else {
-          setMessage('تعذر إكمال التحقق الآن. حاول مرة أخرى، أو سجّل الدخول من جديد إذا انتهت الجلسة.');
-        }
+      const result = await verifyStaffCode(browserSupabase().auth.mfa, factorId, normalized);
+      setMessage(result.message);
+      setCodeInvalid(result.codeInvalid);
+      if (!result.verified) {
+        if (result.codeInvalid) { setCode(''); codeInput.current?.focus(); }
         return;
       }
       // Keep enrollment secrets only in component memory, and discard them immediately on success.
       setEnrollment(null);
       setCode('');
-      setMessage('تم التحقق. جارٍ فتح لوحة الإدارة…');
       navigating = true;
       router.replace('/admin');
       router.refresh();

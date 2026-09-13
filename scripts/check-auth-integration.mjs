@@ -177,7 +177,9 @@ async function main() {
     return expectOk(await rpc(await token(admin), 'admin_set_role', { target_user_id: person.id, role_name: role, enabled, reason }));
   }
   const people = {};
+  const knownLimitations = [];
   let expiryToken;
+  let expiringMfaChallenge;
   await caseOf('fresh-local-stack-and-provider-created-fixtures', async () => {
     check(await sql('select count(*) from auth.users') === '0', 'empty-auth-fixture-required');
     for (const name of ['admin', 'training', 'trainer', 'unassigned', 'learner', 'lifecycle']) people[name] = await makePerson(name);
@@ -219,6 +221,45 @@ async function main() {
     const access = expectOk(await rpc(await token(admin), 'access_context'));
     check(access.staff_verified && access.mfa_recent && access.roles.includes('system_admin'), 'trusted-aal2-and-amr-required');
     expectOk(await rpc(await token(admin), 'admin_search_accounts'));
+  });
+  await caseOf('fresh-challenge-totp-reuse-provider-behavior-is-characterized', async () => {
+    // Separate synthetic account so this probe cannot disturb role/lifecycle fixtures.
+    const person = await makePerson('mfa-edges');
+    people.mfaEdges = person;
+    await grant(people.admin, person, 'training_admin');
+    person.factor = await enroll(person);
+    // Avoid generating the first code at the very end of its 30-second step.
+    const leftInStep = 30000 - Date.now() % 30000;
+    if (leftInStep < 10000) await pause(leftInStep + 100);
+    await verify(person, person.factor);
+    const original = await token(person);
+    const usedCode = totp(person.factor.secret, person.factor.lastCounter);
+    const secondClient = client();
+    const second = success(await secondClient.auth.signInWithPassword({ email: person.email, password: person.password }), 'fixture-second-mfa-session').session;
+    check(second && payload(second.access_token).aal === 'aal1', 'second-session-must-start-at-aal1');
+    check(payload(second.access_token).session_id !== payload(original).session_id, 'independent-mfa-session-required');
+    expectDenied(await rpc(second.access_token, 'training_workspace'));
+    const fresh = success(await secondClient.auth.mfa.challenge({ factorId: person.factor.id }), 'fixture-fresh-replay-challenge');
+    check(Math.floor(Date.now() / 30000) <= person.factor.lastCounter + 1, 'reused-code-must-still-be-in-provider-window');
+    const replay = await request(`/auth/v1/factors/${person.factor.id}/verify`, second.access_token, { challenge_id: fresh.id, code: usedCode });
+    // Pinned GoTrue v2.196.0 checks time-window validity, not prior use of the
+    // same TOTP value in a different challenge. This is a measured limitation,
+    // NOT proof of single-use TOTP protection or permission to close M2.
+    check(replay.status === 200 && replay.data?.access_token && payload(replay.data.access_token).aal === 'aal2', 'pinned-provider-reuse-contract-changed-review-required');
+    const context = expectOk(await rpc(replay.data.access_token, 'access_context'));
+    check(context.staff_verified && context.mfa_recent, 'reused-code-session-reaches-platform-mfa-guard');
+    expectOk(await rpc(replay.data.access_token, 'training_workspace'));
+    knownLimitations.push('fresh-challenge-totp-reuse-accepted');
+    console.log('::warning title=M2 acceptance remains blocked::Pinned local Auth accepts a used TOTP with a fresh challenge in another password-authenticated session. Single-use TOTP protection is not established.');
+    console.log('OBSERVED fresh-challenge-totp-reuse=accepted independent-session=true cloud-status=unverified');
+
+    // Start a real 300-second challenge timer while unrelated cases run. Never
+    // backdate Auth rows, alter service clocks, or shorten the provider policy.
+    success(await person.client.auth.signInWithPassword({ email: person.email, password: person.password }), 'fixture-expiry-aal1-signin');
+    check(payload(await token(person)).aal === 'aal1', 'challenge-expiry-fixture-must-start-at-aal1');
+    expiringMfaChallenge = success(await person.client.auth.mfa.challenge({ factorId: person.factor.id }), 'fixture-expiring-mfa-challenge');
+    const remaining = expiringMfaChallenge.expires_at * 1000 - Date.now();
+    check(remaining >= 280000 && remaining <= 301000, 'provider-default-five-minute-challenge-required');
   });
   await caseOf('audit-read-quota-is-enforced-as-http-429-through-postgrest', async () => {
     const adminToken = await token(people.admin);
@@ -361,7 +402,49 @@ async function main() {
     success(await people.lifecycle.client.auth.refreshSession(), 'fixture-expired-access-refresh');
     check(expectOk(await rpc(await token(people.lifecycle), 'access_context')).session_valid, 'refresh-after-access-expiry-must-work');
   });
-  console.log(`PASS local-auth-integration-summary cases=${passed}`);
+  await caseOf('expired-mfa-challenge-rejects-current-code-and-fresh-challenge-recovers', async () => {
+    const person = people.mfaEdges;
+    const deadline = expiringMfaChallenge.expires_at * 1000 + 1500;
+    check(deadline - Date.now() <= 302000, 'bounded-mfa-challenge-expiry-wait');
+    while (Date.now() < deadline) {
+      const remaining = deadline - Date.now();
+      console.log(`INFO waiting-for-real-mfa-challenge-expiry seconds=${Math.ceil(remaining / 1000)}`);
+      await pause(Math.min(remaining, 45000));
+    }
+    // Refresh the short-lived AAL1 access token, not the challenge. A current
+    // TOTP distinguishes challenge expiry from a stale/incorrect code.
+    const before = await token(person);
+    check(payload(before).aal === 'aal1', 'expired-challenge-must-be-tested-from-aal1');
+    const currentCode = totp(person.factor.secret);
+    const expired = await request(`/auth/v1/factors/${person.factor.id}/verify`, before, { challenge_id: expiringMfaChallenge.id, code: currentCode });
+    const errorCode = expired.data?.error_code ?? expired.data?.code;
+    check(expired.status === 422 && errorCode === 'mfa_challenge_expired', 'expired-mfa-challenge-must-fail-with-specific-error');
+    check(!expired.data?.access_token && !expired.data?.refresh_token, 'expired-challenge-must-not-issue-tokens');
+    const deniedContext = expectOk(await rpc(before, 'access_context'));
+    check(deniedContext.session_valid && !deniedContext.staff_verified && deniedContext.aal === 'aal1', 'expired-challenge-must-not-elevate-session');
+    expectDenied(await rpc(before, 'training_workspace'));
+    const fresh = success(await person.client.auth.mfa.challenge({ factorId: person.factor.id }), 'fixture-after-expiry-challenge');
+    check(fresh.id !== expiringMfaChallenge.id, 'replacement-challenge-required');
+    const accepted = success(await person.client.auth.mfa.verify({ factorId: person.factor.id, challengeId: fresh.id, code: currentCode }), 'fixture-after-expiry-verify');
+    check(payload(accepted.access_token).aal === 'aal2', 'fresh-challenge-must-elevate-valid-code');
+    expectOk(await rpc(accepted.access_token, 'training_workspace'));
+  });
+  await caseOf('deleting-last-factor-never-grants-password-only-staff-access', async () => {
+    const person = people.mfaEdges;
+    const retained = await token(person);
+    success(await operator.auth.admin.mfa.deleteFactor({ userId: person.id, id: person.factor.id }), 'fixture-last-factor-delete');
+    const remaining = success(await operator.auth.admin.mfa.listFactors({ userId: person.id }), 'fixture-no-factors-list').factors;
+    check(remaining.length === 0, 'no-factor-must-remain');
+    expectDenied(await rpc(retained, 'training_workspace'));
+    success(await person.client.auth.signInWithPassword({ email: person.email, password: person.password }), 'fixture-no-factor-password-signin');
+    const after = await token(person);
+    const context = expectOk(await rpc(after, 'access_context'));
+    check(context.session_valid && context.roles.includes('training_admin') && !context.staff_verified && context.aal === 'aal1', 'password-only-session-must-not-recover-staff-authority');
+    expectDenied(await rpc(after, 'training_workspace'));
+    // No replacement factor or recovery privilege is granted by this test.
+  });
+  console.log(`PASS local-auth-integration-summary cases=${passed} known_limitations=${knownLimitations.length}`);
+  for (const limitation of knownLimitations) console.log(`M2_BLOCKER ${limitation}`);
 }
 
 main().catch(error => {
