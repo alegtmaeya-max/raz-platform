@@ -8,19 +8,25 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 if (process.env.GITHUB_ACTIONS !== 'true'
   || process.env.RAZ_QA_POSTGRES_DISPOSABLE !== 'raz_qa_service_only'
-  || !/^[a-f0-9]{64}$/.test(process.env.RAZ_QA_PG_CONTAINER ?? '')) {
+  || !/^[a-f0-9]{64}$/.test(process.env.RAZ_QA_PG_CONTAINER ?? '')
+  || !/^[a-f0-9]{64}$/.test(process.env.RAZ_QA_RESTORE_CONTAINER ?? '')
+  || process.env.RAZ_QA_RESTORE_CONTAINER === process.env.RAZ_QA_PG_CONTAINER) {
   throw new Error('This destructive fixture runner only accepts its disposable GitHub Actions PostgreSQL service. It has no remote-connection mode.');
 }
 const container = process.env.RAZ_QA_PG_CONTAINER;
+const restoreContainer = process.env.RAZ_QA_RESTORE_CONTAINER;
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   !/SUPABASE|DATABASE|POSTGRES|^PG|TURNSTILE|PHONE_AUTH|PASSWORD|TOKEN|SECRET/i.test(key)));
 const connections = [];
 const evidence = { engine: '', migrations: [], cases: [], preflight: [], auditRateLimit: null, mfaConfirmation: null, diagnostics: [], restore: null };
-const docker = (args, options = {}) => spawn('docker', ['exec', '-i', container, ...args], { env: cleanEnv, ...options });
+const docker = (args, options = {}, target = container) => {
+  assert.ok([container, restoreContainer].includes(target));
+  return spawn('docker', ['exec', '-i', target, ...args], { env: cleanEnv, ...options });
+};
 
-async function command(args) {
+async function command(args, target = container) {
   return new Promise((resolve, reject) => {
-    const child = docker(args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = docker(args, { stdio: ['ignore', 'pipe', 'pipe'] }, target);
     let out = '', error = '';
     const timer = setTimeout(() => { child.kill(); reject(new Error(`Timed out: ${args[0]}`)); }, 60_000);
     child.stdout.on('data', data => { out += data; });
@@ -31,10 +37,10 @@ async function command(args) {
 }
 
 class Connection {
-  constructor(database = 'raz_qa') {
-    assert.ok(['raz_qa', 'raz_qa_restored'].includes(database));
+  constructor(database = 'raz_qa', target = container) {
+    assert.ok(['raz_qa', 'raz_qa_restored', 'postgres'].includes(database));
     this.child = docker(['psql', '-X', '-qAt', '-h', '/var/run/postgresql', '-U', 'postgres', '-d', database,
-      '-v', 'ON_ERROR_STOP=off', '-P', 'pager=off'], { stdio: ['pipe', 'pipe', 'pipe'] });
+      '-v', 'ON_ERROR_STOP=off', '-P', 'pager=off'], { stdio: ['pipe', 'pipe', 'pipe'] }, target);
     this.pending = null;
     this.buffer = '';
     this.error = '';
@@ -421,10 +427,28 @@ try {
     return { data, structure };
   }
   const before = await snapshot(observer);
-  await command(['pg_dump', '-h', '/var/run/postgresql', '-U', 'postgres', '-d', 'raz_qa', '--format=custom', '--file=/tmp/raz-qa.dump']);
-  await command(['createdb', '-h', '/var/run/postgresql', '-U', 'postgres', 'raz_qa_restored']);
-  await command(['pg_restore', '-h', '/var/run/postgresql', '-U', 'postgres', '-d', 'raz_qa_restored', '--exit-on-error', '/tmp/raz-qa.dump']);
-  const restored = new Connection('raz_qa_restored');
+  const restoreStarted = performance.now();
+  const cleanRestore = new Connection('postgres', restoreContainer);
+  assert.equal(await cleanRestore.ok("select count(*) from pg_roles where rolname in ('anon','authenticated','service_role');"), '0', 'Restore cluster must be fresh');
+  await cleanRestore.ok('create role anon; create role authenticated; create role service_role bypassrls;');
+  await command(['createdb', '-h', '/var/run/postgresql', '-U', 'postgres', 'raz_qa_restored'], restoreContainer);
+  // Stream a real logical backup into a second, independently initialized
+  // PostgreSQL container. No shared data directory or source-cluster roles.
+  await new Promise((resolve, reject) => {
+    const source = docker(['pg_dump', '-h', '/var/run/postgresql', '-U', 'postgres', '-d', 'raz_qa', '--format=custom'], { stdio: ['ignore', 'pipe', 'pipe'] });
+    const target = docker(['pg_restore', '-h', '/var/run/postgresql', '-U', 'postgres', '-d', 'raz_qa_restored', '--exit-on-error'], { stdio: ['pipe', 'ignore', 'pipe'] }, restoreContainer);
+    let remaining = 2, failed = false;
+    const fail = () => { if (failed) return; failed = true; clearTimeout(timer); source.kill(); target.kill(); reject(new Error('Independent fixture backup/restore failed')); };
+    const timer = setTimeout(fail, 60000);
+    for (const child of [source, target]) {
+      child.on('error', fail);
+      child.stderr.resume();
+      child.on('exit', code => { if (code !== 0) fail(); else if (--remaining === 0 && !failed) { clearTimeout(timer); resolve(); } });
+    }
+    source.stdout.on('error', fail); target.stdin.on('error', fail);
+    source.stdout.pipe(target.stdin);
+  });
+  const restored = new Connection('raz_qa_restored', restoreContainer);
   const after = await snapshot(restored);
   // Compare effective ACLs: PostgreSQL can store default owner privileges as
   // NULL after a dump/restore, which is equivalent to an explicit default ACL.
@@ -461,9 +485,9 @@ try {
   assert.equal(publicCourse.course.slug, 'scale-course-1');
   assert.equal(publicCourse.offerings.length, 2);
   assert.equal(publicCourse.sessions.length, 4);
-  evidence.restore = { result: 'passed', identical_tables: Object.keys(before.data).length,
+  evidence.restore = { result: 'passed', independent_container: true, elapsed_ms: Math.round(performance.now() - restoreStarted), identical_tables: Object.keys(before.data).length,
     identical_schema_guards: true, protected_rpc_after_restore: 'passed',
-    scope: 'logical database restore, structural Auth fixtures only; provider Auth, storage objects, deployment and provider configuration excluded' };
+    scope: 'logical database restore into an independent PostgreSQL cluster, structural Auth fixtures only; provider Auth, storage objects, deployment and provider configuration excluded' };
   console.log(JSON.stringify(evidence, null, 2));
   assert.equal(evidence.cases.length, 8);
   assert.equal(evidence.preflight.length, 11);

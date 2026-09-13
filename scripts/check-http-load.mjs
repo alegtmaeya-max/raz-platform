@@ -1,0 +1,99 @@
+// Imported only by the guarded disposable Auth runner; never targets a deployment.
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { performance } from 'node:perf_hooks';
+import { setTimeout as pause } from 'node:timers/promises';
+import { createServerClient } from '@supabase/ssr';
+
+export async function checkHttpLoad({ apiOrigin, publicKey, sessions, sql }) {
+  if (process.env.GITHUB_ACTIONS !== 'true' || !['http://127.0.0.1:54321', 'http://localhost:54321'].includes(apiOrigin)
+    || !publicKey.startsWith('sb_publishable_')) throw new Error('Disposable HTTP load guard rejected');
+  const appOrigin = 'http://127.0.0.1:3000';
+  // No production targets, personal identities, notifications or writes through UI.
+  await sql(`insert into public.courses(id,slug,title,summary,outcomes,audience,category_id,status)
+    select ('10000000-0000-4000-9000-'||lpad(i::text,12,'0'))::uuid,'load-course-'||i,'HTTP fixture course '||i,
+      'Synthetic HTTP load fixture',array['Synthetic outcome'],'Synthetic audience',
+      (select id from private.training_categories order by id limit 1),'published' from generate_series(1,100) i;
+    insert into public.offerings(id,course_id,starts_at,ends_at,delivery_mode,price_halalas,capacity,status,completion_requirements)
+    select ('20000000-0000-4000-9000-'||lpad(i::text,12,'0'))::uuid,
+      ('10000000-0000-4000-9000-'||lpad(((i-1)/2+1)::text,12,'0'))::uuid,
+      '2099-01-01 09:00Z'::timestamptz+i*interval '1 day','2099-01-01 13:00Z'::timestamptz+i*interval '1 day',
+      'online',10000,20,'published','Synthetic completion requirements' from generate_series(1,200) i;
+    select private.training_terms_snapshot(id) from public.offerings where id::text like '20000000-0000-4000-9000-%';
+    insert into private.training_sessions(offering_id,title,starts_at,ends_at)
+    select o.id,'Synthetic session '||i,o.starts_at+(i-1)*interval '1 hour',o.starts_at+i*interval '1 hour'
+      from public.offerings o cross join generate_series(1,4) i where o.id::text like '20000000-0000-4000-9000-%';
+    analyze;`);
+  const clean = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/SUPABASE|DATABASE|PASSWORD|TOKEN|SECRET|TURNSTILE|PHONE_AUTH/i.test(key)));
+  const env = { ...clean, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1',
+    NEXT_PUBLIC_SUPABASE_URL: apiOrigin, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publicKey };
+  async function command(args) {
+    const child = spawn(process.execPath, args, { env, stdio: 'ignore' });
+    const timer = setTimeout(() => child.kill('SIGKILL'), 180000);
+    try { const [code] = await once(child, 'exit'); if (code !== 0) throw new Error('Disposable HTTP build failed'); }
+    finally { clearTimeout(timer); }
+  }
+  await command(['node_modules/next/dist/bin/next', 'build', '--webpack']);
+  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3000'], { env, stdio: 'ignore' });
+  const exit = once(server, 'exit');
+  const hardStop = setTimeout(() => server.kill('SIGKILL'), 120000);
+  const rows = [];
+  try {
+    let ready = false;
+    for (let i = 0; i < 30; i++) {
+      try { if ((await fetch(appOrigin, { redirect: 'error', signal: AbortSignal.timeout(2000) })).status === 200) { ready = true; break; } } catch { /* Bounded startup only. */ }
+      await pause(500);
+    }
+    if (!ready) throw new Error('Disposable HTTP server unavailable');
+    const privateWorkers = [];
+    for (const [path, expected, session] of sessions) {
+      const jar = new Map();
+      const client = createServerClient(apiOrigin, publicKey, {
+        cookies: { getAll: () => Array.from(jar, ([name, value]) => ({ name, value })), setAll: values => values.forEach(item => jar.set(item.name, item.value)) },
+        global: { fetch: (url, init) => {
+          if (new URL(String(url)).origin !== apiOrigin) throw new Error('Nonlocal Auth blocked');
+          return fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(5000) });
+        } },
+      });
+      if ((await client.auth.setSession(session)).error) throw new Error('HTTP fixture session unavailable');
+      privateWorkers.push({ path, expected, jar });
+    }
+    const publicPaths = ['/', '/courses', '/courses?q=HTTP', '/courses/load-course-1', '/courses/missing-load-course'];
+    const workers = Array.from({ length: 17 }, (_, i) => ({ path: publicPaths[i % publicPaths.length], expected: i % publicPaths.length === 4 ? null : 'HTTP fixture', jar: new Map() })).concat(privateWorkers);
+    if (workers.length !== 20) throw new Error('Exactly twenty HTTP fixture workers required');
+    const started = performance.now();
+    const deadline = started + 60000;
+    await Promise.all(workers.map(async worker => {
+      let count = 0;
+      while (performance.now() < deadline && count++ < 60) {
+        const before = performance.now();
+        const reply = await fetch(`${appOrigin}${worker.path}`, { redirect: 'manual', signal: AbortSignal.timeout(10000),
+          headers: { Cookie: Array.from(worker.jar, ([key, value]) => `${key}=${value}`).join('; ') } });
+        for (const cookie of reply.headers.getSetCookie()) {
+          const [pair] = cookie.split(';'); const separator = pair.indexOf('=');
+          if (separator > 0) worker.jar.set(pair.slice(0, separator), pair.slice(separator + 1));
+        }
+        const body = await reply.text();
+        const expectedStatus = worker.expected === null ? 404 : 200;
+        if (reply.status !== expectedStatus || (worker.expected !== null && !body.includes(worker.expected))
+          || body.includes('تعذر تحميل مساحة العمل')) throw new Error(`HTTP load response failed: ${worker.path} status=${reply.status}`);
+        const elapsed = performance.now() - before;
+        rows.push({ path: worker.path, ms: elapsed, bytes: Buffer.byteLength(body) });
+        await pause(Math.max(0, 1000 - elapsed));
+      }
+    }));
+    const byPath = [...new Set(rows.map(row => row.path))].map(path => {
+      const group = rows.filter(row => row.path === path).sort((a, b) => a.ms - b.ms);
+      return { path, requests: group.length, p95_ms: Math.round(group[Math.ceil(group.length * 0.95) - 1].ms),
+        max_ms: Math.round(group.at(-1).ms), bytes: group.reduce((sum, row) => sum + row.bytes, 0) };
+    });
+    if (rows.length < 200 || byPath.some(row => row.p95_ms > 5000)) throw new Error('Disposable HTTP baseline threshold failed');
+    console.log(`HTTP_LOAD ${JSON.stringify({ scope: 'isolated CI baseline; no production SLA or edge/CDN/WAF acceptance',
+      workers: 20, duration_seconds: Math.round((performance.now() - started) / 1000), maximum_requests: 1200,
+      requests: rows.length, errors: 0, seeded_courses: 100, seeded_offerings: 200, seeded_sessions: 800, by_path: byPath })}`);
+  } finally {
+    clearTimeout(hardStop); server.kill('SIGTERM');
+    const force = setTimeout(() => server.kill('SIGKILL'), 5000);
+    try { await exit; } finally { clearTimeout(force); }
+  }
+}

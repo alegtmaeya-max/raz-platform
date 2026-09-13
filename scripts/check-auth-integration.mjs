@@ -11,6 +11,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { join, relative } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
+import { checkHttpLoad } from './check-http-load.mjs';
 
 const run = promisify(execFile);
 let activeCase = 'local-environment-guard';
@@ -496,6 +497,19 @@ async function main() {
     await verify(person, person.factor);
     expectOk(await rpc(await token(person), 'training_workspace'));
     check(await sql('select enforced from private.staff_mfa_policy') === 't', 'recovery-must-not-disable-mfa-policy');
+  });
+  await caseOf('bounded-http-load-with-real-catalog-and-authenticated-pages', async () => {
+    const sessions = [];
+    for (const [name, path, expected] of [['admin', '/admin', 'مساحة عملك'], ['training', '/admin/training', 'مساحة التدريب'], ['lifecycle', '/my-courses', 'دوراتي']]) {
+      await token(people[name]);
+      sessions.push([path, expected, success(await people[name].client.auth.getSession(), 'http-load-session').session]);
+    }
+    try { await checkHttpLoad({ apiOrigin: origin, publicKey, sessions, sql }); }
+    catch (error) {
+      // Only this runner's fixed messages/paths are safe; no service payloads.
+      const message = error instanceof Error && /^(Disposable HTTP|HTTP load response failed: \/|HTTP fixture|Exactly twenty)/.test(error.message) ? error.message : 'isolated-http-load-failed';
+      throw new SafeFailure(message);
+    }
   });
   console.log(`RESULT local-auth-integration-summary cases=${passed} provider_limitations=${providerLimitations.length} platform_security_failures=0`);
   for (const limitation of providerLimitations) console.log(`PROVIDER_LIMITATION ${limitation}`);

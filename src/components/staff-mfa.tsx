@@ -160,7 +160,7 @@ export function StaffMfa() {
     setMessage('');
     let navigating = false;
     try {
-      const result = await verifyStaffCode(browserSupabase().auth.mfa, factorId, normalized);
+      const result = await verifyStaffCode(browserSupabase(), factorId, normalized);
       setMessage(result.message);
       setCodeInvalid(result.codeInvalid);
       if (!result.verified) {

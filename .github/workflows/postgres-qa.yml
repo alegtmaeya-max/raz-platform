@@ -19,6 +19,16 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     services:
+      postgres-restore:
+        image: postgres:17.11-bookworm
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_PASSWORD: raz_disposable_restore_only
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
       postgres:
         image: postgres:17.11-bookworm
         env:
@@ -39,4 +49,5 @@ jobs:
         run: node scripts/check-postgres.mjs
         env:
           RAZ_QA_PG_CONTAINER: ${{ job.services.postgres.id }}
+          RAZ_QA_RESTORE_CONTAINER: ${{ job.services['postgres-restore'].id }}
           RAZ_QA_POSTGRES_DISPOSABLE: raz_qa_service_only
