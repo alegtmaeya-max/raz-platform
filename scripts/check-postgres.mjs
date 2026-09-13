@@ -15,7 +15,7 @@ const container = process.env.RAZ_QA_PG_CONTAINER;
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   !/SUPABASE|DATABASE|POSTGRES|^PG|TURNSTILE|PHONE_AUTH|PASSWORD|TOKEN|SECRET/i.test(key)));
 const connections = [];
-const evidence = { engine: '', migrations: [], cases: [], diagnostics: [], restore: null };
+const evidence = { engine: '', migrations: [], cases: [], preflight: [], diagnostics: [], restore: null };
 const docker = (args, options = {}) => spawn('docker', ['exec', '-i', container, ...args], { env: cleanEnv, ...options });
 
 async function command(args) {
@@ -85,10 +85,10 @@ const userId = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const sessionId = n => `30000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const factorId = n => `40000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const reason = literal('Isolated native PostgreSQL QA');
-async function asUser(connection, n) {
+async function asUser(connection, n, overrides = {}) {
   await connection.ok('reset role;');
   const claims = { sub: userId(n), role: 'authenticated', aal: 'aal2', session_id: sessionId(n),
-    amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) }] };
+    amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) }], ...overrides };
   await connection.ok(`select set_config('request.jwt.claims',${literal(JSON.stringify(claims))},false);`);
   await connection.ok('set role authenticated;');
 }
@@ -177,6 +177,40 @@ try {
   assert.notEqual(aPid, bPid);
   const first = { connection: a, holderPid: aPid, waiterPid: bPid };
 
+  // The holder retains the exact application lock until the request completes.
+  // A regression waits and returns 55P03, instead of the expected access denial
+  // or harmless no-op. This verifies ordering without a wall-clock assertion.
+  async function beforeLock(name, n, overrides, sql, expectedState) {
+    await asUser(b, n, overrides);
+    await b.ok("set lock_timeout = '300ms';");
+    await a.ok('begin; select pg_advisory_xact_lock(741923,1);');
+    try {
+      const result = await b.query(sql);
+      assert.equal(result.state, expectedState, `${name}: ${result.error}`);
+      assert.equal(await observer.ok(`select count(*) from pg_locks where pid=${aPid}
+        and locktype='advisory' and classid=741923 and objid=1 and objsubid=2 and granted;`), '1');
+      evidence.preflight.push({ name, holder_retained_lock: true, expected_sqlstate: expectedState, result: 'passed' });
+      console.log(`PASS preflight: ${name} (${expectedState})`);
+    } finally {
+      await a.ok('rollback;');
+      await b.ok('reset lock_timeout;');
+    }
+  }
+  const auditBeforePreflight = await observer.ok('select count(*) from private.audit_events;');
+  for (const [name, n, overrides, sql, state] of [
+    ['admin wrong role', 3, {}, roleChange(3, 'support', true), '42501'],
+    ['admin AAL1', 1, { aal: 'aal1' }, roleChange(3, 'support', true), '42501'],
+    ['admin stale MFA', 1, { amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 901 }] }, roleChange(3, 'support', true), '42501'],
+    ['training wrong role', 1, {}, saveCategory('Unauthorized category'), '42501'],
+    ['training AAL1', 3, { aal: 'aal1' }, saveCategory('Unverified category'), '42501'],
+    ['logout missing session', 3, { session_id: null }, 'select public.revoke_current_session();', '42501'],
+    ['logout foreign session', 3, { session_id: sessionId(1) }, 'select public.revoke_current_session();', '00000'],
+    ['logout deleted session', 3, { session_id: sessionId(99) }, 'select public.revoke_current_session();', '00000'],
+  ]) await beforeLock(name, n, overrides, sql, state);
+  assert.equal(await observer.ok('select count(*) from private.audit_events;'), auditBeforePreflight);
+  assert.equal(await observer.ok('select count(*) from private.revoked_sessions;'), '0');
+  assert.equal(await observer.ok("select count(*) from private.staff_role_grants where role_name='support';"), '0');
+
   // 1. Revocation commits before the waiting writer acquires the shared lock.
   await asUser(a, 1); await asUser(b, 3);
   await a.ok('begin;'); await a.ok(roleChange(3, 'training_admin', false));
@@ -227,6 +261,41 @@ try {
   await race('session revocation rejects a waiting training write', first, () => b.query(saveCategory('Revoked session edit', category.id, 2)), observer, '42501');
   await b.ok('rollback;');
   assert.equal(await observer.ok(`select name from private.training_categories where id=${literal(category.id)};`), 'Winning edit');
+
+  const revocationAuditCount = await observer.ok('select count(*) from private.audit_events;');
+  await beforeLock('training revoked session', 3, {}, saveCategory('Revoked write'), '42501');
+  await beforeLock('logout already revoked session', 3, {}, 'select public.revoke_current_session();', '00000');
+  assert.equal(await observer.ok('select count(*) from private.audit_events;'), revocationAuditCount);
+
+  // 7. Repeated sign-out still serializes the first real revocation and records
+  // it only once. A disabled AAL1 subject can revoke a subsequently issued session.
+  await asUser(a, 2);
+  await a.ok(`select public.admin_set_account_status(${literal(userId(3))},false,${reason});`);
+  await observer.ok(`insert into auth.sessions(id,user_id,aal) values(${literal(sessionId(33))},${literal(userId(3))},'aal1');`);
+  await asUser(a, 3, { aal: 'aal1', session_id: sessionId(33) });
+  await asUser(b, 3, { aal: 'aal1', session_id: sessionId(33) });
+  const signoutsBefore = Number(await observer.ok("select count(*) from private.audit_events where action='sessions.revoke_current';"));
+  await a.ok('begin; select public.revoke_current_session();');
+  await b.ok('begin;');
+  await race('disabled AAL1 concurrent sign-out records exactly one revocation', first,
+    () => b.query('select public.revoke_current_session();'), observer, '00000');
+  await b.ok('commit;');
+  assert.equal(await observer.ok(`select count(*) from private.revoked_sessions where session_id=${literal(sessionId(33))};`), '1');
+  assert.equal(Number(await observer.ok("select count(*) from private.audit_events where action='sessions.revoke_current';")), signoutsBefore + 1);
+  await beforeLock('disabled AAL1 repeated sign-out', 3, { aal: 'aal1', session_id: sessionId(33) },
+    'select public.revoke_current_session();', '00000');
+  await asUser(a, 2);
+  await a.ok(`select public.admin_set_account_status(${literal(userId(3))},true,${reason});`);
+
+  // 8. The admin precheck cannot replace the post-wait authority check either.
+  await asUser(a, 2); await asUser(b, 1);
+  await a.ok('begin;'); await a.ok(roleChange(1, 'system_admin', false));
+  await b.ok('begin;');
+  await race('admin role revocation rejects a waiting role grant', first,
+    () => b.query(roleChange(3, 'support', true)), observer, '42501');
+  await b.ok('rollback;');
+  assert.equal(await observer.ok("select count(*) from private.staff_role_grants where role_name='support';"), '0');
+  await a.ok(roleChange(1, 'system_admin', true));
 
   // Synthetic scale diagnostics. This is not a production load acceptance gate.
   // Direct seed is permitted only in this fresh service; values remain fictional.
@@ -333,7 +402,9 @@ try {
     identical_schema_guards: true, protected_rpc_after_restore: 'passed',
     scope: 'logical database restore, structural Auth fixtures only; provider Auth, storage objects, deployment and provider configuration excluded' };
   console.log(JSON.stringify(evidence, null, 2));
-  console.log('PASS: 6 independent-backend races, synthetic SQL diagnostics and isolated logical restore.');
+  assert.equal(evidence.cases.length, 8);
+  assert.equal(evidence.preflight.length, 11);
+  console.log('PASS: 8 independent-backend races, 11 lock preflight cases, synthetic SQL diagnostics and isolated logical restore.');
 } finally {
   for (const connection of connections) connection.close();
 }
