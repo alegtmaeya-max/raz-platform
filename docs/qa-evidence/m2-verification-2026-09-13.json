@@ -1,0 +1,130 @@
+{
+  "recorded_at": "2026-09-13T16:22:22Z",
+  "source_commit": "25177376dfadc24864ebe3e9f8c4430119b4836f",
+  "scope": "Isolated CI evidence and staged development rollout; M2 remains unaccepted, provider replay behavior unresolved",
+  "ci": {
+    "run": 34767709168,
+    "node_versions": [
+      22,
+      24
+    ],
+    "tests": 175,
+    "result": "success"
+  },
+  "auth": {
+    "run": 34767709195,
+    "job": 103751549411,
+    "case_groups": 20,
+    "provider_limitations": 1,
+    "platform_security_failures": 0,
+    "result": "success",
+    "cleanup": "success"
+  },
+  "http_load": {
+    "scope": "isolated CI baseline; no production SLA or edge/CDN/WAF acceptance",
+    "workers": 20,
+    "duration_seconds": 61,
+    "maximum_requests": 1200,
+    "requests": 1108,
+    "errors": 0,
+    "seeded_courses": 100,
+    "seeded_offerings": 200,
+    "seeded_sessions": 800,
+    "by_path": [
+      {
+        "path": "/",
+        "requests": 240,
+        "p95_ms": 373,
+        "max_ms": 731,
+        "bytes": 6115680
+      },
+      {
+        "path": "/courses/missing-load-course",
+        "requests": 180,
+        "p95_ms": 375,
+        "max_ms": 672,
+        "bytes": 1593900
+      },
+      {
+        "path": "/courses/load-course-1",
+        "requests": 180,
+        "p95_ms": 373,
+        "max_ms": 803,
+        "bytes": 4395060
+      },
+      {
+        "path": "/courses",
+        "requests": 240,
+        "p95_ms": 370,
+        "max_ms": 800,
+        "bytes": 6204000
+      },
+      {
+        "path": "/courses?q=HTTP",
+        "requests": 180,
+        "p95_ms": 367,
+        "max_ms": 708,
+        "bytes": 4696920
+      },
+      {
+        "path": "/admin",
+        "requests": 33,
+        "p95_ms": 2134,
+        "max_ms": 2895,
+        "bytes": 540702
+      },
+      {
+        "path": "/my-courses",
+        "requests": 31,
+        "p95_ms": 2404,
+        "max_ms": 3440,
+        "bytes": 313565
+      },
+      {
+        "path": "/admin/training",
+        "requests": 24,
+        "p95_ms": 2945,
+        "max_ms": 3769,
+        "bytes": 723196
+      }
+    ]
+  },
+  "postgres": {
+    "run": 34767709171,
+    "job": 103751549273,
+    "independent_backend_races": 8,
+    "lock_preflight_cases": 11,
+    "mfa_atomic_replay": "passed",
+    "restore": {
+      "result": "passed",
+      "independent_container": true,
+      "elapsed_ms": 742,
+      "identical_tables": 23,
+      "identical_schema_guards": true,
+      "protected_rpc_after_restore": "passed",
+      "scope": "Logical PostgreSQL restore; structural Auth fixtures only. Provider Auth, Storage and deployment configuration excluded."
+    }
+  },
+  "development": {
+    "migrations": [
+      "20260913153606_staff_mfa_confirmation",
+      "20260913162101_staff_mfa_factor_trust"
+    ],
+    "edge_function": "staff-mfa-verify",
+    "edge_version": 2,
+    "edge_bundle_sha256": "871ff08f4ca59b2e1b7fe807033ffff1ca31d9ed6111e507f77d99fe9775d939",
+    "business_tables_unchanged": 15,
+    "mfa_enforced": false,
+    "confirmed_sessions": 0,
+    "trusted_factors": 1,
+    "verified_totp_factors": 1
+  },
+  "remaining": [
+    "Live manager MFA confirmation and guarded activation",
+    "Provider Auth replay/account-change boundary review",
+    "Service configuration/rate-limit readout",
+    "Browser/mobile/edit/discard/publish acceptance",
+    "Legacy deployment retirement before RPC revoke",
+    "Operational backup/identity recovery acceptance"
+  ]
+}
