@@ -15,7 +15,7 @@ const container = process.env.RAZ_QA_PG_CONTAINER;
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   !/SUPABASE|DATABASE|POSTGRES|^PG|TURNSTILE|PHONE_AUTH|PASSWORD|TOKEN|SECRET/i.test(key)));
 const connections = [];
-const evidence = { engine: '', migrations: [], cases: [], preflight: [], auditRateLimit: null, diagnostics: [], restore: null };
+const evidence = { engine: '', migrations: [], cases: [], preflight: [], auditRateLimit: null, mfaConfirmation: null, diagnostics: [], restore: null };
 const docker = (args, options = {}) => spawn('docker', ['exec', '-i', container, ...args], { env: cleanEnv, ...options });
 
 async function command(args) {
@@ -176,6 +176,34 @@ try {
   const bPid = Number(await b.ok('select pg_backend_pid();'));
   assert.notEqual(aPid, bPid);
   const first = { connection: a, holderPid: aPid, waiterPid: bPid };
+
+  // MFA reservations do not queue behind another attempt for the same user.
+  // A separate account remains independent; one code can create only one proof.
+  await a.ok('reset role; set role service_role; begin;');
+  await b.ok("reset role; set role service_role; set statement_timeout='1s';");
+  const beginMfa = n => `select public.staff_mfa_begin(${literal(userId(n))},${literal(sessionId(n))},${literal(factorId(n))});`;
+  const ticket = await a.ok(beginMfa(2));
+  try {
+    assert.equal((await b.query(beginMfa(2))).state, 'PT429');
+    const independentTicket = await b.ok(beginMfa(3));
+    await b.ok(`select public.staff_mfa_abort(${literal(independentTicket)});`);
+    await a.ok('commit;');
+    assert.equal((await b.query(beginMfa(2))).state, 'PT429');
+    const epoch = Math.floor(Date.now() / 1000);
+    const finishMfa = value => `select public.staff_mfa_finish(${literal(value)},'012345',${epoch});`;
+    await a.ok('begin;');
+    assert.equal(await a.ok(finishMfa(ticket)), 't');
+    assert.equal((await b.query(finishMfa(ticket))).state, '42501');
+    await a.ok('commit;');
+    const reused = await b.ok(beginMfa(2));
+    assert.equal((await b.query(finishMfa(reused))).state, 'PT409');
+    await b.ok(`select public.staff_mfa_abort(${literal(reused)});`);
+    assert.equal(await observer.ok('select count(*) from private.staff_mfa_used_codes;'), '1');
+    assert.equal(await observer.ok('select count(*) from private.staff_mfa_confirmations;'), '1');
+    evidence.mfaConfirmation = { independent_backends: true, same_user_contention: 'PT429',
+      different_user: 'allowed', concurrent_confirmation: '42501', reused_code: 'PT409', result: 'passed' };
+    console.log('PASS MFA: independent backends, per-user contention and atomic replay rejection');
+  } finally { await a.ok('rollback; reset role;'); await b.ok('reset role; set statement_timeout=0;'); }
 
   // Audit reads share one quota per actor across independent backends. They
   // reject contention immediately; another administrator can still read.

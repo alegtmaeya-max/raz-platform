@@ -72,7 +72,12 @@ enroll_enabled = false
 verify_enabled = false
 
 [edge_runtime]
-enabled = false
+enabled = true
+
+[functions.staff-mfa-verify]
+# Signature and live session checks are performed inside the handler.
+verify_jwt = false
+entrypoint = "./functions/staff-mfa-verify/index.js"
 
 [analytics]
 enabled = false

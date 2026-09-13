@@ -7,20 +7,29 @@ type Database = NonNullable<Awaited<ReturnType<typeof serverSupabase>>>;
 export type AccessResult = { kind: 'session'; db: Database; context: AccessContext }
   | { kind: 'unconfigured' | 'anonymous' | 'unavailable' };
 
+function unavailable(stage: 'auth' | 'context' | 'contract' | 'transport', error?: { code?: unknown; status?: unknown }): AccessResult {
+  // Fixed stages and bounded status/code only: never identities, tokens, or provider messages.
+  const code = typeof error?.code === 'string' && /^[a-zA-Z0-9_]{1,64}$/.test(error.code) ? error.code : 'unknown';
+  const status = typeof error?.status === 'number' && Number.isInteger(error.status)
+    && error.status >= 100 && error.status <= 599 ? error.status : 0;
+  console.error('access_lookup_unavailable', { stage, code, status });
+  return { kind: 'unavailable' };
+}
+
 // Never cache this lookup: revocations and role changes apply to the next request.
 export async function readAccess(): Promise<AccessResult> {
   const db = await serverSupabase();
   if (!db) return { kind: 'unconfigured' };
   try {
     const { data: { user }, error } = await db.auth.getUser();
-    if (error) return { kind: isDefinitivelyInvalidSession(error) ? 'anonymous' : 'unavailable' };
+    if (error) return isDefinitivelyInvalidSession(error) ? { kind: 'anonymous' } : unavailable('auth', error);
     if (!user) return { kind: 'anonymous' };
     const { data, error: accessError } = await db.rpc('access_context');
-    if (accessError) return { kind: 'unavailable' };
+    if (accessError) return unavailable('context', accessError);
     const context = parseAccessContext(data);
-    if (!context || context.user_id !== user.id) return { kind: 'unavailable' };
+    if (!context || context.user_id !== user.id) return unavailable('contract');
     return { kind: 'session', db, context };
-  } catch { return { kind: 'unavailable' }; }
+  } catch { return unavailable('transport'); }
 }
 
 export async function requireStaff(role?: StaffRole) {

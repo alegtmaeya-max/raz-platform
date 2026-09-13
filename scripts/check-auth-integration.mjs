@@ -137,6 +137,7 @@ async function main() {
     check(data.type === 'totp' && data.totp?.secret, 'fixture-totp-required');
     return { id: data.id, secret: data.totp.secret, lastCounter: -1 };
   }
+  const broker = (accessToken, factorId, code) => request('/functions/v1/staff-mfa-verify', accessToken, { factorId, code });
   async function verify(person, factor, checkConsumedChallenge = false) {
     let counter = Math.floor(Date.now() / 30000);
     if (counter <= factor.lastCounter) {
@@ -150,11 +151,7 @@ async function main() {
     const code = totp(factor.secret, counter);
     const challenge = checkConsumedChallenge
       ? success(await person.client.auth.mfa.challenge({ factorId: factor.id }), 'fixture-replay-challenge') : null;
-    const data = success(challenge
-      ? await person.client.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code })
-      : await person.client.auth.mfa.challengeAndVerify({ factorId: factor.id, code }), 'fixture-factor-verify');
-    factor.lastCounter = counter;
-    check(data.access_token && payload(data.access_token).aal === 'aal2', 'provider-aal2-required');
+    if (challenge) success(await person.client.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code }), 'fixture-provider-only-verify');
     if (challenge) {
       // GoTrue v2.196.0 marks a successful TOTP challenge with verified_at.
       // validateChallenge rejects that marker with mfa_ip_address_mismatch;
@@ -170,6 +167,10 @@ async function main() {
       check(!replay.data?.access_token, 'replay-must-not-issue-token');
       expectDenied(await rpc(beforeToken, 'admin_search_accounts'));
     }
+    const data = expectOk(await broker(await token(person), factor.id, code));
+    factor.lastCounter = counter;
+    check(data.access_token && data.refresh_token && payload(data.access_token).aal === 'aal2', 'broker-aal2-required');
+    success(await person.client.auth.setSession(data), 'broker-session-install');
     return data;
   }
   const reason = 'Disposable local Auth integration fixture';
@@ -177,9 +178,22 @@ async function main() {
     return expectOk(await rpc(await token(admin), 'admin_set_role', { target_user_id: person.id, role_name: role, enabled, reason }));
   }
   const people = {};
-  const knownLimitations = [];
+  const providerLimitations = [];
   let expiryToken;
   let expiringMfaChallenge;
+  await caseOf('edge-broker-readiness-and-unauthenticated-denial', async () => {
+    let ready = false;
+    for (let attempt = 0; attempt < 30; attempt++) {
+      try {
+        const reply = await localFetch(`${origin}/functions/v1/staff-mfa-verify`, { method: 'OPTIONS' });
+        if (reply.status === 204) { ready = true; break; }
+      } catch { /* Bounded local startup retry only. */ }
+      await pause(1000);
+    }
+    check(ready, 'edge-broker-must-start');
+    const rejected = await broker(null, '11111111-1111-4111-8111-111111111111', '000000');
+    check(rejected.status === 401 && !rejected.data?.access_token, 'unauthenticated-broker-must-deny');
+  });
   await caseOf('fresh-local-stack-and-provider-created-fixtures', async () => {
     check(await sql('select count(*) from auth.users') === '0', 'empty-auth-fixture-required');
     for (const name of ['admin', 'training', 'trainer', 'unassigned', 'learner', 'lifecycle']) people[name] = await makePerson(name);
@@ -218,6 +232,8 @@ async function main() {
       expectDenied(await rpc(await token(admin), 'admin_search_accounts'));
     }
     await verify(admin, factor, true);
+    await sql("select private.enable_staff_mfa_confirmation('Activate tested broker on disposable CI stack')");
+    check(await sql('select enforced from private.staff_mfa_policy') === 't', 'broker-policy-must-be-enforced');
     const access = expectOk(await rpc(await token(admin), 'access_context'));
     check(access.staff_verified && access.mfa_recent && access.roles.includes('system_admin'), 'trusted-aal2-and-amr-required');
     expectOk(await rpc(await token(admin), 'admin_search_accounts'));
@@ -242,16 +258,19 @@ async function main() {
     const fresh = success(await secondClient.auth.mfa.challenge({ factorId: person.factor.id }), 'fixture-fresh-replay-challenge');
     check(Math.floor(Date.now() / 30000) <= person.factor.lastCounter + 1, 'reused-code-must-still-be-in-provider-window');
     const replay = await request(`/auth/v1/factors/${person.factor.id}/verify`, second.access_token, { challenge_id: fresh.id, code: usedCode });
-    // Pinned GoTrue v2.196.0 checks time-window validity, not prior use of the
-    // same TOTP value in a different challenge. This is a measured limitation,
-    // NOT proof of single-use TOTP protection or permission to close M2.
+    // Preserve the provider finding explicitly. Acceptance now requires SQL to
+    // reject unconfirmed AAL2, plus atomic broker replay denial; Auth is not fixed.
     check(replay.status === 200 && replay.data?.access_token && payload(replay.data.access_token).aal === 'aal2', 'pinned-provider-reuse-contract-changed-review-required');
     const context = expectOk(await rpc(replay.data.access_token, 'access_context'));
-    check(context.staff_verified && context.mfa_recent, 'reused-code-session-reaches-platform-mfa-guard');
-    expectOk(await rpc(replay.data.access_token, 'training_workspace'));
-    knownLimitations.push('fresh-challenge-totp-reuse-accepted');
-    console.log('::error title=M2 Auth acceptance blocked::Pinned local Auth accepts a used TOTP with a fresh challenge in another password-authenticated session. The job will fail after completing the remaining checks.');
-    console.log('OBSERVED fresh-challenge-totp-reuse=accepted independent-session=true cloud-status=unverified');
+    check(!context.staff_verified && !context.mfa_recent, 'direct-provider-replay-must-not-grant-platform-mfa');
+    expectDenied(await rpc(replay.data.access_token, 'training_workspace'));
+    const rejected = await broker(replay.data.access_token, person.factor.id, usedCode);
+    check(rejected.status === 409 && rejected.data?.code === 'mfa_code_reused', 'broker-must-reject-reused-code');
+    check(!rejected.data?.access_token && !rejected.data?.refresh_token, 'replay-must-not-release-broker-tokens');
+    expectDenied(await rpc(replay.data.access_token, 'training_workspace'));
+    expectOk(await rpc(original, 'training_workspace'));
+    providerLimitations.push('fresh-challenge-totp-reuse-accepted-by-auth-but-denied-by-raz');
+    console.log('OBSERVED provider-totp-reuse=accepted platform-staff-authority=denied broker-replay=409 cloud-status=unverified');
 
     // Start a real 300-second challenge timer while unrelated cases run. Never
     // backdate Auth rows, alter service clocks, or shorten the provider policy.
@@ -260,6 +279,27 @@ async function main() {
     expiringMfaChallenge = success(await person.client.auth.mfa.challenge({ factorId: person.factor.id }), 'fixture-expiring-mfa-challenge');
     const remaining = expiringMfaChallenge.expires_at * 1000 - Date.now();
     check(remaining >= 280000 && remaining <= 301000, 'provider-default-five-minute-challenge-required');
+  });
+  await caseOf('concurrent-broker-replay-grants-at-most-one-independent-session', async () => {
+    const person = await makePerson('mfa-concurrency');
+    await grant(people.admin, person, 'training_admin');
+    person.factor = await enroll(person);
+    await verify(person, person.factor);
+    const counter = person.factor.lastCounter;
+    await pause(Math.max(0, (counter + 1) * 30000 - Date.now() + 100));
+    const clients = [client(), client()];
+    const sessions = await Promise.all(clients.map(async item => success(await item.auth.signInWithPassword({ email: person.email, password: person.password }), 'concurrent-signin').session));
+    const current = totp(person.factor.secret);
+    const outcomes = await Promise.all(sessions.map(session => broker(session.access_token, person.factor.id, current)));
+    check(outcomes.filter(item => item.status === 200).length === 1, 'exactly-one-concurrent-broker-success');
+    for (let i = 0; i < outcomes.length; i++) {
+      const result = outcomes[i];
+      if (result.status === 200) expectOk(await rpc(result.data.access_token, 'training_workspace'));
+      else {
+        check([409, 429].includes(result.status) && !result.data?.access_token, 'concurrent-replay-denied-without-tokens');
+        expectDenied(await rpc(sessions[i].access_token, 'training_workspace'));
+      }
+    }
   });
   await caseOf('audit-read-quota-is-enforced-as-http-429-through-postgrest', async () => {
     const adminToken = await token(people.admin);
@@ -423,10 +463,8 @@ async function main() {
     const deniedContext = expectOk(await rpc(before, 'access_context'));
     check(deniedContext.session_valid && !deniedContext.staff_verified && deniedContext.aal === 'aal1', 'expired-challenge-must-not-elevate-session');
     expectDenied(await rpc(before, 'training_workspace'));
-    const fresh = success(await person.client.auth.mfa.challenge({ factorId: person.factor.id }), 'fixture-after-expiry-challenge');
-    check(fresh.id !== expiringMfaChallenge.id, 'replacement-challenge-required');
-    const accepted = success(await person.client.auth.mfa.verify({ factorId: person.factor.id, challengeId: fresh.id, code: currentCode }), 'fixture-after-expiry-verify');
-    check(payload(accepted.access_token).aal === 'aal2', 'fresh-challenge-must-elevate-valid-code');
+    const accepted = await verify(person, person.factor);
+    check(payload(accepted.access_token).aal === 'aal2', 'fresh-broker-challenge-must-elevate-valid-code');
     expectOk(await rpc(accepted.access_token, 'training_workspace'));
   });
   await caseOf('deleting-last-factor-never-grants-password-only-staff-access', async () => {
@@ -443,13 +481,28 @@ async function main() {
     expectDenied(await rpc(after, 'training_workspace'));
     // No replacement factor or recovery privilege is granted by this test.
   });
-  console.log(`RESULT local-auth-integration-summary cases=${passed} known_limitations=${knownLimitations.length}`);
-  for (const limitation of knownLimitations) console.log(`M2_BLOCKER ${limitation}`);
-  // A successful characterization of an unsafe provider behavior is not a
-  // successful security gate. Collect all independent evidence before failing;
-  // the workflow's always() cleanup still removes the disposable stack.
+  await caseOf('operator-recovery-rotates-password-and-requires-a-new-confirmed-factor', async () => {
+    const person = people.mfaEdges;
+    const oldPassword = person.password;
+    const retained = await token(person);
+    expectOk(await rpc(await token(people.admin), 'admin_revoke_sessions', { target_user_id: person.id, reason }));
+    person.password = `R!e9-${randomBytes(20).toString('base64url')}`;
+    success(await operator.auth.admin.updateUserById(person.id, { password: person.password }), 'recovery-password-rotation');
+    check((await client().auth.signInWithPassword({ email: person.email, password: oldPassword })).error, 'old-password-must-fail');
+    expectDenied(await rpc(retained, 'training_workspace'));
+    success(await person.client.auth.signInWithPassword({ email: person.email, password: person.password }), 'recovery-new-password-signin');
+    expectDenied(await rpc(await token(person), 'training_workspace'));
+    person.factor = await enroll(person, 'Replacement recovery factor');
+    await verify(person, person.factor);
+    expectOk(await rpc(await token(person), 'training_workspace'));
+    check(await sql('select enforced from private.staff_mfa_policy') === 't', 'recovery-must-not-disable-mfa-policy');
+  });
+  console.log(`RESULT local-auth-integration-summary cases=${passed} provider_limitations=${providerLimitations.length} platform_security_failures=0`);
+  for (const limitation of providerLimitations) console.log(`PROVIDER_LIMITATION ${limitation}`);
   activeCase = 'm2-auth-acceptance';
-  check(knownLimitations.length === 0, 'known-security-limitations-block-acceptance');
+  check(await sql('select enforced from private.staff_mfa_policy') === 't', 'acceptance-requires-enforced-confirmations');
+  // This passes only platform enforcement in the isolated stack. It is not
+  // provider replay rejection, cloud activation, browser acceptance, or M2 signoff.
   console.log('PASS m2-auth-acceptance');
 }
 
