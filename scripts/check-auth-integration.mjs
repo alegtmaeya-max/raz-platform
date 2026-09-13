@@ -102,9 +102,9 @@ async function main() {
     check(/^[0-9a-f-]{36}$/.test(value), 'fixture-uuid-required');
     return `'${value}'::uuid`;
   };
-  async function request(path, token, body, method = 'POST') {
+  async function request(path, token, body, method = 'POST', prefer) {
     const response = await localFetch(`${origin}${path}`, {
-      method, headers: { apikey: publicKey, ...(token ? { Authorization: `Bearer ${token}` } : {}), 'Content-Type': 'application/json' },
+      method, headers: { apikey: publicKey, ...(token ? { Authorization: `Bearer ${token}` } : {}), 'Content-Type': 'application/json', ...(prefer ? { Prefer: prefer } : {}) },
       ...(method !== 'GET' ? { body: JSON.stringify(body ?? {}) } : {}),
     });
     const text = await response.text();
@@ -219,6 +219,25 @@ async function main() {
     const access = expectOk(await rpc(await token(admin), 'access_context'));
     check(access.staff_verified && access.mfa_recent && access.roles.includes('system_admin'), 'trusted-aal2-and-amr-required');
     expectOk(await rpc(await token(admin), 'admin_search_accounts'));
+  });
+  await caseOf('audit-read-quota-is-enforced-as-http-429-through-postgrest', async () => {
+    const adminToken = await token(people.admin);
+    const actor = literalUuid(people.admin.id);
+    check(await sql(`select count(*) from private.audit_events where actor_id=${actor} and action='audit.read'`) === '0', 'empty-audit-read-fixture-required');
+    const dryRun = await request('/rest/v1/rpc/admin_list_audit', adminToken, {}, 'POST', 'tx=rollback');
+    check(dryRun.status === 400 && dryRun.data?.code === '22023', 'rollback-request-must-not-read-audit-data');
+    for (let i = 0; i < 30; i++) {
+      const events = expectOk(await rpc(adminToken, 'admin_list_audit'));
+      check(Array.isArray(events) && events.length <= 100, 'bounded-audit-page-required');
+    }
+    for (let i = 0; i < 2; i++) {
+      const limited = await rpc(adminToken, 'admin_list_audit');
+      check(limited.status === 429 && limited.data?.code === 'PT429', 'audit-quota-must-return-http-429');
+      check(!Array.isArray(limited.data), 'denied-audit-read-must-not-return-events');
+    }
+    check(await sql(`select count(*) from private.audit_events where actor_id=${actor} and action='audit.read'`) === '30', 'denied-audit-reads-must-not-create-events');
+    expectOk(await rpc(adminToken, 'admin_search_accounts'));
+    expectDenied(await rpc(await token(people.learner), 'admin_list_audit'));
   });
   await caseOf('provider-metadata-cannot-grant-roles-and-role-matrix-is-enforced', async () => {
     for (const [name, role] of [['training', 'training_admin'], ['trainer', 'trainer'], ['unassigned', 'trainer']]) {

@@ -23,6 +23,9 @@ function displayReason(event: AuditEvent) {
 export default async function AuditPage() {
   const { db, context } = await requireStaff('system_admin');
   const { data, error } = await db.rpc('admin_list_audit');
+  if (error?.code === 'PT429') return <><div className="page-heading"><span className="eyebrow">متابعة العمليات</span><h1>سجل الإجراءات</h1></div>
+    <section className="notice" role="status"><p>تكررت طلبات عرض السجل خلال وقت قصير. انتظر دقيقة ثم أعد المحاولة. تبقى بقية مهام الإدارة متاحة.</p>
+      <Link href="/admin/audit" prefetch={false}>إعادة تحميل السجل</Link></section></>;
   if (error) throw new Error('Audit could not be loaded');
   const events = (data ?? []) as AuditEvent[];
   return <><div className="page-heading"><span className="eyebrow">متابعة العمليات</span><h1>سجل الإجراءات</h1><p>آخر الإجراءات المسجلة على الحسابات والصلاحيات والتدريب. لا يمكن تعديل السجل من هذه المساحة.</p></div>

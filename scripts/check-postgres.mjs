@@ -15,7 +15,7 @@ const container = process.env.RAZ_QA_PG_CONTAINER;
 const cleanEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   !/SUPABASE|DATABASE|POSTGRES|^PG|TURNSTILE|PHONE_AUTH|PASSWORD|TOKEN|SECRET/i.test(key)));
 const connections = [];
-const evidence = { engine: '', migrations: [], cases: [], preflight: [], diagnostics: [], restore: null };
+const evidence = { engine: '', migrations: [], cases: [], preflight: [], auditRateLimit: null, diagnostics: [], restore: null };
 const docker = (args, options = {}) => spawn('docker', ['exec', '-i', container, ...args], { env: cleanEnv, ...options });
 
 async function command(args) {
@@ -176,6 +176,36 @@ try {
   const bPid = Number(await b.ok('select pg_backend_pid();'));
   assert.notEqual(aPid, bPid);
   const first = { connection: a, holderPid: aPid, waiterPid: bPid };
+
+  // Audit reads share one quota per actor across independent backends. They
+  // reject contention immediately; another administrator can still read.
+  await asUser(a, 1); await asUser(b, 1);
+  await b.ok("set lock_timeout = '300ms';");
+  await a.ok('begin; select count(*) from public.admin_list_audit();');
+  try {
+    assert.equal((await b.query('select count(*) from public.admin_list_audit();')).state, 'PT429');
+    await asUser(b, 2);
+    await b.ok('select count(*) from public.admin_list_audit();');
+    assert.equal(await observer.ok("select count(*) from private.audit_events where action='audit.read';"), '1');
+    await a.ok('commit;');
+  } finally { await a.ok('rollback;'); }
+  await asUser(b, 1);
+  for (let i = 0; i < 28; i++) await b.ok('select count(*) from public.admin_list_audit();');
+  await a.ok('begin; select count(*) from public.admin_list_audit();');
+  try {
+    // The thirtieth event is still uncommitted. Another request cannot also
+    // spend the last slot using a snapshot that only sees twenty-nine.
+    assert.equal((await b.query('select count(*) from private.admin_list_audit();')).state, 'PT429');
+    await a.ok('commit;');
+  } finally { await a.ok('rollback;'); }
+  assert.equal((await b.query('select count(*) from public.admin_list_audit();')).state, 'PT429');
+  assert.equal(await observer.ok(`select count(*) from private.audit_events where action='audit.read' and actor_id=${literal(userId(1))};`), '30');
+  await b.ok('select count(*) from public.admin_list_accounts();');
+  await b.ok('reset lock_timeout;');
+  evidence.auditRateLimit = { result: 'passed', limit: 30, seconds: 60,
+    same_actor_concurrency: 'PT429 without waiting', last_slot_atomic: true,
+    other_actor_read: 'passed', ordinary_admin_read: 'passed', committed_actor_reads: 30 };
+  console.log('PASS audit rate limit: independent backends, atomic last slot, actor isolation and no denial-side audit growth.');
 
   // The holder retains the exact application lock until the request completes.
   // A regression waits and returns 55P03, instead of the expected access denial
@@ -409,6 +439,7 @@ try {
   console.log(JSON.stringify(evidence, null, 2));
   assert.equal(evidence.cases.length, 8);
   assert.equal(evidence.preflight.length, 11);
+  assert.equal(evidence.auditRateLimit?.result, 'passed');
   console.log('PASS: 8 independent-backend races, 11 lock preflight cases, synthetic SQL diagnostics and isolated logical restore.');
 } finally {
   for (const connection of connections) connection.close();
