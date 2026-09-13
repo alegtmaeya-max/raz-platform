@@ -1,5 +1,11 @@
 // Imported only by the guarded disposable Auth runner; never targets a deployment.
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { createServer as httpsServer } from 'node:https';
+import { request as httpRequest } from 'node:http';
 import { once } from 'node:events';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -25,15 +31,39 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, sql }) {
       from public.offerings o cross join generate_series(1,4) i where o.id::text like '20000000-0000-4000-9000-%';
     analyze;`);
   const clean = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/SUPABASE|DATABASE|PASSWORD|TOKEN|SECRET|TURNSTILE|PHONE_AUTH/i.test(key)));
+  // The app requires HTTPS even in this fixture. Give it a local TLS endpoint
+  // with an explicit one-day test CA; never disable certificate validation or
+  // relax the application's production URL checks for an integration test.
+  const certificateDirectory = await mkdtemp(join(tmpdir(), 'raz-http-tls-'));
+  const certificate = join(certificateDirectory, 'ca.pem');
+  const privateKey = join(certificateDirectory, 'key.pem');
+  await promisify(execFile)('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1',
+    '-subj', '/CN=RAZ disposable CI only', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost',
+    '-keyout', privateKey, '-out', certificate], { timeout: 15000, env: clean });
+  const gateway = httpsServer({ key: await readFile(privateKey), cert: await readFile(certificate) }, (incoming, outgoing) => {
+    const target = new URL(incoming.url ?? '/', apiOrigin);
+    if (target.origin !== apiOrigin) { outgoing.writeHead(400).end(); return; }
+    const upstream = httpRequest(target, { method: incoming.method, headers: { ...incoming.headers, host: target.host } }, reply => {
+      outgoing.writeHead(reply.statusCode ?? 502, reply.headers); reply.pipe(outgoing);
+    });
+    upstream.setTimeout(10000, () => upstream.destroy());
+    upstream.on('error', () => { if (!outgoing.headersSent) outgoing.writeHead(502); outgoing.end(); });
+    incoming.on('error', () => upstream.destroy()); incoming.pipe(upstream);
+  });
+  gateway.listen(54421, '127.0.0.1');
+  await once(gateway, 'listening');
   const env = { ...clean, NODE_ENV: 'production', NEXT_TELEMETRY_DISABLED: '1',
-    NEXT_PUBLIC_SUPABASE_URL: apiOrigin, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publicKey };
+    NODE_EXTRA_CA_CERTS: certificate, NEXT_PUBLIC_SUPABASE_URL: 'https://127.0.0.1:54421', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publicKey };
   async function command(args) {
     const child = spawn(process.execPath, args, { env, stdio: 'ignore' });
     const timer = setTimeout(() => child.kill('SIGKILL'), 180000);
     try { const [code] = await once(child, 'exit'); if (code !== 0) throw new Error('Disposable HTTP build failed'); }
     finally { clearTimeout(timer); }
   }
-  await command(['node_modules/next/dist/bin/next', 'build', '--webpack']);
+  try { await command(['node_modules/next/dist/bin/next', 'build', '--webpack']); }
+  catch (error) {
+    gateway.closeAllConnections(); gateway.close(); await rm(certificateDirectory, { recursive: true, force: true }); throw error;
+  }
   const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3000'], { env, stdio: 'ignore' });
   const exit = once(server, 'exit');
   const hardStop = setTimeout(() => server.kill('SIGKILL'), 120000);
@@ -94,6 +124,9 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, sql }) {
   } finally {
     clearTimeout(hardStop); server.kill('SIGTERM');
     const force = setTimeout(() => server.kill('SIGKILL'), 5000);
-    try { await exit; } finally { clearTimeout(force); }
+    try { await exit; } finally {
+      clearTimeout(force); gateway.closeAllConnections(); gateway.close();
+      await rm(certificateDirectory, { recursive: true, force: true });
+    }
   }
 }
