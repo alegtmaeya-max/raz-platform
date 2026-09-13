@@ -219,11 +219,12 @@ export function validateTrainingInput(values: Record<string, string>, context: T
       const minimumCapacity = Math.max(1, occupied);
       bounds.capacity = { min: minimumCapacity, max: MAX_INTEGER, required: true };
       if (!/^\d+$/.test(capacity) || !Number.isSafeInteger(Number(capacity)) || Number(capacity) < minimumCapacity || Number(capacity) > MAX_INTEGER) {
-        error('capacity', occupied ? `أدخل عدد مقاعد صحيحًا لا يقل عن ${occupied}؛ وهي المقاعد المشغولة حاليًا.` : 'أدخل عدد مقاعد صحيحًا لا يقل عن ١ وضمن الحد الأقصى ٢١٤٧٤٨٣٦٤٧.');
+        error('capacity', Number(capacity) > MAX_INTEGER ? 'عدد المقاعد يتجاوز الحد المسموح. أدخل عددًا أقل.'
+          : occupied ? `أدخل عدد مقاعد صحيحًا لا يقل عن ${occupied}؛ وهي المقاعد المشغولة حاليًا.` : 'أدخل عدد مقاعد صحيحًا لا يقل عن ١.');
       }
       bounds.price_sar = { min: 0, max: MAX_INTEGER / 100, required: true };
       bounds.attendance_percent = { min: 0, max: 100, required: true };
-      if (decimalHundredths(value('price_sar')) === null) error('price_sar', 'أدخل سعرًا من صفر إلى ٢١٤٧٤٨٣٦٫٤٧ ر.س، بمنزلتين عشريتين كحد أقصى.');
+      if (decimalHundredths(value('price_sar')) === null) error('price_sar', 'أدخل سعرًا صحيحًا ضمن الحد المسموح، بمنزلتين عشريتين كحد أقصى. استخدم صفرًا للدورة المجانية.');
       if (decimalHundredths(value('attendance_percent'), 10000) === null) error('attendance_percent', 'أدخل نسبة حضور من ٠ إلى ١٠٠، بمنزلتين عشريتين كحد أقصى.');
       if (!['online', 'in_person'].includes(value('delivery_mode'))) error('delivery_mode', 'اختر التدريب عن بُعد أو الحضوري.');
       text('location', 'مقر التدريب', 0, 500);
