@@ -56,7 +56,7 @@ test('broker authenticates and checks current account before using its server cr
     assert.equal(call.key, privileged ? config.secretKey : config.publicKey);
     assert.equal(call.authorization, `Bearer ${privileged ? config.secretKey : original}`);
   }
-  assert.deepEqual(api.calls[2].body, { subject: user, target_session: sid, target_factor: factor });
+  assert.deepEqual(api.calls[2].body, { subject: user, target_session: sid, target_factor: factor, original_mfa_epoch: null });
   assert.deepEqual(api.calls[5].body, { ticket, verified_code: '012345', verified_epoch: 1700000000 });
 });
 

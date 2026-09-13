@@ -104,8 +104,14 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, sql }) {
           if (separator > 0) worker.jar.set(pair.slice(0, separator), pair.slice(separator + 1));
         }
         const body = await reply.text();
-        const expectedStatus = worker.expected === null ? 404 : 200;
-        if (reply.status !== expectedStatus || (worker.expected !== null && !body.includes(worker.expected))
+        // Next streams an async notFound() as HTTP 200 after headers are sent.
+        // Require the real missing-page UI AND its noindex marker in that case.
+        // https://nextjs.org/docs/app/api-reference/file-conventions/not-found
+        const missing = worker.expected === null;
+        const validStatus = missing ? [200, 404].includes(reply.status) : reply.status === 200;
+        const validContent = missing ? body.includes('الصفحة غير موجودة') && /name="robots"[^>]*content="[^"]*noindex/.test(body)
+          : body.includes(worker.expected);
+        if (!validStatus || !validContent
           || body.includes('تعذر تحميل مساحة العمل')) throw new Error(`HTTP load response failed: ${worker.path} status=${reply.status}`);
         const elapsed = performance.now() - before;
         rows.push({ path: worker.path, ms: elapsed, bytes: Buffer.byteLength(body) });

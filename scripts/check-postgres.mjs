@@ -175,6 +175,7 @@ try {
       insert into auth.sessions(id,user_id,aal,factor_id) values(${literal(sessionId(n))},${literal(userId(n))},'aal2',${literal(factorId(n))});`);
   }
   await observer.ok(`select private.bootstrap_first_admin(${literal(userId(1))},${reason});`);
+  await observer.ok('insert into private.staff_mfa_trusted_factors(user_id,factor_id) select user_id,id from auth.mfa_factors;');
   await asUser(a, 1);
   await a.ok(roleChange(2, 'system_admin', true));
   await a.ok(roleChange(3, 'training_admin', true));

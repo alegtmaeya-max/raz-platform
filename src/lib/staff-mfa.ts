@@ -19,6 +19,9 @@ export async function verifyStaffCode(client: MfaClient, factorId: string, code:
       if (errorCode === 'mfa_code_reused') {
         return { verified: false, codeInvalid: false, message: 'استُخدم هذا الرمز من قبل. انتظر ظهور رمز جديد في تطبيق التحقق ثم أدخله.' };
       }
+      if (errorCode === 'mfa_factor_confirmation_required') {
+        return { verified: false, codeInvalid: false, message: 'تحقق بالعامل المعتمد أولًا لإضافة عامل جديد. إذا فقدت جميع عوامل التحقق، تواصل مع مسؤول المنصة لاستعادة الوصول.' };
+      }
       if (reply?.status === 429 || errorCode === 'over_request_rate_limit') {
         return { verified: false, codeInvalid: false, message: 'وصلت إلى حد المحاولات. انتظر قليلًا ثم جرّب رمزًا جديدًا.' };
       }

@@ -140,6 +140,20 @@ async function main() {
   }
   const broker = (accessToken, factorId, code) => request('/functions/v1/staff-mfa-verify', accessToken, { factorId, code });
   async function verify(person, factor, checkConsumedChallenge = false) {
+    if (checkConsumedChallenge) {
+      const before = await token(person);
+      // First enrollment must be broker-confirmed before testing direct Auth.
+      await verify(person, factor);
+      const code = totp(factor.secret, factor.lastCounter);
+      const challenge = success(await person.client.auth.mfa.challenge({ factorId: factor.id }), 'fixture-consumed-challenge');
+      success(await person.client.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code }), 'fixture-provider-only-verify');
+      const replay = await request(`/auth/v1/factors/${factor.id}/verify`, before, { challenge_id: challenge.id, code });
+      check(replay.status === 422 && (replay.data?.error_code ?? replay.data?.code) === 'mfa_ip_address_mismatch', 'consumed-challenge-replay-must-fail');
+      check(!replay.data?.access_token, 'consumed-challenge-must-not-issue-token');
+      expectDenied(await rpc(before, 'admin_search_accounts'));
+      // Direct Auth must not be used to refresh the application's confirmation.
+      return verify(person, factor);
+    }
     let counter = Math.floor(Date.now() / 30000);
     if (counter <= factor.lastCounter) {
       const delay = (factor.lastCounter + 1) * 30000 - Date.now() + 100;
@@ -147,28 +161,7 @@ async function main() {
       await pause(delay);
       counter = Math.floor(Date.now() / 30000);
     }
-    // Refresh before a challenge if waiting crossed the deliberately short JWT expiry.
-    const beforeToken = await token(person);
-    const code = totp(factor.secret, counter);
-    const challenge = checkConsumedChallenge
-      ? success(await person.client.auth.mfa.challenge({ factorId: factor.id }), 'fixture-replay-challenge') : null;
-    if (challenge) success(await person.client.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code }), 'fixture-provider-only-verify');
-    if (challenge) {
-      // GoTrue v2.196.0 marks a successful TOTP challenge with verified_at.
-      // validateChallenge rejects that marker with mfa_ip_address_mismatch;
-      // the same error code also covers IP mismatch. TOTP does not delete the
-      // challenge on success (the WebAuthn path does). Reusing this challenge
-      // with the original AAL1 token must not mint another AAL2 token.
-      // https://github.com/supabase/auth/blob/v2.196.0/internal/api/mfa.go
-      // https://github.com/supabase/auth/blob/v2.196.0/internal/models/challenge.go
-      const replay = await request(`/auth/v1/factors/${factor.id}/verify`, beforeToken, { challenge_id: challenge.id, code });
-      const replayCode = replay.data?.error_code ?? replay.data?.code;
-      const safeReplayCode = typeof replayCode === 'string' && /^[a-zA-Z0-9_]{1,80}$/.test(replayCode) ? replayCode : 'provider-error';
-      check(replay.status === 422 && replayCode === 'mfa_ip_address_mismatch', `consumed-challenge-replay-must-fail:http-${replay.status}:${safeReplayCode}`);
-      check(!replay.data?.access_token, 'replay-must-not-issue-token');
-      expectDenied(await rpc(beforeToken, 'admin_search_accounts'));
-    }
-    const data = expectOk(await broker(await token(person), factor.id, code));
+    const data = expectOk(await broker(await token(person), factor.id, totp(factor.secret, counter)));
     factor.lastCounter = counter;
     check(data.access_token && data.refresh_token && payload(data.access_token).aal === 'aal2', 'broker-aal2-required');
     success(await person.client.auth.setSession(data), 'broker-session-install');
@@ -280,6 +273,32 @@ async function main() {
     expiringMfaChallenge = success(await person.client.auth.mfa.challenge({ factorId: person.factor.id }), 'fixture-expiring-mfa-challenge');
     const remaining = expiringMfaChallenge.expires_at * 1000 - Date.now();
     check(remaining >= 280000 && remaining <= 301000, 'provider-default-five-minute-challenge-required');
+  });
+  await caseOf('provider-aal2-cannot-register-or-reset-a-platform-trusted-factor', async () => {
+    const person = await makePerson('factor-trust');
+    await grant(people.admin, person, 'training_admin');
+    person.factor = await enroll(person);
+    await verify(person, person.factor);
+    const alternate = { ...person, client: client() };
+    success(await alternate.client.auth.signInWithPassword({ email: person.email, password: person.password }), 'factor-attack-signin');
+    const usedCode = totp(person.factor.secret, person.factor.lastCounter);
+    success(await alternate.client.auth.mfa.challengeAndVerify({ factorId: person.factor.id, code: usedCode }), 'factor-attack-provider-replay');
+    const rogue = await enroll(alternate, 'Untrusted synthetic factor');
+    let rejected = await broker(await token(alternate), rogue.id, totp(rogue.secret));
+    check(rejected.status === 403 && rejected.data?.code === 'mfa_factor_confirmation_required' && !rejected.data?.access_token, 'new-factor-must-require-trusted-confirmation');
+    success(await alternate.client.auth.mfa.challengeAndVerify({ factorId: rogue.id, code: totp(rogue.secret) }), 'factor-attack-direct-new-factor');
+    expectDenied(await rpc(await token(alternate), 'training_workspace'));
+    rejected = await broker(await token(alternate), rogue.id, totp(rogue.secret));
+    check(rejected.status === 403 && !rejected.data?.access_token, 'provider-verification-must-not-approve-new-factor');
+    // Simulate deletion of all provider factors through the local operator API.
+    // This is a reset-state test, not a claim about which account UI can delete them.
+    for (const item of [person.factor, rogue]) success(await operator.auth.admin.mfa.deleteFactor({ userId: person.id, id: item.id }), 'factor-reset-fixture-delete');
+    success(await alternate.client.auth.signInWithPassword({ email: person.email, password: person.password }), 'factor-reset-signin');
+    const replacement = await enroll(alternate, 'Unapproved replacement');
+    rejected = await broker(await token(alternate), replacement.id, totp(replacement.secret));
+    check(rejected.status === 403 && !rejected.data?.access_token, 'factor-deletion-must-not-reopen-first-enrollment');
+    expectDenied(await rpc(await token(alternate), 'training_workspace'));
+    console.log('OBSERVED provider-new-factor=allowed platform-factor-admission=denied reset-first-enrollment=denied');
   });
   await caseOf('concurrent-broker-replay-grants-at-most-one-independent-session', async () => {
     const person = await makePerson('mfa-concurrency');
@@ -494,6 +513,9 @@ async function main() {
     success(await person.client.auth.signInWithPassword({ email: person.email, password: person.password }), 'recovery-new-password-signin');
     expectDenied(await rpc(await token(person), 'training_workspace'));
     person.factor = await enroll(person, 'Replacement recovery factor');
+    const unapproved = await broker(await token(person), person.factor.id, totp(person.factor.secret));
+    check(unapproved.status === 403, 'recovery-factor-must-wait-for-operator-approval');
+    await sql(`select private.approve_staff_mfa_recovery(${literalUuid(person.id)},${literalUuid(person.factor.id)},'Verified synthetic identity and password rotation')`);
     await verify(person, person.factor);
     expectOk(await rpc(await token(person), 'training_workspace'));
     check(await sql('select enforced from private.staff_mfa_policy') === 't', 'recovery-must-not-disable-mfa-policy');

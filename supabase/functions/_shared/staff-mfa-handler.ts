@@ -89,6 +89,7 @@ export function createStaffMfaHandler(config: Configuration, transport: typeof f
           const code = object(data) ? data.error_code ?? data.code : null;
           if (reply.status === 429 || code === 'PT429' || code === 'over_request_rate_limit') throw new Rejected(429, 'over_request_rate_limit');
           if (privileged && code === 'PT409') throw new Rejected(409, 'mfa_code_reused');
+          if (privileged && code === 'PT403') throw new Rejected(403, 'mfa_factor_confirmation_required');
           if (['mfa_verification_failed', 'mfa_challenge_expired', 'mfa_verification_rejected'].includes(String(code))) {
             throw new Rejected(reply.status === 403 ? 403 : 422, String(code));
           }
@@ -108,6 +109,8 @@ export function createStaffMfaHandler(config: Configuration, transport: typeof f
       }
       const begun = await call('/rest/v1/rpc/staff_mfa_begin', config.secretKey, {
         subject: user.id, target_session: original.session_id, target_factor: body.factorId,
+        original_mfa_epoch: Array.isArray(original.amr)
+          ? original.amr.filter(object).find(item => item.method === 'totp' && Number.isSafeInteger(item.timestamp))?.timestamp ?? null : null,
       }, true);
       if (typeof begun !== 'string' || !uuid.test(begun)) throw new Rejected(503, 'verification_unavailable');
       ticket = begun;

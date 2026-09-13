@@ -9,12 +9,14 @@ async function fixture() {
   const db = await createDatabase();
   await createUser(db, 1, { mfa: true });
   await createUser(db, 2, { mfa: true });
+  // These preverified structural fixtures represent factors approved before rollout.
+  await db.exec('insert into private.staff_mfa_trusted_factors(user_id,factor_id) select user_id,id from auth.mfa_factors;');
   await db.query('select private.bootstrap_first_admin($1,$2)', [userId(1), 'Synthetic confirmation QA']);
   return db;
 }
-async function begin(db: Db, n = 1, session = sessionId(n), factor = factorId(n)) {
+async function begin(db: Db, n = 1, session = sessionId(n), factor = factorId(n), originalEpoch: number | null = null) {
   await db.exec('reset role; set role service_role;');
-  return (await db.query<{ ticket: string }>('select public.staff_mfa_begin($1,$2,$3) as ticket', [userId(n), session, factor])).rows[0].ticket;
+  return (await db.query<{ ticket: string }>('select public.staff_mfa_begin($1,$2,$3,$4) as ticket', [userId(n), session, factor, originalEpoch])).rows[0].ticket;
 }
 async function finish(db: Db, ticket: string, code: string, epoch: number) {
   await db.exec('reset role; set role service_role;');
@@ -73,7 +75,7 @@ test('clients cannot manufacture confirmations, read code fingerprints or activa
   try {
     for (const role of ['anon', 'authenticated', 'service_role']) {
       await db.exec(`reset role; set role ${role};`);
-      for (const table of ['staff_mfa_policy', 'staff_mfa_attempts', 'staff_mfa_used_codes', 'staff_mfa_confirmations']) {
+      for (const table of ['staff_mfa_policy', 'staff_mfa_attempts', 'staff_mfa_used_codes', 'staff_mfa_confirmations', 'staff_mfa_trusted_factors']) {
         await assert.rejects(db.query(`select * from private.${table}`), state('42501'));
       }
       if (role === 'service_role') continue;
@@ -81,6 +83,63 @@ test('clients cannot manufacture confirmations, read code fingerprints or activa
       await assert.rejects(db.query('select public.staff_mfa_finish($1,$2,$3)', [sessionId(99), '012345', stamp()]), state('42501'));
       await assert.rejects(db.query('select private.enable_staff_mfa_confirmation($1)', ['Untrusted policy activation']), state('42501'));
     }
+  } finally { await db.close(); }
+});
+
+test('an unconfirmed provider session cannot add a factor; a fresh trusted session can', async () => {
+  const db = await fixture();
+  try {
+    const epoch = await confirm(db); await activate(db);
+    await db.query(`insert into auth.sessions(id,user_id,aal,factor_id) values($1,$2,'aal2',$3)`, [sessionId(11), userId(1), factorId(1)]);
+    await db.query(`insert into auth.mfa_factors(id,user_id,factor_type,status) values($1,$2,'totp','unverified')`, [factorId(11), userId(1)]);
+    await assert.rejects(begin(db, 1, sessionId(11), factorId(11), epoch), state('PT403'));
+    await assert.rejects(begin(db, 1, sessionId(1), factorId(11), epoch + 1), state('PT403'));
+    const ticket = await begin(db, 1, sessionId(1), factorId(11), epoch);
+    await db.exec('reset role;');
+    await db.query(`update auth.mfa_factors set status='verified' where id=$1`, [factorId(11)]);
+    await db.query(`update auth.sessions set factor_id=$1 where id=$2`, [factorId(11), sessionId(1)]);
+    assert.equal(await finish(db, ticket, '654321', epoch), true);
+    await asUser(db, 1, { aal: 'aal2', amr: amr(epoch) });
+    assert.equal((await context(db)).staff_verified, true);
+  } finally { await db.close(); }
+});
+
+test('deleting every provider factor preserves initialization history and requires operator recovery', async () => {
+  const db = await fixture();
+  try {
+    await confirm(db); await activate(db);
+    await db.query('delete from auth.sessions where user_id=$1', [userId(1)]);
+    await db.query('delete from auth.mfa_factors where user_id=$1', [userId(1)]);
+    await db.query(`insert into auth.sessions(id,user_id,aal) values($1,$2,'aal1')`, [sessionId(11), userId(1)]);
+    await db.query(`insert into auth.mfa_factors(id,user_id,factor_type,status) values($1,$2,'totp','unverified')`, [factorId(11), userId(1)]);
+    await assert.rejects(begin(db, 1, sessionId(11), factorId(11)), state('PT403'));
+    for (const role of ['anon', 'authenticated', 'service_role']) {
+      await db.exec(`reset role; set role ${role};`);
+      await assert.rejects(db.query('select private.approve_staff_mfa_recovery($1,$2,$3)', [userId(1), factorId(11), 'Unapproved recovery attempt']), state('42501'));
+    }
+    await db.exec('reset role;');
+    await db.query('select private.approve_staff_mfa_recovery($1,$2,$3)', [userId(1), factorId(11), 'Verified synthetic identity and rotation']);
+    const ticket = await begin(db, 1, sessionId(11), factorId(11));
+    await db.exec('reset role;');
+    await db.query(`update auth.mfa_factors set status='verified' where id=$1`, [factorId(11)]);
+    await db.query(`update auth.sessions set aal='aal2',factor_id=$1 where id=$2`, [factorId(11), sessionId(11)]);
+    assert.equal(await finish(db, ticket, '654321', stamp()), true);
+  } finally { await db.close(); }
+});
+
+test('only an account with no factor history can initialize its first unverified factor', async () => {
+  const db = await fixture();
+  try {
+    await createUser(db, 3);
+    await db.query(`insert into auth.mfa_factors(id,user_id,factor_type,status) values($1,$2,'totp','unverified')`, [factorId(3), userId(3)]);
+    const ticket = await begin(db, 3);
+    await db.exec('reset role;');
+    await db.query(`update auth.mfa_factors set status='verified' where id=$1`, [factorId(3)]);
+    await db.query(`update auth.sessions set aal='aal2',factor_id=$1 where id=$2`, [factorId(3), sessionId(3)]);
+    assert.equal(await finish(db, ticket, '012345', stamp()), true);
+    await db.exec('reset role;');
+    await createUser(db, 4, { mfa: true });
+    await assert.rejects(begin(db, 4), state('PT403'), 'Direct provider verification cannot initialize platform trust');
   } finally { await db.close(); }
 });
 
