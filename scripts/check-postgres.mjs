@@ -288,7 +288,12 @@ try {
   await a.ok(`select public.admin_set_account_status(${literal(userId(3))},true,${reason});`);
 
   // 8. The admin precheck cannot replace the post-wait authority check either.
-  await asUser(a, 2); await asUser(b, 1);
+  // Case 5 revoked administrator 1's original session. Re-enabling the account
+  // intentionally does not revive it; model a new verified sign-in for this race.
+  await observer.ok(`insert into auth.sessions(id,user_id,aal,factor_id)
+    values(${literal(sessionId(11))},${literal(userId(1))},'aal2',${literal(factorId(1))});`);
+  await asUser(a, 2); await asUser(b, 1, { session_id: sessionId(11) });
+  assert.equal((await b.json('select public.access_context();')).mfa_recent, true);
   await a.ok('begin;'); await a.ok(roleChange(1, 'system_admin', false));
   await b.ok('begin;');
   await race('admin role revocation rejects a waiting role grant', first,
