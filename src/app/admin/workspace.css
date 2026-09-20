@@ -85,3 +85,6 @@
 @media(max-width:900px){.workspace{grid-template-columns:1fr;gap:1rem}.workspace.section{padding-block:1rem}}
 @media(max-width:640px){.training-unsaved-banner{align-items:start;flex-wrap:wrap}.training-editor-tabs button{font-size:.875rem;flex:0 0 auto;min-width:max-content}.training-nav a{font-size:.875rem}.training-draft-status{flex-wrap:wrap}.training-stats dt,.training-stats a,.training-stats span{font-size:.875rem}.training-timezone{font-size:.8125rem}}
 @media(max-width:520px){.training-stats{grid-template-columns:1fr}.training-stats>div{display:grid;grid-template-columns:1fr auto;gap:.2rem .75rem;padding:.8rem 1rem}.training-stats dd{grid-column:2;grid-row:1/3;align-self:center;margin:0;font-size:1.8rem}.training-stats a,.training-stats span{grid-column:1}.workspace-pagination{justify-content:center}.workspace-pagination .button{flex:1}.account-search .button{width:100%}}
+
+/* Announce draft state without adding another visible banner or focus stop. */
+.training-sr-only{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}

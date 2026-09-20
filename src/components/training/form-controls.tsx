@@ -14,6 +14,10 @@ export function isTrainingSubmitBlocked(pending: boolean, submitDisabled: boolea
   return pending || submitDisabled || blockedByDraft;
 }
 
+export function trainingDraftAnnouncement(hasUnsaved: boolean) {
+  return hasUnsaved ? 'لديك تعديلات غير محفوظة. احفظ كل نموذج عدّلته أو تراجع عن تعديلاته قبل النشر.' : '';
+}
+
 // A draft and its concurrency token are one snapshot. Refreshes from another
 // form may replace untouched state, but must never attach a newer token to an
 // older unsaved payload. The database can then reject an actual stale write.

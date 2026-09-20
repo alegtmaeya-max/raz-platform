@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createTrainingDraft, isTrainingSubmitBlocked, trainingDraftReducer } from '../src/components/training/form-controls';
+import { createTrainingDraft, isTrainingSubmitBlocked, trainingDraftAnnouncement, trainingDraftReducer } from '../src/components/training/form-controls';
 
 test('saving a sibling form preserves unsaved fields together with their original concurrency token', () => {
   const initial = createTrainingDraft({ title: 'عنوان محفوظ', capacity: '20' }, 3);
@@ -76,4 +76,11 @@ test('validation errors stay actionable instead of disabling the save control', 
   assert.equal(isTrainingSubmitBlocked(true, false, false), true);
   assert.equal(isTrainingSubmitBlocked(false, true, false), true);
   assert.equal(isTrainingSubmitBlocked(false, false, true), true);
+});
+
+
+test('dirty training forms expose a concise assistive status announcement', () => {
+  assert.equal(trainingDraftAnnouncement(false), '');
+  assert.match(trainingDraftAnnouncement(true), /تعديلات غير محفوظة/);
+  assert.match(trainingDraftAnnouncement(true), /قبل النشر/);
 });

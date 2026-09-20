@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { losesTrainingDraft, preservesTrainingDraft } from '@/lib/training/navigation';
+import { trainingDraftAnnouncement } from './form-controls';
 
 const FeedbackContext = createContext<(message: string) => void>(() => {});
 const DraftContext = createContext<{ hasUnsaved: boolean; setDraftDirty: (id: string, dirty: boolean) => void }>({ hasUnsaved: false, setDraftDirty: () => {} });
@@ -75,6 +76,7 @@ export function TrainingFrame({ children }: { children: React.ReactNode }) {
       const active = section.href === '/admin/training' ? path === section.href : path.startsWith(section.href) || (section.href.endsWith('/courses') && path.startsWith('/admin/training/offerings/'));
       return <Link key={section.href} href={section.href} aria-current={active ? 'page' : undefined}>{section.label}</Link>;
     })}</nav>
+    <div className="training-sr-only" role="status" aria-live="polite" aria-atomic="true">{trainingDraftAnnouncement(hasUnsaved)}</div>
     <div role="status" aria-live="polite" aria-atomic="true">{message && <div className="training-feedback"><p>{message}</p><button type="button" className="text-button" onClick={() => setMessage('')}>إخفاء الرسالة</button></div>}</div>
     {hasUnsaved && <div className="training-unsaved-banner"><div><strong>تعديلات غير محفوظة</strong><p>احفظ كل نموذج عدّلته أو تراجع عن تعديلاته قبل النشر.</p></div><button type="button" className="text-button" onClick={returnToDraft}>متابعة التعديل</button></div>}
     {children}</div>
