@@ -3,7 +3,7 @@ name: PostgreSQL QA
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, codex/m2-training-management-qa]
   workflow_dispatch:
 
 permissions:
