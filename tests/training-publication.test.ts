@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { coursePublicationChecks, offeringPublicationChecks, publicationSummary } from '../src/lib/training/publication';
 import type { TrainingWorkspace } from '../src/lib/training/types';
 
@@ -47,6 +48,12 @@ test('missing requirements each have a concrete next action and no blank course 
     assert.ok(item.actionLabel.trim());
     assert.match(item.href, /^\/admin\/training\//);
   }
+});
+
+test('readiness links name the specific requirement for assistive navigation', () => {
+  const displaySource = readFileSync(new URL('../src/components/training/display.tsx', import.meta.url), 'utf8');
+  assert.match(displaySource, /aria-label=\{`استكمال \$\{check\.text\}`\}/);
+  assert.match(displaySource, />استكمال<\/Link>/);
 });
 
 test('archived parent never appears publishable even when all content is complete', () => {
