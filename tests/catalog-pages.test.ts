@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { catalogPageHref, coursePageHref, loadCatalogPage, loadPublicCourse, readCatalogPageQuery, readCoursePageQuery } from '../src/lib/catalog-pages';
@@ -13,6 +14,12 @@ const catalog = () => ({ courses: [course], categories: [], selected_category: n
 const detail = () => ({ course, offerings: [offering], selected_offering: offering, selection_unavailable: false,
   offerings_has_more: false, offerings_next_cursor: null, sessions: [], sessions_has_more: false, sessions_next_cursor: null,
   trainers: [], trainers_has_more: false, trainers_next_cursor: null });
+
+test('course detail links include the course title in their accessible name', () => {
+  const source = readFileSync(new URL('../src/components/course-list.tsx', import.meta.url), 'utf8');
+  assert.match(source, /aria-label=\{`تفاصيل الدورة: \$\{course\.title\}`\}/);
+  assert.match(source, />تفاصيل الدورة<\/Link>/);
+});
 
 test('catalog sends filters and exact cursor to a bounded RPC, with no full-catalog fallback', async () => {
   const at = '2026-09-01T10:00:00.123456+00:00';

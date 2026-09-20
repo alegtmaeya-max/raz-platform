@@ -13,7 +13,7 @@ export function CourseList({ result, query }: { result: CatalogPageResult; query
   return <>{query && <p className={styles.resultCount} role="status">الدورات في هذه الصفحة: {new Intl.NumberFormat('ar-SA').format(result.courses.length)}{result.has_more ? '، وتتوفر دورات أخرى في الصفحة التالية.' : ''}</p>}
     <div className="course-grid">{result.courses.map((course, i) => <article className="course-card" key={course.id}>
       <div className="card-top"><span>{course.category?.name ?? 'راز / تعلم وتطبيق'}</span><b aria-hidden="true">{String(i + 1).padStart(2, '0')}</b></div>
-      <div className="card-body"><h2><Link href={`/courses/${encodeURIComponent(course.slug)}`}>{course.title}</Link></h2><p>{course.summary}</p><Link className="button secondary" href={`/courses/${encodeURIComponent(course.slug)}`}>تفاصيل الدورة</Link></div>
+      <div className="card-body"><h2><Link href={`/courses/${encodeURIComponent(course.slug)}`}>{course.title}</Link></h2><p>{course.summary}</p><Link className="button secondary" href={`/courses/${encodeURIComponent(course.slug)}`} aria-label={`تفاصيل الدورة: ${course.title}`}>تفاصيل الدورة</Link></div>
     </article>)}</div>
     {query && (query.cursor || result.has_more) && <nav className={styles.pagination} aria-label="صفحات الدورات">
       {query.cursor && <Link className="button secondary" href={catalogPageHref(query, { cursor: null })}>بداية نتائج الدورات</Link>}
