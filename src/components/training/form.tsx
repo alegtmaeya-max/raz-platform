@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { TrainingActionResult } from '@/lib/training/types';
 import { validateTrainingInput, type TrainingInputContext, type TrainingInputValidation } from '@/lib/training/input-validation';
 import { useTrainingFeedback, useTrainingDrafts } from './frame';
-import { createTrainingDraft, trainingDraftReducer, type TrainingFields } from './form-controls';
+import { createTrainingDraft, isTrainingSubmitBlocked, trainingDraftReducer, type TrainingFields } from './form-controls';
 
 type Fields = TrainingFields;
 type FormContextValue = {
@@ -41,6 +41,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
   const feedback = useTrainingFeedback();
   const { hasUnsaved, setDraftDirty } = useTrainingDrafts();
   const blockedByDraft = blockWhenDirty && hasUnsaved;
+  const submitBlocked = isTrainingSubmitBlocked(pending, submitDisabled, blockedByDraft);
   useEffect(() => {
     setDraftDirty(prefix, draft.dirty);
     return () => setDraftDirty(prefix, false);
@@ -108,7 +109,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
           {visibleErrors.length > 0 && <ul>{visibleErrors.map(([name, message]) => <li key={name}><button type="button" onClick={(event) => { const form = event.currentTarget.form; if (form) revealField(form, name); }}>{message}</button></li>)}</ul>}
         </>}
       </div>}
-      <div className="training-form-footer"><button className={`button${submitTone !== 'primary' ? ` training-button-${submitTone}` : ''}`} type="submit" disabled={pending || submitDisabled || blockedByDraft || errorEntries.length > 0} aria-describedby={[errorEntries.length ? `${prefix}-validation` : '', blockedByDraft ? `${prefix}-draft-blocker` : ''].filter(Boolean).join(' ') || undefined}>{pending ? 'جارٍ التنفيذ…' : submitLabel}</button>
+      <div className="training-form-footer"><button className={`button${submitTone !== 'primary' ? ` training-button-${submitTone}` : ''}`} type="submit" disabled={submitBlocked} aria-describedby={[errorEntries.length ? `${prefix}-validation` : '', blockedByDraft ? `${prefix}-draft-blocker` : ''].filter(Boolean).join(' ') || undefined}>{pending ? 'جارٍ التنفيذ…' : submitLabel}</button>
         <div role="status" aria-live="polite" aria-atomic="true">{submittedValues === valuesKey && state.error && <p className="form-error">{state.error}</p>}{submittedValues === valuesKey && state.message && <p className="training-success">{state.message}</p>}</div></div>
     </form>
   </FormContext.Provider>;

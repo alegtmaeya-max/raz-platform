@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createTrainingDraft, trainingDraftReducer } from '../src/components/training/form-controls';
+import { createTrainingDraft, isTrainingSubmitBlocked, trainingDraftReducer } from '../src/components/training/form-controls';
 
 test('saving a sibling form preserves unsaved fields together with their original concurrency token', () => {
   const initial = createTrainingDraft({ title: 'عنوان محفوظ', capacity: '20' }, 3);
@@ -68,4 +68,12 @@ test('discard after a confirmed save restores that save while older server props
   const refreshed = trainingDraftReducer(discarded, { type: 'refresh', defaults, version: 3 });
   assert.equal(refreshed.values.title, 'نسختي المحفوظة');
   assert.equal(refreshed.version, 4);
+});
+
+
+test('validation errors stay actionable instead of disabling the save control', () => {
+  assert.equal(isTrainingSubmitBlocked(false, false, false), false);
+  assert.equal(isTrainingSubmitBlocked(true, false, false), true);
+  assert.equal(isTrainingSubmitBlocked(false, true, false), true);
+  assert.equal(isTrainingSubmitBlocked(false, false, true), true);
 });

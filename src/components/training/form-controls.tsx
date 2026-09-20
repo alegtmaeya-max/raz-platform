@@ -10,6 +10,10 @@ export function createTrainingDraft(values: TrainingFields, version?: number): T
   return { values, baseline: values, version, dirty: false };
 }
 
+export function isTrainingSubmitBlocked(pending: boolean, submitDisabled: boolean, blockedByDraft: boolean) {
+  return pending || submitDisabled || blockedByDraft;
+}
+
 // A draft and its concurrency token are one snapshot. Refreshes from another
 // form may replace untouched state, but must never attach a newer token to an
 // older unsaved payload. The database can then reject an actual stale write.
