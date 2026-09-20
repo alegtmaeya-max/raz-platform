@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createTrainingDraft, isTrainingSubmitBlocked, trainingDraftAnnouncement, trainingDraftReducer } from '../src/components/training/form-controls';
+import { createTrainingDraft, isTrainingSubmitBlocked, TRAINING_DRAFT_DISCARDED_MESSAGE, trainingDraftAnnouncement, trainingDraftReducer } from '../src/components/training/form-controls';
 
 test('saving a sibling form preserves unsaved fields together with their original concurrency token', () => {
   const initial = createTrainingDraft({ title: 'عنوان محفوظ', capacity: '20' }, 3);
@@ -83,4 +83,10 @@ test('dirty training forms expose a concise assistive status announcement', () =
   assert.equal(trainingDraftAnnouncement(false), '');
   assert.match(trainingDraftAnnouncement(true), /تعديلات غير محفوظة/);
   assert.match(trainingDraftAnnouncement(true), /قبل النشر/);
+});
+
+
+test('discarding an unsaved training draft exposes a clear assistive confirmation', () => {
+  assert.match(TRAINING_DRAFT_DISCARDED_MESSAGE, /تم التراجع/);
+  assert.match(TRAINING_DRAFT_DISCARDED_MESSAGE, /غير المحفوظة/);
 });

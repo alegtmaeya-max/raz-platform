@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { TrainingActionResult } from '@/lib/training/types';
 import { validateTrainingInput, type TrainingInputContext, type TrainingInputValidation } from '@/lib/training/input-validation';
 import { useTrainingFeedback, useTrainingDrafts } from './frame';
-import { createTrainingDraft, isTrainingSubmitBlocked, trainingDraftReducer, type TrainingFields } from './form-controls';
+import { createTrainingDraft, isTrainingSubmitBlocked, TRAINING_DRAFT_DISCARDED_MESSAGE, trainingDraftReducer, type TrainingFields } from './form-controls';
 
 type Fields = TrainingFields;
 type FormContextValue = {
@@ -99,7 +99,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
       {draft.dirty && <div className="training-draft-status"><span>تعديلات غير محفوظة</span><button type="button" className="text-button" disabled={pending} onClick={() => {
         if (!window.confirm('التراجع عن التعديلات غير المحفوظة في هذا النموذج؟')) return;
         dispatch({ type: 'discard', defaults, version: recordVersion });
-        setDraftDirty(prefix, false); setTouched({}); setAttempted(false); setSubmittedValues(null); router.refresh();
+        setDraftDirty(prefix, false); setTouched({}); setAttempted(false); setSubmittedValues(null); feedback(TRAINING_DRAFT_DISCARDED_MESSAGE); router.refresh();
       }}>التراجع عن التعديلات</button></div>}
       <fieldset disabled={pending}>{children}</fieldset>
       {blockedByDraft && <p className="training-field-warning" id={`${prefix}-draft-blocker`}>احفظ التعديلات أو تراجع عنها لإتاحة النشر.</p>}

@@ -1,4 +1,5 @@
 export type TrainingFields = Record<string, string>;
+export const TRAINING_DRAFT_DISCARDED_MESSAGE = 'تم التراجع عن التعديلات غير المحفوظة في هذا النموذج.';
 export type TrainingDraft = { values: TrainingFields; baseline: TrainingFields; version?: number; dirty: boolean };
 export type TrainingDraftEvent =
   | { type: 'discard'; defaults: TrainingFields; version?: number }
