@@ -18,7 +18,7 @@ try {
     child.once('exit', (code) => reject(new Error(`HTTP test server exited with ${code}`)));
   });
   const cases = [
-    ['/staff/access', 200, null], ['/admin', 307, '/staff/access'],
+    ['/', 200, null], ['/courses', 200, null], ['/staff/access', 200, null], ['/admin', 307, '/staff/access'],
     ['/admin/accounts', 307, '/staff/access'], ['/admin/audit', 307, '/staff/access'],
     ['/admin/security', 307, '/staff/access'],
     ['/admin/training', 307, '/staff/access'], ['/admin/training/courses', 307, '/staff/access'],
@@ -28,6 +28,7 @@ try {
     ['/my-courses/00000000-0000-4000-8000-000000000099', 307, '/access'], ['/staff/mfa', 307, '/staff/access'],
     ['/my-courses', 307, '/access'], ['/access-denied', 200, null], ['/not-a-real-page', 404, null],
   ];
+  const documentPages = new Set(['/', '/courses', '/staff/access', '/access-denied']);
   for (const [path, expectedStatus, location] of cases) {
     const response = await fetch(`http://127.0.0.1:4180${path}`, { redirect: 'manual', signal: AbortSignal.timeout(10000) });
     const body = await response.text();
@@ -40,6 +41,13 @@ try {
       if (location) assert.equal(response.headers.get('location'), location, path);
     }
     if (location) assert.doesNotMatch(body, /معرف الحساب:|أحدث ١٠٠ إجراء|تعديل الصلاحيات|إنشاء تصنيف|إضافة دفعة|سبب الإجراء/, `${path}: private page content`);
+    if (documentPages.has(path)) {
+      assert.match(body, /<html[^>]*lang="ar"[^>]*dir="rtl"/i, `${path}: Arabic RTL document`);
+      assert.match(body, /<meta[^>]*name="viewport"[^>]*content="width=device-width, initial-scale=1"/i, `${path}: responsive viewport`);
+      assert.match(body, /<a[^>]*href="#main"[^>]*class="skip-link"[^>]*>تجاوز إلى المحتوى<\/a>/i, `${path}: skip link`);
+      assert.match(body, /<main[^>]*id="main"/i, `${path}: main landmark target`);
+      assert.equal((body.match(/<h1(?:\s|>)/gi) ?? []).length, 1, `${path}: one page heading`);
+    }
     if (path.startsWith('/admin') || path.startsWith('/staff') || path.startsWith('/trainer') || path.startsWith('/my-courses')) {
       assert.match(response.headers.get('cache-control') ?? '', /no-store/, `${path}: private cache`);
     }
