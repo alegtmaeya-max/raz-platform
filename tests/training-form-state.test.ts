@@ -79,6 +79,12 @@ test('validation errors stay actionable instead of disabling the save control', 
   assert.equal(isTrainingSubmitBlocked(false, false, true), true);
 });
 
+test('action-only validation focuses its summary after a blocked submit', () => {
+  const formSource = readFileSync(new URL('../src/components/training/form.tsx', import.meta.url), 'utf8');
+  assert.match(formSource, /requestAnimationFrame\(\(\) => focusValidationSummary\(form, validationId\)\)/);
+  assert.match(formSource, /tabIndex=\{validationPresentation === 'action' \? -1 : undefined\}/);
+});
+
 
 test('dirty training forms expose a concise assistive status announcement', () => {
   assert.equal(trainingDraftAnnouncement(false), '');

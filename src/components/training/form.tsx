@@ -24,6 +24,12 @@ function revealField(form: HTMLFormElement, name: string) {
   field.focus();
 }
 
+function focusValidationSummary(form: HTMLFormElement, id: string) {
+  const summary = document.getElementById(id);
+  if (!(summary instanceof HTMLElement) || !form.contains(summary)) return;
+  summary.focus();
+}
+
 export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ التغييرات', resetOnSuccess = false, createHref, onSuccess, recordVersion, submitTone = 'primary', submitDisabled = false, validationContext, requiredFields, blockWhenDirty = false, validationPresentation = 'fields' }: {
   action: TrainingAction; defaults: Fields; children: React.ReactNode; submitLabel?: string; resetOnSuccess?: boolean; createHref?: string;
   onSuccess?: (result: TrainingActionResult) => void; recordVersion?: number; submitTone?: 'primary' | 'secondary' | 'danger'; submitDisabled?: boolean;
@@ -37,6 +43,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
   const defaultsKey = JSON.stringify(defaults);
   const valuesKey = JSON.stringify(draft.values);
   const prefix = useId();
+  const validationId = `${prefix}-validation`;
   const router = useRouter();
   const feedback = useTrainingFeedback();
   const { hasUnsaved, setDraftDirty } = useTrainingDrafts();
@@ -90,7 +97,14 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
       if (blockedByDraft) { event.preventDefault(); return; }
       const currentErrors = validate(Date.now()).errors;
       const first = Object.keys(currentErrors)[0];
-      if (first) { event.preventDefault(); setAttempted(true); setClock(Date.now()); if (validationPresentation === 'fields') revealField(event.currentTarget, first); }
+      if (first) {
+        event.preventDefault();
+        setAttempted(true);
+        setClock(Date.now());
+        const form = event.currentTarget;
+        if (validationPresentation === 'fields') revealField(form, first);
+        else requestAnimationFrame(() => focusValidationSummary(form, validationId));
+      }
     }} onInvalidCapture={(event) => {
       const field = event.target as HTMLInputElement;
       touch(field.name);
@@ -103,13 +117,13 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
       }}>التراجع عن التعديلات</button></div>}
       <fieldset disabled={pending}>{children}</fieldset>
       {blockedByDraft && <p className="training-field-warning" id={`${prefix}-draft-blocker`}>احفظ التعديلات أو تراجع عنها لإتاحة النشر.</p>}
-      {errorEntries.length > 0 && <div className="training-validation-summary" id={`${prefix}-validation`}>
+      {errorEntries.length > 0 && <div className="training-validation-summary" id={validationId} tabIndex={validationPresentation === 'action' ? -1 : undefined}>
         {validationPresentation === 'action' ? errorEntries.map(([name, message]) => <p key={name}>{message}</p>) : <>
           <p>{visibleErrors.length ? 'صحّح الحقول الموضحة قبل الحفظ:' : 'أكمل الحقول المطلوبة لتتمكن من الحفظ.'}</p>
           {visibleErrors.length > 0 && <ul>{visibleErrors.map(([name, message]) => <li key={name}><button type="button" onClick={(event) => { const form = event.currentTarget.form; if (form) revealField(form, name); }}>{message}</button></li>)}</ul>}
         </>}
       </div>}
-      <div className="training-form-footer"><button className={`button${submitTone !== 'primary' ? ` training-button-${submitTone}` : ''}`} type="submit" disabled={submitBlocked} aria-describedby={[errorEntries.length ? `${prefix}-validation` : '', blockedByDraft ? `${prefix}-draft-blocker` : ''].filter(Boolean).join(' ') || undefined}>{pending ? 'جارٍ التنفيذ…' : submitLabel}</button>
+      <div className="training-form-footer"><button className={`button${submitTone !== 'primary' ? ` training-button-${submitTone}` : ''}`} type="submit" disabled={submitBlocked} aria-describedby={[errorEntries.length ? validationId : '', blockedByDraft ? `${prefix}-draft-blocker` : ''].filter(Boolean).join(' ') || undefined}>{pending ? 'جارٍ التنفيذ…' : submitLabel}</button>
         <div role="status" aria-live="polite" aria-atomic="true">{submittedValues === valuesKey && state.error && <p className="form-error">{state.error}</p>}{submittedValues === valuesKey && state.message && <p className="training-success">{state.message}</p>}</div></div>
     </form>
   </FormContext.Provider>;
