@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { nextRtlTrainingTabIndex } from '@/lib/training/navigation';
 
 type EditorTab = { id: string; label: string; count?: number; content: React.ReactNode };
 
@@ -38,12 +39,8 @@ export function EditorTabs({ tabs, initialTab, label }: { tabs: EditorTab[]; ini
       key={tab.id} id={`${prefix}-tab-${tab.id}`} ref={(node) => { buttons.current[index] = node; }}
       type="button" role="tab" aria-selected={selected === tab.id} aria-controls={`${prefix}-panel-${tab.id}`} tabIndex={selected === tab.id ? 0 : -1}
       onClick={() => select(tab.id)} onKeyDown={(event) => {
-        let next = index;
-        if (event.key === 'ArrowLeft') next = (index + 1) % tabs.length;
-        else if (event.key === 'ArrowRight') next = (index - 1 + tabs.length) % tabs.length;
-        else if (event.key === 'Home') next = 0;
-        else if (event.key === 'End') next = tabs.length - 1;
-        else return;
+        const next = nextRtlTrainingTabIndex(index, tabs.length, event.key);
+        if (next === null) return;
         event.preventDefault(); select(tabs[next].id); buttons.current[next]?.focus();
       }}><span>{tab.label}</span>{typeof tab.count === 'number' && <span className="training-tab-count">{tab.count.toLocaleString('ar-SA')}</span>}</button>)}</div>
     {tabs.map((tab) => <div key={tab.id} ref={(node) => { panels.current[tab.id] = node; }} id={`${prefix}-panel-${tab.id}`} role="tabpanel" tabIndex={0} aria-labelledby={`${prefix}-tab-${tab.id}`} hidden={selected !== tab.id} className="training-editor-panel">{tab.content}</div>)}

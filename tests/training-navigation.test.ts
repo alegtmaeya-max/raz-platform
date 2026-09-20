@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { losesTrainingDraft, preservesTrainingDraft } from '../src/lib/training/navigation';
+import { losesTrainingDraft, nextRtlTrainingTabIndex, preservesTrainingDraft } from '../src/lib/training/navigation';
 import { createTrainingDraft, trainingDraftReducer } from '../src/components/training/form-controls';
 
 test('only same-editor tab, focus and anchor navigation preserve a mounted training draft', () => {
@@ -31,4 +31,16 @@ test('discard resets fields and version as one latest server snapshot without al
   assert.deepEqual(discarded, { values: { title: 'المحفوظ حاليًا' }, baseline: { title: 'المحفوظ حاليًا' }, version: 5, dirty: false });
   assert.equal(other.dirty, true);
   assert.equal(other.values.name, 'تعديل آخر');
+});
+
+
+test('RTL editor tabs wrap visually and support Home and End without stealing other keys', () => {
+  assert.equal(nextRtlTrainingTabIndex(0, 4, 'ArrowLeft'), 1);
+  assert.equal(nextRtlTrainingTabIndex(3, 4, 'ArrowLeft'), 0);
+  assert.equal(nextRtlTrainingTabIndex(0, 4, 'ArrowRight'), 3);
+  assert.equal(nextRtlTrainingTabIndex(2, 4, 'ArrowRight'), 1);
+  assert.equal(nextRtlTrainingTabIndex(2, 4, 'Home'), 0);
+  assert.equal(nextRtlTrainingTabIndex(1, 4, 'End'), 3);
+  assert.equal(nextRtlTrainingTabIndex(1, 4, 'Tab'), null);
+  assert.equal(nextRtlTrainingTabIndex(0, 0, 'ArrowLeft'), null);
 });

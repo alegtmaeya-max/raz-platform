@@ -14,3 +14,14 @@ export function preservesTrainingDraft(currentHref: string, nextHref: string): b
 export function losesTrainingDraft(currentHref: string, nextHref: string): boolean {
   return !preservesTrainingDraft(currentHref, nextHref);
 }
+
+
+/** Horizontal tabs follow their visual RTL order and wrap at both ends. */
+export function nextRtlTrainingTabIndex(current: number, count: number, key: string): number | null {
+  if (count < 1) return null;
+  if (key === 'ArrowLeft') return (current + 1) % count;
+  if (key === 'ArrowRight') return (current - 1 + count) % count;
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  return null;
+}
