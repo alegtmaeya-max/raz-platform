@@ -56,6 +56,16 @@ test('readiness links name the specific requirement for assistive navigation', (
   assert.match(displaySource, />استكمال<\/Link>/);
 });
 
+test('repeated training actions include the course or offering in their accessible names', () => {
+  const overviewSource = readFileSync(new URL('../src/app/admin/training/page.tsx', import.meta.url), 'utf8');
+  const courseSource = readFileSync(new URL('../src/app/admin/training/courses/[id]/page.tsx', import.meta.url), 'utf8');
+  assert.match(overviewSource, /aria-label=\{\`متابعة تجهيز الدورة: \${course\.title}\`\}/);
+  assert.match(overviewSource, /aria-label=\{\`إدارة دفعة \${courseTitle} بتاريخ \${startsAt}\`\}/);
+  assert.match(overviewSource, /aria-label=\{\`فتح جدول دفعة \${courseTitle} بتاريخ \${startsAt}\`\}/);
+  assert.match(courseSource, /aria-label=\{\`إدارة الدفعة بتاريخ \${makkahDate\(offering\.starts_at\)}\`\}/);
+  assert.match(courseSource, /aria-label=\{\`\${offering\.status === 'closed' \? 'إعادة فتح التسجيل' : 'نشر الدفعة'} بتاريخ \${makkahDate\(offering\.starts_at\)}\`\}/);
+});
+
 test('archived parent never appears publishable even when all content is complete', () => {
   const data = fixture();
   data.courses[0].status = 'archived';
