@@ -19,14 +19,14 @@ test('untouched forms receive both the latest values and version after another a
   const refreshed = trainingDraftReducer(createTrainingDraft({ capacity: '20' }, 3), {
     type: 'refresh', defaults: { capacity: '25' }, version: 4,
   });
-  assert.deepEqual(refreshed, { values: { capacity: '25' }, version: 4, dirty: false });
+  assert.deepEqual(refreshed, { values: { capacity: '25' }, baseline: { capacity: '25' }, version: 4, dirty: false });
 });
 
 test('own save advances the version while a following refresh cannot erase a newer edit', () => {
   const defaults = { title: 'عنوان محفوظ' };
   const edited = trainingDraftReducer(createTrainingDraft(defaults, 3), { type: 'edit', name: 'title', value: 'العنوان الجديد' });
   const saved = trainingDraftReducer(edited, { type: 'saved', defaults, reset: false, sourceVersion: 3, savedVersion: 4 });
-  assert.deepEqual(saved, { values: { title: 'العنوان الجديد' }, version: 4, dirty: false });
+  assert.deepEqual(saved, { values: { title: 'العنوان الجديد' }, baseline: { title: 'العنوان الجديد' }, version: 4, dirty: false });
   const nextEdit = trainingDraftReducer(saved, { type: 'edit', name: 'title', value: 'تحسين إضافي' });
   const refreshed = trainingDraftReducer(nextEdit, { type: 'refresh', defaults: { title: 'العنوان الجديد' }, version: 4 });
   assert.equal(refreshed.values.title, 'تحسين إضافي');
@@ -38,7 +38,7 @@ test('reusable creation forms keep version zero after success so the next record
   const defaults = { name: '', active: 'true' };
   const edited = trainingDraftReducer(createTrainingDraft(defaults, 0), { type: 'edit', name: 'name', value: 'تصنيف أول' });
   const saved = trainingDraftReducer(edited, { type: 'saved', defaults, reset: true, sourceVersion: 0, savedVersion: 1 });
-  assert.deepEqual(saved, { values: defaults, version: 0, dirty: false });
+  assert.deepEqual(saved, { values: defaults, baseline: defaults, version: 0, dirty: false });
   const next = trainingDraftReducer(saved, { type: 'edit', name: 'name', value: 'تصنيف ثانٍ' });
   assert.equal(next.version, 0);
   assert.equal(next.values.name, 'تصنيف ثانٍ');
@@ -54,4 +54,18 @@ test('out-of-order refreshes cannot roll back a successful save but a newer serv
   const newerRefresh = trainingDraftReducer(staleRefresh, { type: 'refresh', defaults: { title: 'تحديث لاحق محفوظ' }, version: 5 });
   assert.equal(newerRefresh.values.title, 'تحديث لاحق محفوظ');
   assert.equal(newerRefresh.version, 5);
+});
+
+test('discard after a confirmed save restores that save while older server props are still in flight', () => {
+  const defaults = { title: 'النسخة القديمة' };
+  const edited = trainingDraftReducer(createTrainingDraft(defaults, 3), { type: 'edit', name: 'title', value: 'نسختي المحفوظة' });
+  const saved = trainingDraftReducer(edited, { type: 'saved', defaults, reset: false, sourceVersion: 3, savedVersion: 4 });
+  const nextEdit = trainingDraftReducer(saved, { type: 'edit', name: 'title', value: 'تعديل سألغيه' });
+  const discarded = trainingDraftReducer(nextEdit, { type: 'discard', defaults, version: 3 });
+  assert.equal(discarded.values.title, 'نسختي المحفوظة');
+  assert.equal(discarded.version, 4);
+  assert.equal(discarded.dirty, false);
+  const refreshed = trainingDraftReducer(discarded, { type: 'refresh', defaults, version: 3 });
+  assert.equal(refreshed.values.title, 'نسختي المحفوظة');
+  assert.equal(refreshed.version, 4);
 });

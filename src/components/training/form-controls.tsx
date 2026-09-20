@@ -1,5 +1,5 @@
 export type TrainingFields = Record<string, string>;
-export type TrainingDraft = { values: TrainingFields; version?: number; dirty: boolean };
+export type TrainingDraft = { values: TrainingFields; baseline: TrainingFields; version?: number; dirty: boolean };
 export type TrainingDraftEvent =
   | { type: 'discard'; defaults: TrainingFields; version?: number }
   | { type: 'edit'; name: string; value: string }
@@ -7,14 +7,21 @@ export type TrainingDraftEvent =
   | { type: 'saved'; defaults: TrainingFields; sourceVersion?: number; savedVersion?: number; reset: boolean };
 
 export function createTrainingDraft(values: TrainingFields, version?: number): TrainingDraft {
-  return { values, version, dirty: false };
+  return { values, baseline: values, version, dirty: false };
 }
 
 // A draft and its concurrency token are one snapshot. Refreshes from another
 // form may replace untouched state, but must never attach a newer token to an
 // older unsaved payload. The database can then reject an actual stale write.
 export function trainingDraftReducer(state: TrainingDraft, event: TrainingDraftEvent): TrainingDraft {
-  if (event.type === 'discard') return createTrainingDraft(event.defaults, event.version);
+  if (event.type === 'discard') {
+    // The save response can confirm a newer snapshot before refreshed props
+    // arrive. Discard only the next edit, never that already confirmed save.
+    if (state.version !== undefined && event.version !== undefined && event.version < state.version) {
+      return createTrainingDraft(state.baseline, state.version);
+    }
+    return createTrainingDraft(event.defaults, event.version);
+  }
   if (event.type === 'edit') return { ...state, values: { ...state.values, [event.name]: event.value }, dirty: true };
   if (event.type === 'refresh') {
     if (state.dirty) return state;
@@ -23,9 +30,8 @@ export function trainingDraftReducer(state: TrainingDraft, event: TrainingDraftE
     if (state.version !== undefined && event.version !== undefined && event.version < state.version) return state;
     return createTrainingDraft(event.defaults, event.version);
   }
-  return {
-    values: event.reset ? event.defaults : state.values,
-    version: event.sourceVersion === undefined ? undefined : event.reset && event.sourceVersion === 0 ? 0 : event.savedVersion ?? state.version,
-    dirty: false,
-  };
+  return createTrainingDraft(
+    event.reset ? event.defaults : state.values,
+    event.sourceVersion === undefined ? undefined : event.reset && event.sourceVersion === 0 ? 0 : event.savedVersion ?? state.version,
+  );
 }

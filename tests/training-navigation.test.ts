@@ -28,7 +28,7 @@ test('discard resets fields and version as one latest server snapshot without al
   const dirty = trainingDraftReducer(original, { type: 'edit', name: 'title', value: 'غير محفوظ' });
   const other = trainingDraftReducer(createTrainingDraft({ name: 'تصنيف' }, 1), { type: 'edit', name: 'name', value: 'تعديل آخر' });
   const discarded = trainingDraftReducer(dirty, { type: 'discard', defaults: { title: 'المحفوظ حاليًا' }, version: 5 });
-  assert.deepEqual(discarded, { values: { title: 'المحفوظ حاليًا' }, version: 5, dirty: false });
+  assert.deepEqual(discarded, { values: { title: 'المحفوظ حاليًا' }, baseline: { title: 'المحفوظ حاليًا' }, version: 5, dirty: false });
   assert.equal(other.dirty, true);
   assert.equal(other.values.name, 'تعديل آخر');
 });
