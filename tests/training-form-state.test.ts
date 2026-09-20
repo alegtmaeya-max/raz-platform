@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { createTrainingDraft, isTrainingSubmitBlocked, TRAINING_DRAFT_DISCARDED_MESSAGE, trainingDraftAnnouncement, trainingDraftReducer } from '../src/components/training/form-controls';
 
 test('saving a sibling form preserves unsaved fields together with their original concurrency token', () => {
@@ -89,4 +90,12 @@ test('dirty training forms expose a concise assistive status announcement', () =
 test('discarding an unsaved training draft exposes a clear assistive confirmation', () => {
   assert.match(TRAINING_DRAFT_DISCARDED_MESSAGE, /تم التراجع/);
   assert.match(TRAINING_DRAFT_DISCARDED_MESSAGE, /غير المحفوظة/);
+});
+
+
+test('training feedback keeps its live status mounted before messages arrive', () => {
+  const frameSource = readFileSync(new URL('../src/components/training/frame.tsx', import.meta.url), 'utf8');
+  assert.match(frameSource, /className=\{message \? 'training-feedback' : undefined\}/);
+  assert.match(frameSource, /<p className=\{message \? undefined : 'training-sr-only'\} role="status" aria-live="polite" aria-atomic="true">\{message\}<\/p>/);
+  assert.doesNotMatch(frameSource, /\{message && <div className="training-feedback"><p role="status"/);
 });
