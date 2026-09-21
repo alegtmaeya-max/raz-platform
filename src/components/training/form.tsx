@@ -30,10 +30,10 @@ function focusValidationSummary(form: HTMLFormElement, id: string) {
   summary.focus();
 }
 
-export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ التغييرات', resetOnSuccess = false, createHref, onSuccess, recordVersion, submitTone = 'primary', submitDisabled = false, validationContext, requiredFields, blockWhenDirty = false, validationPresentation = 'fields' }: {
+export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ التغييرات', resetOnSuccess = false, createHref, onSuccess, recordVersion, submitTone = 'primary', submitDisabled = false, validationContext, requiredFields, blockWhenDirty = false, validationPresentation = 'fields', confirmationMessage }: {
   action: TrainingAction; defaults: Fields; children: React.ReactNode; submitLabel?: string; resetOnSuccess?: boolean; createHref?: string;
   onSuccess?: (result: TrainingActionResult) => void; recordVersion?: number; submitTone?: 'primary' | 'secondary' | 'danger'; submitDisabled?: boolean;
-  validationContext?: TrainingInputContext; requiredFields?: Record<string, string>; blockWhenDirty?: boolean; validationPresentation?: 'fields' | 'action';
+  validationContext?: TrainingInputContext; requiredFields?: Record<string, string>; blockWhenDirty?: boolean; validationPresentation?: 'fields' | 'action'; confirmationMessage?: string;
 }) {
   const [draft, dispatch] = useReducer(trainingDraftReducer, { defaults, recordVersion }, (initial) => createTrainingDraft(initial.defaults, initial.recordVersion));
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -104,7 +104,9 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
         const form = event.currentTarget;
         if (validationPresentation === 'fields') revealField(form, first);
         else requestAnimationFrame(() => focusValidationSummary(form, validationId));
+        return;
       }
+      if (confirmationMessage && !window.confirm(confirmationMessage)) event.preventDefault();
     }} onInvalidCapture={(event) => {
       const field = event.target as HTMLInputElement;
       touch(field.name);
