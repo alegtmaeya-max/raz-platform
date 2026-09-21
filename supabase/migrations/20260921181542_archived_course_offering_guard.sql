@@ -1,0 +1,23 @@
+-- An archived course is a read-only parent. New draft offerings must not be
+-- attached until the course is explicitly restored to draft.
+begin;
+
+create or replace function private.training_reject_archived_course_offering_insert() returns trigger
+language plpgsql set search_path='' as $$
+begin
+  if exists(select 1 from public.courses c where c.id=new.course_id and c.status='archived') then
+    raise exception 'Archived course cannot receive new offerings' using errcode='23514';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists training_archived_course_offering_insert on public.offerings;
+create trigger training_archived_course_offering_insert
+before insert on public.offerings
+for each row execute function private.training_reject_archived_course_offering_insert();
+
+revoke all on function private.training_reject_archived_course_offering_insert()
+  from public, anon, authenticated, service_role;
+
+commit;
