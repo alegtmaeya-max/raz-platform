@@ -10,17 +10,19 @@ function component(source: string, name: string, nextName?: string) {
   return source.slice(start, end);
 }
 
-test('every course and offering lifecycle action blocks while any training draft is unsaved', () => {
+test('every course and offering action that changes the offering version blocks while any training draft is unsaved', () => {
   const forms = readFileSync(new URL('../src/components/training/entity-forms.tsx', import.meta.url), 'utf8');
   const frame = readFileSync(new URL('../src/components/training/form.tsx', import.meta.url), 'utf8');
 
+  assert.match(component(forms, 'TrainerAssignmentForm', 'UnassignTrainerForm'), /<TrainingForm[^>]*\bblockWhenDirty\b/);
+  assert.match(component(forms, 'UnassignTrainerForm', 'PublishOfferingForm'), /<TrainingForm[^>]*\bblockWhenDirty\b/);
   assert.match(component(forms, 'PublishOfferingForm', 'PublishCourseForm'), /<TrainingForm[^>]*\bblockWhenDirty\b/);
   assert.match(component(forms, 'PublishCourseForm', 'TransitionForm'), /<TrainingForm[^>]*\bblockWhenDirty\b/);
   assert.match(component(forms, 'TransitionForm'), /<TrainingForm[^>]*\bblockWhenDirty\b/);
   assert.doesNotMatch(component(forms, 'TransitionForm'), /blockWhenDirty=\{transition\.status === 'published'\}/);
 
   assert.match(frame, /const blockedByDraft = blockWhenDirty && hasUnsaved/);
-  assert.match(frame, /if \(blockWhenDirty && hasUnsaved\) return \{ error: 'احفظ التعديلات أو تراجع عنها قبل تغيير حالة السجل\.' \}/);
+  assert.match(frame, /if \(blockWhenDirty && hasUnsaved\) return \{ error: 'احفظ التعديلات أو تراجع عنها قبل تنفيذ هذا الإجراء\.' \}/);
   assert.match(frame, /disabled=\{submitBlocked\}/);
 });
 

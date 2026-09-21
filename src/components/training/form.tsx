@@ -76,7 +76,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
   const visibleErrors = errorEntries.filter(([name]) => visible(name));
   const touch = (name: string) => setTouched(previous => previous[name] ? previous : { ...previous, [name]: true });
   const [state, formAction, pending] = useActionState(async (previous: TrainingActionResult, form: FormData) => {
-    if (blockWhenDirty && hasUnsaved) return { error: 'احفظ التعديلات أو تراجع عنها قبل تغيير حالة السجل.' };
+    if (blockWhenDirty && hasUnsaved) return { error: 'احفظ التعديلات أو تراجع عنها قبل تنفيذ هذا الإجراء.' };
     setSubmittedValues(valuesKey);
     const result = await action(previous, form);
     if (result.message) {
@@ -116,7 +116,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
         setDraftDirty(prefix, false); setTouched({}); setAttempted(false); setSubmittedValues(null); feedback(TRAINING_DRAFT_DISCARDED_MESSAGE); router.refresh();
       }}>التراجع عن التعديلات</button></div>}
       <fieldset disabled={pending}>{children}</fieldset>
-      {blockedByDraft && <p className="training-field-warning" id={`${prefix}-draft-blocker`}>احفظ التعديلات أو تراجع عنها لإتاحة تغيير حالة السجل.</p>}
+      {blockedByDraft && <p className="training-field-warning" id={`${prefix}-draft-blocker`}>احفظ التعديلات أو تراجع عنها لإتاحة هذا الإجراء.</p>}
       {errorEntries.length > 0 && <div className="training-validation-summary" id={validationId} tabIndex={validationPresentation === 'action' ? -1 : undefined}>
         {validationPresentation === 'action' ? errorEntries.map(([name, message]) => <p key={name}>{message}</p>) : <>
           <p>{visibleErrors.length ? 'صحّح الحقول الموضحة قبل الحفظ:' : 'أكمل الحقول المطلوبة لتتمكن من الحفظ.'}</p>

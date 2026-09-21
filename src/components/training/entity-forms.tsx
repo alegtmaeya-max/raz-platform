@@ -122,7 +122,7 @@ export function SessionForm({ item, offering, sessions, crossTrainerSessions, on
 export function TrainerAssignmentForm({ offering, trainers, assignedIds = [], validationData, onSuccess }: { offering: TrainingOffering; trainers: TrainingTrainer[]; assignedIds?: string[]; validationData?: AssignmentValidationData } & SuccessHandler) {
   const availableTrainers = trainers.filter((trainer) => trainer.active && !assignedIds.includes(trainer.id));
   if (!availableTrainers.length) return <p className="notice">{trainers.some((trainer) => trainer.active) ? 'جميع المدربين المتاحين مسندون إلى هذه الدفعة.' : 'أضف مدربًا لتتمكن من إسناده إلى هذه الدفعة.'}</p>;
-  return <TrainingForm key={offering.id} action={assignTrainer} validationContext={{ ...validationData, entity: 'assignment', creating: false, offering, trainers }} recordVersion={offering.version} defaults={{ trainer_id: availableTrainers.length === 1 ? availableTrainers[0].id : '', enabled: 'true' }} resetOnSuccess onSuccess={onSuccess} submitLabel="إسناد المدرب">
+  return <TrainingForm key={offering.id} action={assignTrainer} blockWhenDirty validationContext={{ ...validationData, entity: 'assignment', creating: false, offering, trainers }} recordVersion={offering.version} defaults={{ trainer_id: availableTrainers.length === 1 ? availableTrainers[0].id : '', enabled: 'true' }} resetOnSuccess onSuccess={onSuccess} submitLabel="إسناد المدرب">
     <HiddenField name="offering_id" value={offering.id} /><HiddenField name="expected_version" value={offering.version} /><HiddenField name="enabled" value="true" />
     <SelectField name="trainer_id" label="اختر مدربًا لهذه الدفعة" required><option value="">اختر المدرب</option>{availableTrainers.map((trainer) => <option value={trainer.id} key={trainer.id}>{trainer.display_name}{trainer.specialty ? ` — ${trainer.specialty}` : ''}</option>)}</SelectField>
     <p className="hint">يمكن إسناد أكثر من مدرب. يتحقق النظام من تعارض المواعيد تلقائيًا.</p>
@@ -130,7 +130,7 @@ export function TrainerAssignmentForm({ offering, trainers, assignedIds = [], va
 }
 
 export function UnassignTrainerForm({ offering, trainer, validationData, onSuccess }: { offering: TrainingOffering; trainer: Pick<TrainingTrainer, 'id' | 'display_name'>; validationData?: AssignmentValidationData } & SuccessHandler) {
-  return <div className="training-inline-action"><TrainingForm key={`${offering.id}:${trainer.id}`} action={assignTrainer} validationPresentation="action" validationContext={{ ...validationData, entity: 'assignment', creating: false, offering }} recordVersion={offering.version} defaults={{ trainer_id: trainer.id, enabled: 'false' }} onSuccess={onSuccess} submitLabel={`إزالة إسناد ${trainer.display_name}`} submitTone="secondary">
+  return <div className="training-inline-action"><TrainingForm key={`${offering.id}:${trainer.id}`} action={assignTrainer} blockWhenDirty validationPresentation="action" validationContext={{ ...validationData, entity: 'assignment', creating: false, offering }} recordVersion={offering.version} defaults={{ trainer_id: trainer.id, enabled: 'false' }} onSuccess={onSuccess} submitLabel={`إزالة إسناد ${trainer.display_name}`} submitTone="secondary">
     <HiddenField name="offering_id" value={offering.id} /><HiddenField name="trainer_id" value={trainer.id} /><HiddenField name="expected_version" value={offering.version} /><HiddenField name="enabled" value="false" />
   </TrainingForm></div>;
 }
