@@ -1,11 +1,12 @@
--- An archived course is a read-only parent. New draft offerings must not be
--- attached until the course is explicitly restored to draft.
+-- An archived course is a read-only parent for authenticated platform
+-- mutations. Trusted restore/import work can still rebuild historical rows.
 begin;
 
 create or replace function private.training_reject_archived_course_offering_insert() returns trigger
 language plpgsql set search_path='' as $$
 begin
-  if exists(select 1 from public.courses c where c.id=new.course_id and c.status='archived') then
+  if auth.uid() is not null
+    and exists(select 1 from public.courses c where c.id=new.course_id and c.status='archived') then
     raise exception 'Archived course cannot receive new offerings' using errcode='23514';
   end if;
   return new;
