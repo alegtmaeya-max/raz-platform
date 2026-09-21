@@ -217,6 +217,21 @@ test('M2 trainer account reassignment revokes the old offering scope and grants 
   } finally { await db.close(); }
 });
 
+test('M2 keeps archived offerings immutable until an explicit draft restoration', async () => {
+  const db = await fixture();
+  try {
+    const data = await publishable(db);
+    const archived = await transition(db, 'offering', data.offering, 'archived');
+    await assert.rejects(
+      save(db, 'offering', { ...fields(archived, offeringFields), capacity: Number(archived.capacity) + 1 }, archived.version),
+      /Archived offering must be restored before editing/,
+    );
+    const restored = await transition(db, 'offering', archived, 'draft');
+    const edited = await save(db, 'offering', { ...fields(restored, offeringFields), capacity: Number(restored.capacity) + 1 }, restored.version);
+    assert.equal(edited.capacity, Number(restored.capacity) + 1);
+  } finally { await db.close(); }
+});
+
 test('M2 occupied seats protect capacity and terms; archived enrollment retains its immutable accepted history only for owner', async () => {
   const db = await fixture();
   try {
