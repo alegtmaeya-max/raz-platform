@@ -111,4 +111,7 @@ test('management pages hide invalid archive hierarchy actions and explain the re
   assert.match(offeringPage, /استعد الدورة كمسودة أولًا قبل استعادة هذه الدفعة/);
   assert.match(actions, /Archive course offerings before archiving course/);
   assert.match(actions, /Archived parent course must be restored before restoring offering/);
+  assert.match(actions, /Occupied archived offering cannot be reopened as draft/);
+  assert.match(offeringPage, /archived && offering\.occupied_seats > 0/);
+  assert.match(offeringPage, /لهذه الدفعة تسجيلات محفوظة؛ لا يمكن استعادتها كمسودة/);
 });
