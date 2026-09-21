@@ -56,6 +56,13 @@ test('readiness links name the specific requirement for assistive navigation', (
   assert.match(displaySource, />استكمال<\/Link>/);
 });
 
+test('published and archived offerings do not present current publication readiness as unfinished work', () => {
+  const source = readFileSync(new URL('../src/app/admin/training/offerings/[id]/page.tsx', import.meta.url), 'utf8');
+  assert.match(source, /\{canPublish\s+\? <ReadinessList/);
+  assert.match(source, /متطلبات النشر محفوظة عند النشر/);
+  assert.match(source, /الدفعة محفوظة للقراءة/);
+});
+
 test('repeated training actions include the course or offering in their accessible names', () => {
   const overviewSource = readFileSync(new URL('../src/app/admin/training/page.tsx', import.meta.url), 'utf8');
   const courseSource = readFileSync(new URL('../src/app/admin/training/courses/[id]/page.tsx', import.meta.url), 'utf8');
