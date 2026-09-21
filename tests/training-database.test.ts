@@ -217,6 +217,21 @@ test('M2 trainer account reassignment revokes the old offering scope and grants 
   } finally { await db.close(); }
 });
 
+test('M2 keeps archived courses immutable until an explicit draft restoration', async () => {
+  const db = await fixture();
+  try {
+    const data = await basic(db);
+    const archived = await transition(db, 'course', data.course, 'archived');
+    await assert.rejects(
+      save(db, 'course', { ...fields(archived, courseFields), title: 'Forbidden archived edit' }, archived.version),
+      /Archived course must be restored before editing/,
+    );
+    const restored = await transition(db, 'course', archived, 'draft');
+    const edited = await save(db, 'course', { ...fields(restored, courseFields), title: 'Restored editable course' }, restored.version);
+    assert.equal(edited.title, 'Restored editable course');
+  } finally { await db.close(); }
+});
+
 test('M2 keeps archived offerings immutable until an explicit draft restoration', async () => {
   const db = await fixture();
   try {

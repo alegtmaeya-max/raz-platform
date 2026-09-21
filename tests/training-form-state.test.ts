@@ -126,3 +126,18 @@ test('archived offering details stay read-only until the offering is restored', 
   assert.ok(editableForm > archivedGuard, 'the archived guard must run before mounting editable controls');
   assert.match(offeringForm, /الدفعة مؤرشفة ومحفوظة للقراءة/);
 });
+
+
+test('archived course details stay read-only until the course is restored', () => {
+  const forms = readFileSync(new URL('../src/components/training/entity-forms.tsx', import.meta.url), 'utf8');
+  const start = forms.indexOf('export function CourseForm');
+  const end = forms.indexOf('export function OfferingForm', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const courseForm = forms.slice(start, end);
+  const archivedGuard = courseForm.indexOf("if (item?.status === 'archived') return");
+  const editableForm = courseForm.indexOf('<TrainingForm');
+  assert.ok(archivedGuard >= 0, 'archived courses need a read-only guard');
+  assert.ok(editableForm > archivedGuard, 'the archived guard must run before mounting editable controls');
+  assert.match(courseForm, /الدورة مؤرشفة ومحفوظة للقراءة/);
+});
