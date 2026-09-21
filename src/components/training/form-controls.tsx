@@ -16,7 +16,7 @@ export function isTrainingSubmitBlocked(pending: boolean, submitDisabled: boolea
 }
 
 export function trainingDraftAnnouncement(hasUnsaved: boolean) {
-  return hasUnsaved ? 'لديك تعديلات غير محفوظة. احفظ كل نموذج عدّلته أو تراجع عن تعديلاته قبل النشر.' : '';
+  return hasUnsaved ? 'لديك تعديلات غير محفوظة. احفظ كل نموذج عدّلته أو تراجع عن تعديلاته قبل نشر السجل أو تغيير حالته.' : '';
 }
 
 // A draft and its concurrency token are one snapshot. Refreshes from another

@@ -82,7 +82,7 @@ export function TrainingFrame({ children }: { children: React.ReactNode }) {
     })}</nav>
     <div className="training-sr-only" role="status" aria-live="polite" aria-atomic="true">{trainingDraftAnnouncement(hasUnsaved)}</div>
     <div className={message ? 'training-feedback' : undefined}><p className={message ? undefined : 'training-sr-only'} role="status" aria-live="polite" aria-atomic="true">{message}</p>{message && <button type="button" className="text-button" onClick={() => setMessage('')}>إخفاء الرسالة</button>}</div>
-    {hasUnsaved && <div className="training-unsaved-banner"><div><strong>تعديلات غير محفوظة</strong><p>احفظ كل نموذج عدّلته أو تراجع عن تعديلاته قبل النشر.</p></div><button type="button" className="text-button" onClick={returnToDraft}>متابعة التعديل</button></div>}
+    {hasUnsaved && <div className="training-unsaved-banner"><div><strong>تعديلات غير محفوظة</strong><p>احفظ كل نموذج عدّلته أو تراجع عن تعديلاته قبل نشر السجل أو تغيير حالته.</p></div><button type="button" className="text-button" onClick={returnToDraft}>متابعة التعديل</button></div>}
     {children}</div>
   </DraftContext.Provider></FeedbackContext.Provider>;
 }
