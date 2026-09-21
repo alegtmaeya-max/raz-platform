@@ -8,6 +8,8 @@ import type { TrainingActionResult } from './types';
 const validationMessages: Record<string, string> = {
   'Archived course must be restored before editing': 'استعد الدورة كمسودة قبل تعديل محتواها.',
   'Archived course cannot receive new offerings': 'استعد الدورة كمسودة قبل إضافة دفعة جديدة.',
+  'Archive course offerings before archiving course': 'أرشف جميع دفعات الدورة أولًا قبل أرشفة الدورة.',
+  'Archived parent course must be restored before restoring offering': 'استعد الدورة كمسودة أولًا قبل استعادة الدفعة.'
   'Archived offering must be restored before editing': 'استعد الدفعة كمسودة قبل تعديل موعدها أو إعداداتها.',
   'Archived course cannot be published through an offering': 'أعد الدورة المؤرشفة إلى المسودة أولًا، ثم راجع جاهزية الدفعة للنشر.',
   'Course requires active category, audience and outcomes': 'أكمل الفئة المستهدفة ومخرج تعلّم واحدًا على الأقل، واختر تصنيفًا مفعّلًا قبل نشر الدورة.',

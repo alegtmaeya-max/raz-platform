@@ -1,18 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { PGlite } from '@electric-sql/pglite';
 import { asUser, createDatabase, createUser, userId } from './helpers/database';
 
 const reason = 'Archived course offering guard fixture';
 
 async function save(db: PGlite, entity: string, payload: Record<string, unknown>, version = 0) {
-  return (await db.query<{ row: { id: string; version: number } }>(
+  return (await db.query<{ row: { id: string; version: number; status?: string } }>(
     'select public.training_save($1,$2,$3,$4) as row',
     [entity, JSON.stringify(payload), version, reason],
   )).rows[0].row;
 }
 
-test('an archived course rejects new offerings until it is restored', async () => {
+async function transition(db: PGlite, entity: 'course' | 'offering', id: string, version: number, status: string) {
+  return (await db.query<{ row: { id: string; version: number; status: string } }>(
+    'select public.training_transition($1,$2,$3,$4,$5) as row',
+    [entity, id, version, status, reason],
+  )).rows[0].row;
+}
+
+test('course and offering archive transitions preserve the parent-child invariant', async () => {
   const db = await createDatabase();
   try {
     await createUser(db, 1, { mfa: true });
@@ -31,13 +39,8 @@ test('an archived course rejects new offerings until it is restored', async () =
       prerequisites: '',
       category_id: null,
     });
-    const archived = (await db.query<{ row: { id: string; version: number } }>(
-      'select public.training_transition($1,$2,$3,$4,$5) as row',
-      ['course', course.id, course.version, 'archived', reason],
-    )).rows[0].row;
-
-    const offering = {
-      course_id: archived.id,
+    const offeringPayload = {
+      course_id: course.id,
       starts_at: '2027-03-10T09:00:00Z',
       ends_at: '2027-03-10T12:00:00Z',
       registration_opens_at: '2027-02-01T09:00:00Z',
@@ -49,11 +52,60 @@ test('an archived course rejects new offerings until it is restored', async () =
       attendance_threshold_bps: 8000,
       completion_requirements: '',
     };
-    await assert.rejects(save(db, 'offering', offering), /Archived course cannot receive new offerings/);
+    const offering = await save(db, 'offering', offeringPayload);
 
-    await db.exec('reset role;');
-    assert.equal((await db.query('select id from public.offerings where course_id=$1', [course.id])).rows.length, 0);
+    await assert.rejects(
+      transition(db, 'course', course.id, course.version, 'archived'),
+      /Archive course offerings before archiving course/,
+    );
+
+    const archivedOffering = await transition(db, 'offering', offering.id, offering.version, 'archived');
+    const archivedCourse = await transition(db, 'course', course.id, course.version, 'archived');
+
+    await assert.rejects(save(db, 'offering', {
+      ...offeringPayload,
+      starts_at: '2027-04-10T09:00:00Z',
+      ends_at: '2027-04-10T12:00:00Z',
+      registration_closes_at: '2027-04-09T09:00:00Z',
+    }), /Archived course cannot receive new offerings/);
+    await assert.rejects(
+      transition(db, 'offering', archivedOffering.id, archivedOffering.version, 'draft'),
+      /Archived parent course must be restored before restoring offering/,
+    );
+
+    const unchanged = (await db.query<{ status: string; version: number }>(
+      'select status,version from public.offerings where id=$1',
+      [offering.id],
+    )).rows[0];
+    assert.deepEqual(unchanged, { status: 'archived', version: archivedOffering.version });
+
+    const restoredCourse = await transition(db, 'course', archivedCourse.id, archivedCourse.version, 'draft');
+    const restoredOffering = await transition(db, 'offering', archivedOffering.id, archivedOffering.version, 'draft');
+    assert.equal(restoredCourse.status, 'draft');
+    assert.equal(restoredOffering.status, 'draft');
+
+    const createdAfterRestore = await save(db, 'offering', {
+      ...offeringPayload,
+      starts_at: '2027-04-10T09:00:00Z',
+      ends_at: '2027-04-10T12:00:00Z',
+      registration_closes_at: '2027-04-09T09:00:00Z',
+    });
+    assert.ok(createdAfterRestore.id);
   } finally {
     await db.close();
   }
+});
+
+test('management pages hide invalid archive hierarchy actions and explain the required order', () => {
+  const coursePage = readFileSync(new URL('../src/app/admin/training/courses/[id]/page.tsx', import.meta.url), 'utf8');
+  const offeringPage = readFileSync(new URL('../src/app/admin/training/offerings/[id]/page.tsx', import.meta.url), 'utf8');
+  const actions = readFileSync(new URL('../src/lib/training/actions.ts', import.meta.url), 'utf8');
+
+  assert.match(coursePage, /hasEditableOfferings = offerings\.some\(\(offering\) => offering\.status !== 'archived'\)/);
+  assert.match(coursePage, /course\.status !== 'archived' && hasEditableOfferings/);
+  assert.match(coursePage, /أرشف جميع دفعات الدورة أولًا قبل أرشفة الدورة/);
+  assert.match(offeringPage, /archived && course\.status === 'archived'/);
+  assert.match(offeringPage, /استعد الدورة كمسودة أولًا قبل استعادة هذه الدفعة/);
+  assert.match(actions, /Archive course offerings before archiving course/);
+  assert.match(actions, /Archived parent course must be restored before restoring offering/);
 });
