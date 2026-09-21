@@ -11,7 +11,7 @@ export default async function StaffAccess() {
   if (access.kind === 'session' && access.context.session_valid && access.context.status === 'active' && access.context.roles.length) {
     redirect(access.context.staff_verified ? '/admin' : '/staff/mfa');
   }
-  return <main id="main" className="container section"><div className="access-shell">
+  return <main id="main" tabIndex={-1} className="container section"><div className="access-shell">
     <div className="page-heading"><span className="eyebrow">مساحة فريق راز</span><h1>دخول الموظفين</h1><p>استخدم حساب العمل المخصص لك، ثم أكمل التحقق بتطبيق المصادقة.</p></div>
     <section className="panel"><StaffLogin enabled={Boolean(supabaseConfig())} /></section>
     <p className="hint staff-bottom">الحسابات مخصصة لفريق العمل. لتفعيل حسابك أو استعادته تواصل مع مسؤول المركز.</p>

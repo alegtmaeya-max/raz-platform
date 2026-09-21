@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'الوصول غير متاح' };
 export default async function AccessDenied({ searchParams }: { searchParams: Promise<{ reason?: string }> }) {
   const disabled = (await searchParams).reason === 'disabled';
-  return <main id="main" className="container section"><section className="empty access-shell">
+  return <main id="main" tabIndex={-1} className="container section"><section className="empty access-shell">
     <span className="eyebrow">صلاحية الوصول</span><h1>{disabled ? 'الحساب موقوف' : 'هذه المساحة غير متاحة لحسابك'}</h1>
     <p>{disabled ? 'يرجى التواصل مع مسؤول المركز لمراجعة حالة الحساب.' : 'راجع مسؤول المركز إذا كانت مهامك تتطلب الوصول إلى هذه المساحة.'}</p>
     <div className="actions"><Link className="button secondary" href="/">العودة للرئيسية</Link><form action={signOut}><button className="button">الدخول بحساب آخر</button></form></div>
