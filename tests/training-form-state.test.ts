@@ -89,7 +89,7 @@ test('action-only validation focuses its summary after a blocked submit', () => 
 test('dirty training forms expose a concise assistive status announcement', () => {
   assert.equal(trainingDraftAnnouncement(false), '');
   assert.match(trainingDraftAnnouncement(true), /تعديلات غير محفوظة/);
-  assert.match(trainingDraftAnnouncement(true), /قبل النشر/);
+  assert.match(trainingDraftAnnouncement(true), /قبل نشر السجل أو تغيير حالته/);
 });
 
 
