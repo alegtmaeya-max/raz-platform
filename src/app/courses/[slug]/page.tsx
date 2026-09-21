@@ -76,10 +76,10 @@ export default async function CoursePage({ params, searchParams }: {
   const result = await getCourse(slug, query);
   const { course, offerings, state, selected_offering: selected } = result;
   const retryUrl = coursePageHref(slug, query);
-  if (state === 'unconfigured' || state === 'error') return <main id="main" className="container section"><Link href="/courses">العودة إلى الدورات</Link><div className="empty" role="status"><h1>{state === 'unconfigured' ? 'تفاصيل الدورات غير متاحة حاليًا' : 'تعذر تحميل تفاصيل الدورة'}</h1><p>{state === 'unconfigured' ? 'خدمة عرض الدورات لم تُفعّل بعد. يرجى العودة لاحقًا.' : 'لم نتمكن من جلب تفاصيل الدورة الآن. يرجى المحاولة مرة أخرى بعد قليل.'}</p><a className="button secondary" href={retryUrl}>إعادة المحاولة</a></div></main>;
+  if (state === 'unconfigured' || state === 'error') return <main id="main" tabIndex={-1} className="container section"><Link href="/courses">العودة إلى الدورات</Link><div className="empty" role="status"><h1>{state === 'unconfigured' ? 'تفاصيل الدورات غير متاحة حاليًا' : 'تعذر تحميل تفاصيل الدورة'}</h1><p>{state === 'unconfigured' ? 'خدمة عرض الدورات لم تُفعّل بعد. يرجى العودة لاحقًا.' : 'لم نتمكن من جلب تفاصيل الدورة الآن. يرجى المحاولة مرة أخرى بعد قليل.'}</p><a className="button secondary" href={retryUrl}>إعادة المحاولة</a></div></main>;
   if (!course) notFound();
   const now = new Date();
-  return <main id="main" className="container section">
+  return <main id="main" tabIndex={-1} className="container section">
     <Link href="/courses">العودة إلى الدورات</Link>
     <div className="page-heading"><span className="eyebrow">{course.category?.name ?? 'مركز راز للتدريب'}</span><h1>{course.title}</h1><p className="lead">{course.summary}</p></div>
     <div className="detail-grid">

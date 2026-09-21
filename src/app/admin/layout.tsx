@@ -17,7 +17,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/security', label: 'أمان الحساب' },
     { href: '/my-courses', label: 'دوراتي كمتدرب', match: 'section' },
   ];
-  return <main id="main" className="container section workspace">
+  return <main id="main" tabIndex={-1} className="container section workspace">
     <WorkspaceSidebar title="فريق راز" eyebrow="مساحة العمل" description={context.roles.map((r) => ROLE_LABELS[r]).join('، ')} label="أقسام مساحة العمل" links={links}>
       <form action={signOut}><button className="button secondary">تسجيل الخروج</button></form>
     </WorkspaceSidebar><div className="workspace-content">{children}</div>

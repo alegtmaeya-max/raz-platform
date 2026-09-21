@@ -8,5 +8,5 @@ export default async function MyOffering({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const value = await readOfferingContext(id, 'learner');
   if (!value) notFound();
-  return <main id="main" className="container section"><p style={{ marginBlockEnd: '1rem' }}><Link href="/my-courses">العودة إلى دوراتي</Link></p><OfferingOverview value={value} /></main>;
+  return <main id="main" tabIndex={-1} className="container section"><p style={{ marginBlockEnd: '1rem' }}><Link href="/my-courses">العودة إلى دوراتي</Link></p><OfferingOverview value={value} /></main>;
 }
