@@ -4,10 +4,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { canBlockTrainingHistoryNavigation, preservesTrainingDraft } from '@/lib/training/navigation';
-import { trainingDraftAnnouncement } from './form-controls';
+import { hasOtherTrainingDraft, trainingDraftAnnouncement } from './form-controls';
 
 const FeedbackContext = createContext<(message: string) => void>(() => {});
-const DraftContext = createContext<{ hasUnsaved: boolean; setDraftDirty: (id: string, dirty: boolean) => void }>({ hasUnsaved: false, setDraftDirty: () => {} });
+const DraftContext = createContext<{
+  hasUnsaved: boolean;
+  hasUnsavedExcept: (id: string) => boolean;
+  setDraftDirty: (id: string, dirty: boolean) => void;
+}>({ hasUnsaved: false, hasUnsavedExcept: () => false, setDraftDirty: () => {} });
 const sections = [
   { href: '/admin/training', label: 'نظرة عامة' },
   { href: '/admin/training/courses', label: 'الدورات' },
@@ -29,6 +33,7 @@ export function TrainingFrame({ children }: { children: React.ReactNode }) {
     return next;
   }), []);
   const hasUnsaved = Object.keys(dirtyForms).length > 0;
+  const hasUnsavedExcept = useCallback((id: string) => hasOtherTrainingDraft(dirtyForms, id), [dirtyForms]);
   useEffect(() => {
     if (!hasUnsaved) return;
     const warning = 'لديك تعديلات غير محفوظة. هل تريد مغادرة الصفحة وفقد هذه التعديلات؟';
@@ -75,7 +80,7 @@ export function TrainingFrame({ children }: { children: React.ReactNode }) {
       field?.focus({ preventScroll: true });
     });
   };
-  return <FeedbackContext.Provider value={setMessage}><DraftContext.Provider value={{ hasUnsaved, setDraftDirty }}>
+  return <FeedbackContext.Provider value={setMessage}><DraftContext.Provider value={{ hasUnsaved, hasUnsavedExcept, setDraftDirty }}>
     <div className="training-workspace"><nav className="training-nav" aria-label="أقسام إدارة التدريب">{sections.map((section) => {
       const active = section.href === '/admin/training' ? path === section.href : path.startsWith(section.href) || (section.href.endsWith('/courses') && path.startsWith('/admin/training/offerings/'));
       return <Link key={section.href} href={section.href} aria-current={active ? 'page' : undefined}>{section.label}</Link>;

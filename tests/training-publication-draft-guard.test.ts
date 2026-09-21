@@ -10,7 +10,7 @@ function component(source: string, name: string, nextName?: string) {
   return source.slice(start, end);
 }
 
-test('every course and offering action that changes the offering version blocks while any training draft is unsaved', () => {
+test('every course and offering action that changes the offering version blocks while another training draft is unsaved', () => {
   const forms = readFileSync(new URL('../src/components/training/entity-forms.tsx', import.meta.url), 'utf8');
   const frame = readFileSync(new URL('../src/components/training/form.tsx', import.meta.url), 'utf8');
 
@@ -21,9 +21,16 @@ test('every course and offering action that changes the offering version blocks 
   assert.match(component(forms, 'TransitionForm'), /<TrainingForm[^>]*\bblockWhenDirty\b/);
   assert.doesNotMatch(component(forms, 'TransitionForm'), /blockWhenDirty=\{transition\.status === 'published'\}/);
 
-  assert.match(frame, /const blockedByDraft = blockWhenDirty && hasUnsaved/);
-  assert.match(frame, /if \(blockWhenDirty && hasUnsaved\) return \{ error: 'احفظ التعديلات أو تراجع عنها قبل تنفيذ هذا الإجراء\.' \}/);
+  assert.match(frame, /const blockedByDraft = blockWhenDirty && hasUnsavedExcept\(prefix\)/);
+  assert.match(frame, /if \(blockWhenDirty && hasUnsavedExcept\(prefix\)\) return \{ error: 'احفظ التعديلات أو تراجع عنها قبل تنفيذ هذا الإجراء\.' \}/);
   assert.match(frame, /disabled=\{submitBlocked\}/);
+});
+
+test('the draft guard excludes the current editable action form so trainer assignment remains submittable', () => {
+  const controls = readFileSync(new URL('../src/components/training/form-controls.tsx', import.meta.url), 'utf8');
+  const frame = readFileSync(new URL('../src/components/training/frame.tsx', import.meta.url), 'utf8');
+  assert.match(controls, /id !== currentId && dirty/);
+  assert.match(frame, /hasOtherTrainingDraft\(dirtyForms, id\)/);
 });
 
 
