@@ -175,6 +175,48 @@ test('M2 schedules enforce containment, no overlap and trainer conflicts; assign
   } finally { await db.close(); }
 });
 
+test('M2 trainer account reassignment revokes the old offering scope and grants only the new account', async () => {
+  const db = await fixture();
+  try {
+    const data = await basic(db);
+    let offering = await save(db, 'offering', offeringInput(data.course.id));
+    await save(db, 'session', { offering_id: offering.id, title: 'Reassignment session', starts_at: '2099-01-10T09:00:00Z', ends_at: '2099-01-10T11:00:00Z', active: true });
+    offering = await assign(db, await current(db, offering.id), data.trainer);
+
+    await asUser(db, 3, { aal: 'aal2' });
+    assert.equal((await rpc<{ offering: Row }>(db, 'training_offering_context($1)', [offering.id])).offering.id, offering.id);
+    assert.equal((await rpc<Row[]>(db, 'training_my_offerings()')).length, 1);
+
+    await asUser(db, 2, { aal: 'aal2' });
+    const moved = await save(db, 'trainer', {
+      id: data.trainer.id,
+      display_name: 'Fixture trainer',
+      bio: 'Public biography',
+      specialty: 'Facilitation',
+      user_id: userId(6),
+      active: true,
+    }, data.trainer.version);
+    assert.equal(moved.version, data.trainer.version + 1);
+
+    await asUser(db, 3, { aal: 'aal2' });
+    await assert.rejects(rpc(db, 'training_offering_context($1)', [offering.id]), /access denied/);
+    assert.deepEqual(await rpc<Row[]>(db, 'training_my_offerings()'), []);
+
+    await asUser(db, 6, { aal: 'aal2' });
+    assert.equal((await rpc<{ offering: Row }>(db, 'training_offering_context($1)', [offering.id])).offering.id, offering.id);
+    assert.equal((await rpc<Row[]>(db, 'training_my_offerings()')).length, 1);
+
+    await db.exec('reset role;');
+    assert.deepEqual((await db.query(
+      'select trainer_id, revoked_at is null as active from private.offering_trainers where offering_id=$1 order by trainer_id',
+      [offering.id],
+    )).rows, [
+      { trainer_id: userId(3), active: false },
+      { trainer_id: userId(6), active: true },
+    ]);
+  } finally { await db.close(); }
+});
+
 test('M2 occupied seats protect capacity and terms; archived enrollment retains its immutable accepted history only for owner', async () => {
   const db = await fixture();
   try {
