@@ -1,10 +1,33 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { getCourse } from '@/lib/catalog';
 import { formatHalalas, formatMakkahDate, registrationWindow, type Offering } from '@/lib/catalog-data';
 import { coursePageHref, readCoursePageQuery, type CoursePageQuery, type PublicCourseResult } from '@/lib/catalog-pages';
 import styles from '@/components/catalog.module.css';
 export const dynamic = 'force-dynamic';
+
+type CoursePageProps = {
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+function coursePageQueryKey(values: Record<string, string | string[] | undefined>) {
+  return JSON.stringify(Object.entries(values).filter(([, value]) => value !== undefined).sort(([a], [b]) => a.localeCompare(b)));
+}
+
+const readCourseRoute = cache(async (slug: string, queryKey: string) => {
+  const values = Object.fromEntries(JSON.parse(queryKey) as Array<[string, string | string[]]>);
+  const query = readCoursePageQuery(values);
+  return { query, result: await getCourse(slug, query) };
+});
+
+export async function generateMetadata({ params, searchParams }: CoursePageProps): Promise<Metadata> {
+  const [{ slug }, values] = await Promise.all([params, searchParams]);
+  const { result } = await readCourseRoute(slug, coursePageQueryKey(values));
+  return { title: result.course?.title ?? 'تفاصيل الدورة' };
+}
 
 const count = (value: number) => new Intl.NumberFormat('ar-SA').format(value);
 
@@ -67,13 +90,9 @@ function OfferingProgram({ slug, query, result }: { slug: string; query: CourseP
   </div>;
 }
 
-export default async function CoursePage({ params, searchParams }: {
-  params: Promise<{ slug: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+export default async function CoursePage({ params, searchParams }: CoursePageProps) {
   const [{ slug }, values] = await Promise.all([params, searchParams]);
-  const query = readCoursePageQuery(values);
-  const result = await getCourse(slug, query);
+  const { query, result } = await readCourseRoute(slug, coursePageQueryKey(values));
   const { course, offerings, state, selected_offering: selected } = result;
   const retryUrl = coursePageHref(slug, query);
   if (state === 'unconfigured' || state === 'error') return <main id="main" tabIndex={-1} className="container section"><Link href="/courses">العودة إلى الدورات</Link><div className="empty" role="status"><h1>{state === 'unconfigured' ? 'تفاصيل الدورات غير متاحة حاليًا' : 'تعذر تحميل تفاصيل الدورة'}</h1><p>{state === 'unconfigured' ? 'خدمة عرض الدورات لم تُفعّل بعد. يرجى العودة لاحقًا.' : 'لم نتمكن من جلب تفاصيل الدورة الآن. يرجى المحاولة مرة أخرى بعد قليل.'}</p><a className="button secondary" href={retryUrl}>إعادة المحاولة</a></div></main>;

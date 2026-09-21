@@ -115,3 +115,11 @@ test('query links preserve filters and datetime precision, while malformed curso
   assert.equal(selected.searchParams.has('sessions_after'), false);
   assert.equal(selected.searchParams.has('trainers_after'), false);
 });
+
+test('public course route exposes a unique dynamic title without duplicating its catalog read', () => {
+  const source = readFileSync(new URL('../src/app/courses/[slug]/page.tsx', import.meta.url), 'utf8');
+  assert.match(source, /export async function generateMetadata/);
+  assert.match(source, /title: result\.course\?\.title \?\? 'تفاصيل الدورة'/);
+  assert.match(source, /const readCourseRoute = cache/);
+  assert.equal(source.match(/await readCourseRoute\(/g)?.length, 2);
+});
