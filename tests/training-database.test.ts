@@ -247,6 +247,39 @@ test('M2 keeps archived offerings immutable until an explicit draft restoration'
   } finally { await db.close(); }
 });
 
+
+test('M2 keeps archived offering sessions and trainer assignments immutable until restoration', async () => {
+  const db = await fixture();
+  try {
+    const data = await publishable(db);
+    const archived = await transition(db, 'offering', data.offering, 'archived');
+    await assert.rejects(
+      save(db, 'session', { ...fields(data.session, sessionFields), title: 'Forbidden archived session edit' }, data.session.version),
+      /Editable offering required/,
+    );
+    await assert.rejects(
+      assign(db, archived, data.trainer, false),
+      /Editable offering and active trainer required/,
+    );
+
+    const restored = await transition(db, 'offering', archived, 'draft');
+    const editedSession = await save(
+      db,
+      'session',
+      { ...fields(data.session, sessionFields), title: 'Restored editable session' },
+      data.session.version,
+    );
+    assert.equal(editedSession.title, 'Restored editable session');
+
+    const reassigned = await assign(db, await current(db, restored.id), data.trainer, false);
+    assert.ok(reassigned.version > restored.version);
+    const assignment = (await workspace(db)).assignments.find(
+      (item) => item.offering_id === restored.id && item.trainer_id === data.trainer.id,
+    );
+    assert.equal(assignment?.active, false);
+  } finally { await db.close(); }
+});
+
 test('M2 occupied seats protect capacity and terms; archived enrollment retains its immutable accepted history only for owner', async () => {
   const db = await fixture();
   try {
