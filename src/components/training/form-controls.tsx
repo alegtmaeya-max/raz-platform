@@ -15,6 +15,10 @@ export function isTrainingSubmitBlocked(pending: boolean, submitDisabled: boolea
   return pending || submitDisabled || blockedByDraft;
 }
 
+export function hasOtherTrainingDraft(dirtyForms: Record<string, boolean>, currentId: string) {
+  return Object.entries(dirtyForms).some(([id, dirty]) => id !== currentId && dirty);
+}
+
 export function trainingDraftAnnouncement(hasUnsaved: boolean) {
   return hasUnsaved ? 'لديك تعديلات غير محفوظة. احفظ كل نموذج عدّلته أو تراجع عن تعديلاته قبل تنفيذ إجراءات النشر والحالة والإسناد.' : '';
 }

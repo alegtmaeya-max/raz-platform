@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { createTrainingDraft, isTrainingSubmitBlocked, TRAINING_DRAFT_DISCARDED_MESSAGE, trainingDraftAnnouncement, trainingDraftReducer } from '../src/components/training/form-controls';
+import { createTrainingDraft, hasOtherTrainingDraft, isTrainingSubmitBlocked, TRAINING_DRAFT_DISCARDED_MESSAGE, trainingDraftAnnouncement, trainingDraftReducer } from '../src/components/training/form-controls';
 
 test('saving a sibling form preserves unsaved fields together with their original concurrency token', () => {
   const initial = createTrainingDraft({ title: 'عنوان محفوظ', capacity: '20' }, 3);
@@ -77,6 +77,13 @@ test('validation errors stay actionable instead of disabling the save control', 
   assert.equal(isTrainingSubmitBlocked(true, false, false), true);
   assert.equal(isTrainingSubmitBlocked(false, true, false), true);
   assert.equal(isTrainingSubmitBlocked(false, false, true), true);
+});
+
+test('a guarded action ignores its own editable draft but blocks drafts in sibling forms', () => {
+  assert.equal(hasOtherTrainingDraft({}, 'assignment'), false);
+  assert.equal(hasOtherTrainingDraft({ assignment: true }, 'assignment'), false);
+  assert.equal(hasOtherTrainingDraft({ offering: true }, 'assignment'), true);
+  assert.equal(hasOtherTrainingDraft({ assignment: true, offering: true }, 'assignment'), true);
 });
 
 test('action-only validation focuses its summary after a blocked submit', () => {

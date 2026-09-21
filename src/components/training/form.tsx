@@ -46,8 +46,8 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
   const validationId = `${prefix}-validation`;
   const router = useRouter();
   const feedback = useTrainingFeedback();
-  const { hasUnsaved, setDraftDirty } = useTrainingDrafts();
-  const blockedByDraft = blockWhenDirty && hasUnsaved;
+  const { hasUnsavedExcept, setDraftDirty } = useTrainingDrafts();
+  const blockedByDraft = blockWhenDirty && hasUnsavedExcept(prefix);
   useEffect(() => {
     setDraftDirty(prefix, draft.dirty);
     return () => setDraftDirty(prefix, false);
@@ -76,7 +76,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
   const visibleErrors = errorEntries.filter(([name]) => visible(name));
   const touch = (name: string) => setTouched(previous => previous[name] ? previous : { ...previous, [name]: true });
   const [state, formAction, pending] = useActionState(async (previous: TrainingActionResult, form: FormData) => {
-    if (blockWhenDirty && hasUnsaved) return { error: 'احفظ التعديلات أو تراجع عنها قبل تنفيذ هذا الإجراء.' };
+    if (blockWhenDirty && hasUnsavedExcept(prefix)) return { error: 'احفظ التعديلات أو تراجع عنها قبل تنفيذ هذا الإجراء.' };
     setSubmittedValues(valuesKey);
     const result = await action(previous, form);
     if (result.message) {
