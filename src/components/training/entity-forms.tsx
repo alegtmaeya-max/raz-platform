@@ -60,6 +60,7 @@ export function TrainerForm({ item, accounts, trainers, assignedOfferings, onSuc
 }
 
 export function CourseForm({ item, categories, onSuccess, redirectOnCreate = true }: { item?: TrainingCourse; categories: TrainingCategory[]; redirectOnCreate?: boolean } & SuccessHandler) {
+  if (item?.status === 'archived') return <p className="notice">الدورة مؤرشفة ومحفوظة للقراءة. استعدها كمسودة قبل تعديل محتواها.</p>;
   return <TrainingForm key={item?.id ?? 'new-course'} action={saveTraining} validationContext={{ entity: 'course', creating: !item, courseStatus: item?.status, categories }} recordVersion={item?.version ?? 0} defaults={{ title: item?.title ?? '', slug: item?.slug ?? '', summary: item?.summary ?? '', outcomes: item?.outcomes.join('\n') ?? '', audience: item?.audience ?? '', prerequisites: item?.prerequisites ?? '', category_id: item?.category_id ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/courses' : undefined} submitLabel={item ? 'حفظ بيانات الدورة' : 'حفظ الدورة والمتابعة'}>
     <EntityIdentity entity="course" item={item} />
     <div className="training-form-grid">
