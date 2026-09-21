@@ -47,3 +47,14 @@ test('editing registers its draft synchronously before publication controls can 
   assert.ok(update >= 0);
   assert.ok(register < update, 'the publication guard must be notified before the draft reducer update');
 });
+
+test('archive transitions require an explicit confirmation and explain an occupied offering is not restorable', () => {
+  const forms = readFileSync(new URL('../src/components/training/entity-forms.tsx', import.meta.url), 'utf8');
+  const frame = readFileSync(new URL('../src/components/training/form.tsx', import.meta.url), 'utf8');
+  const transitions = component(forms, 'TransitionForm');
+
+  assert.match(transitions, /confirmationMessage=\{transition\.status === 'archived'/);
+  assert.match(transitions, /لن يمكن استعادتها كمسودة ما دامت تسجيلاتها محفوظة/);
+  assert.match(frame, /if \(confirmationMessage && !window\.confirm\(confirmationMessage\)\) event\.preventDefault\(\)/);
+  assert.ok(frame.indexOf("if (first) {") < frame.indexOf('window.confirm(confirmationMessage)'), 'field validation must run before archive confirmation');
+});
