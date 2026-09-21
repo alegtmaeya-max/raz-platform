@@ -5,7 +5,7 @@ begin;
 create or replace function private.training_reject_archived_course_offering_insert() returns trigger
 language plpgsql set search_path='' as $$
 begin
-  if auth.uid() is not null
+  if current_user='authenticated' and auth.uid() is not null
     and exists(select 1 from public.courses c where c.id=new.course_id and c.status='archived') then
     raise exception 'Archived course cannot receive new offerings' using errcode='23514';
   end if;
