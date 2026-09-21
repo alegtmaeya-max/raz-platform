@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { losesTrainingDraft, nextRtlTrainingTabIndex, preservesTrainingDraft } from '../src/lib/training/navigation';
+import { canBlockTrainingHistoryNavigation, losesTrainingDraft, nextRtlTrainingTabIndex, preservesTrainingDraft } from '../src/lib/training/navigation';
 import { createTrainingDraft, trainingDraftReducer } from '../src/components/training/form-controls';
 
 test('only same-editor tab, focus and anchor navigation preserve a mounted training draft', () => {
@@ -21,6 +21,19 @@ test('browser history traversal warns only when it would unmount a dirty editor'
     'https://example.test/admin/training/offerings/one?tab=schedule&focus=starts_at',
     'https://example.test/admin/training/offerings/one?tab=schedule#training-publication',
   ]) assert.equal(losesTrainingDraft(current, next), false, next);
+});
+
+test('history guard never offers a cancellation the browser cannot honor', () => {
+  const current = 'https://example.test/admin/training/courses/one?tab=details';
+  const destinationUrl = 'https://example.test/admin/training/courses/two';
+  assert.equal(canBlockTrainingHistoryNavigation(current, { navigationType: 'traverse', cancelable: true, destinationUrl }), true);
+  assert.equal(canBlockTrainingHistoryNavigation(current, { navigationType: 'traverse', cancelable: false, destinationUrl }), false);
+  assert.equal(canBlockTrainingHistoryNavigation(current, { navigationType: 'push', cancelable: true, destinationUrl }), false);
+  assert.equal(canBlockTrainingHistoryNavigation(current, {
+    navigationType: 'traverse',
+    cancelable: true,
+    destinationUrl: 'https://example.test/admin/training/courses/one?tab=offerings',
+  }), false);
 });
 
 test('discard resets fields and version as one latest server snapshot without altering other drafts', () => {

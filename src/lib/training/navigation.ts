@@ -15,6 +15,16 @@ export function losesTrainingDraft(currentHref: string, nextHref: string): boole
   return !preservesTrainingDraft(currentHref, nextHref);
 }
 
+/** Only promise to keep a draft when the browser says this history traversal can be canceled. */
+export function canBlockTrainingHistoryNavigation(
+  currentHref: string,
+  event: { navigationType: string; cancelable: boolean; destinationUrl: string },
+): boolean {
+  return event.navigationType === 'traverse'
+    && event.cancelable
+    && losesTrainingDraft(currentHref, event.destinationUrl);
+}
+
 
 /** Horizontal tabs follow their visual RTL order and wrap at both ends. */
 export function nextRtlTrainingTabIndex(current: number, count: number, key: string): number | null {
