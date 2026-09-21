@@ -22,3 +22,18 @@ test('every course and offering publication path blocks while any training draft
   assert.match(frame, /if \(blockWhenDirty && hasUnsaved\) return \{ error: 'احفظ التعديلات أو تراجع عنها قبل النشر\.' \}/);
   assert.match(frame, /disabled=\{submitBlocked\}/);
 });
+
+
+test('editing registers its draft synchronously before publication controls can observe stale context', () => {
+  const frame = readFileSync(new URL('../src/components/training/form.tsx', import.meta.url), 'utf8');
+  const start = frame.indexOf('setValue: (name, value) =>');
+  const end = frame.indexOf('} }}>', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const editHandler = frame.slice(start, end);
+  const register = editHandler.indexOf('setDraftDirty(prefix, true)');
+  const update = editHandler.indexOf("dispatch({ type: 'edit'");
+  assert.ok(register >= 0, 'an edit must register the page-wide dirty state without waiting for an effect');
+  assert.ok(update >= 0);
+  assert.ok(register < update, 'the publication guard must be notified before the draft reducer update');
+});
