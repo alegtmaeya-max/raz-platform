@@ -73,11 +73,14 @@ test('course and offering archive transitions preserve the parent-child invarian
       /Archived parent course must be restored before restoring offering/,
     );
 
-    const unchanged = (await db.query<{ status: string; version: number }>(
-      'select status,version from public.offerings where id=$1',
-      [offering.id],
-    )).rows[0];
-    assert.deepEqual(unchanged, { status: 'archived', version: archivedOffering.version });
+    const workspace = (await db.query<{ value: { offerings: Array<{ id: string; status: string; version: number }> } }>(
+      'select public.training_workspace() as value',
+    )).rows[0].value;
+    const unchanged = workspace.offerings.find((row) => row.id === offering.id);
+    assert.deepEqual(
+      unchanged && { status: unchanged.status, version: unchanged.version },
+      { status: 'archived', version: archivedOffering.version },
+    );
 
     const restoredCourse = await transition(db, 'course', archivedCourse.id, archivedCourse.version, 'draft');
     const restoredOffering = await transition(db, 'offering', archivedOffering.id, archivedOffering.version, 'draft');

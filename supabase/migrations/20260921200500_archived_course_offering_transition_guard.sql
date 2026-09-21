@@ -27,6 +27,8 @@ begin
     if new_status='published' then perform private.training_assert_course(entity_id); end if;
     update public.courses c set status=new_status,version=version+1 where c.id=entity_id returning to_jsonb(c) into saved;
   else
+    if previous_status='archived' and private.training_occupied(entity_id)>0 then
+      raise exception 'Occupied archived offering cannot be reopened as draft' using errcode='23514'; end if;
     if previous_status='archived' and new_status='draft' and exists(
       select 1 from public.offerings offered
       join public.courses parent on parent.id=offered.course_id
@@ -34,8 +36,6 @@ begin
     ) then
       raise exception 'Archived parent course must be restored before restoring offering' using errcode='23514';
     end if;
-    if previous_status='archived' and private.training_occupied(entity_id)>0 then
-      raise exception 'Occupied archived offering cannot be reopened as draft' using errcode='23514'; end if;
     if new_status='published' then perform private.training_assert_offering(entity_id,true); end if;
     update public.offerings o set status=new_status,version=version+1 where o.id=entity_id;
     saved:=private.training_offering_row(entity_id);
