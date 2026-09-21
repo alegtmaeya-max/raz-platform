@@ -1,5 +1,7 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { readTrainingWorkspace } from '@/lib/training/server';
 import { offeringPublicationChecks, publicationSummary } from '@/lib/training/publication';
 import { PublicationPanel } from '@/components/training/publication-panel';
@@ -8,10 +10,27 @@ import { InlineTrainer } from '@/components/training/editor-inline-forms';
 import { EditorTabs } from '@/components/training/editor-tabs';
 import { ReadinessList, StatusBadge, TrainingHeading, makkahDate, trainingMoney } from '@/components/training/display';
 
-export default async function TrainingOfferingDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
-  const [data, { id }, query] = await Promise.all([readTrainingWorkspace(), params, searchParams]);
+type TrainingOfferingDetailProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+};
+
+const readTrainingOfferingRoute = cache(async (id: string) => {
+  const data = await readTrainingWorkspace();
   const offering = data.offerings.find((item) => item.id === id);
   const course = data.courses.find((item) => item.id === offering?.course_id);
+  return { data, offering, course };
+});
+
+export async function generateMetadata({ params }: Pick<TrainingOfferingDetailProps, 'params'>): Promise<Metadata> {
+  const { id } = await params;
+  const { course } = await readTrainingOfferingRoute(id);
+  return { title: course ? `دفعة ${course.title}` : 'إدارة الدفعة' };
+}
+
+export default async function TrainingOfferingDetail({ params, searchParams }: TrainingOfferingDetailProps) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const { data, offering, course } = await readTrainingOfferingRoute(id);
   if (!offering || !course) notFound();
   const sessions = data.sessions.filter((item) => item.offering_id === offering.id).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const activeSessions = sessions.filter((item) => item.active);

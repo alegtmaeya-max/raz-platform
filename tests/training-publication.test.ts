@@ -73,6 +73,19 @@ test('repeated training actions include the course or offering in their accessib
   assert.match(courseSource, /aria-label=\{\`\${offering\.status === 'closed' \? 'إعادة فتح التسجيل' : 'نشر الدفعة'} بتاريخ \${makkahDate\(offering\.starts_at\)}\`\}/);
 });
 
+test('protected course and offering routes expose distinct dynamic titles without duplicate workspace reads', () => {
+  const courseSource = readFileSync(new URL('../src/app/admin/training/courses/[id]/page.tsx', import.meta.url), 'utf8');
+  const offeringSource = readFileSync(new URL('../src/app/admin/training/offerings/[id]/page.tsx', import.meta.url), 'utf8');
+  assert.match(courseSource, /export async function generateMetadata/);
+  assert.match(courseSource, /title: course \? `إدارة \${course\.title}` : 'إدارة الدورة'/);
+  assert.match(courseSource, /const readTrainingCourseRoute = cache/);
+  assert.equal(courseSource.match(/await readTrainingCourseRoute\(/g)?.length, 2);
+  assert.match(offeringSource, /export async function generateMetadata/);
+  assert.match(offeringSource, /title: course \? `دفعة \${course\.title}` : 'إدارة الدفعة'/);
+  assert.match(offeringSource, /const readTrainingOfferingRoute = cache/);
+  assert.equal(offeringSource.match(/await readTrainingOfferingRoute\(/g)?.length, 2);
+});
+
 test('archived parent never appears publishable even when all content is complete', () => {
   const data = fixture();
   data.courses[0].status = 'archived';
