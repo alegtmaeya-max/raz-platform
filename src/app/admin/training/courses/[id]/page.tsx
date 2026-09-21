@@ -1,5 +1,7 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { readTrainingWorkspace } from '@/lib/training/server';
 import { coursePublicationChecks, publicationSummary } from '@/lib/training/publication';
 import { PublicationPanel } from '@/components/training/publication-panel';
@@ -8,9 +10,26 @@ import { InlineCategory } from '@/components/training/editor-inline-forms';
 import { EditorTabs } from '@/components/training/editor-tabs';
 import { EmptyTraining, ReadinessList, StatusBadge, TrainingHeading, makkahDate, trainingMoney } from '@/components/training/display';
 
-export default async function TrainingCourseDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
-  const [data, { id }, query] = await Promise.all([readTrainingWorkspace(), params, searchParams]);
+type TrainingCourseDetailProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+};
+
+const readTrainingCourseRoute = cache(async (id: string) => {
+  const data = await readTrainingWorkspace();
   const course = data.courses.find((item) => item.id === id);
+  return { data, course };
+});
+
+export async function generateMetadata({ params }: Pick<TrainingCourseDetailProps, 'params'>): Promise<Metadata> {
+  const { id } = await params;
+  const { course } = await readTrainingCourseRoute(id);
+  return { title: course ? `إدارة ${course.title}` : 'إدارة الدورة' };
+}
+
+export default async function TrainingCourseDetail({ params, searchParams }: TrainingCourseDetailProps) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const { data, course } = await readTrainingCourseRoute(id);
   if (!course) notFound();
   const offerings = data.offerings.filter((item) => item.course_id === course.id).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
   const category = data.categories.find((item) => item.id === course.category_id);
