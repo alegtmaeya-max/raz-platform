@@ -143,11 +143,12 @@ test('one-step publishing checks both versions and rolls back the parent publica
     assert.equal(records.offerings[0].status, 'draft');
     assert.equal(records.offerings[0].version, data.offering.version);
     assert.equal((await audit(db)).length, count);
+    const archivedOffering = await transition(db, 'offering', data.offering, 'archived');
     const archived = await transition(db, 'course', data.course, 'archived');
-    await assert.rejects(publish(db, data.offering, archived), /Archived course/);
+    await assert.rejects(publish(db, archivedOffering, archived), /Archived course/);
     records = await workspace(db);
     assert.equal(records.courses[0].status, 'archived');
-    assert.equal(records.offerings[0].status, 'draft');
+    assert.equal(records.offerings[0].status, 'archived');
   } finally { await db.close(); }
 });
 

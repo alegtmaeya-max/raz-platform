@@ -114,6 +114,7 @@ test('M2 drafts stay private, publication validates completeness and catalog nev
     assert.equal(JSON.stringify(catalog).includes('example.test'), false);
     assert.equal(JSON.stringify(catalog).includes(userId(3)), false);
     await asUser(db, 2, { aal: 'aal2' });
+    await transition(db, 'offering', offering, 'archived');
     await transition(db, 'course', publishedCourse, 'archived');
     await asAnon(db);
     assert.deepEqual((await rpc<{ offerings: unknown[] }>(db, 'training_catalog()')).offerings, []);
