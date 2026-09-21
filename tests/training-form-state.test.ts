@@ -112,3 +112,17 @@ test('training feedback keeps its live status mounted before messages arrive', (
   assert.match(frameSource, /<p className=\{message \? undefined : 'training-sr-only'\} role="status" aria-live="polite" aria-atomic="true">\{message\}<\/p>/);
   assert.doesNotMatch(frameSource, /\{message && <div className="training-feedback"><p role="status"/);
 });
+
+test('archived offering details stay read-only until the offering is restored', () => {
+  const forms = readFileSync(new URL('../src/components/training/entity-forms.tsx', import.meta.url), 'utf8');
+  const start = forms.indexOf('export function OfferingForm');
+  const end = forms.indexOf('export function SessionForm', start);
+  assert.notEqual(start, -1);
+  assert.notEqual(end, -1);
+  const offeringForm = forms.slice(start, end);
+  const archivedGuard = offeringForm.indexOf("if (item?.status === 'archived') return");
+  const editableForm = offeringForm.indexOf('<TrainingForm');
+  assert.ok(archivedGuard >= 0, 'archived offerings need a read-only guard');
+  assert.ok(editableForm > archivedGuard, 'the archived guard must run before mounting editable controls');
+  assert.match(offeringForm, /الدفعة مؤرشفة ومحفوظة للقراءة/);
+});
