@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { losesTrainingDraft, preservesTrainingDraft } from '@/lib/training/navigation';
+import { canBlockTrainingHistoryNavigation, preservesTrainingDraft } from '@/lib/training/navigation';
 import { trainingDraftAnnouncement } from './form-controls';
 
 const FeedbackContext = createContext<(message: string) => void>(() => {});
@@ -40,11 +40,15 @@ export function TrainingFrame({ children }: { children: React.ReactNode }) {
       if (preservesTrainingDraft(window.location.href, link.href)) return;
       if (!window.confirm(warning)) { event.preventDefault(); event.stopPropagation(); }
     };
-    type NavigationEventLike = Event & { canIntercept: boolean; destination: { url: string }; navigationType: string };
+    type NavigationEventLike = Event & { destination: { url: string }; navigationType: string };
     type NavigationLike = { addEventListener: (type: 'navigate', listener: (event: NavigationEventLike) => void) => void; removeEventListener: (type: 'navigate', listener: (event: NavigationEventLike) => void) => void };
     const navigation = (window as Window & { navigation?: NavigationLike }).navigation;
     const beforeHistoryNavigate = (event: NavigationEventLike) => {
-      if (event.navigationType !== 'traverse' || !event.canIntercept || !losesTrainingDraft(window.location.href, event.destination.url)) return;
+      if (!canBlockTrainingHistoryNavigation(window.location.href, {
+        navigationType: event.navigationType,
+        cancelable: event.cancelable,
+        destinationUrl: event.destination.url,
+      })) return;
       if (!window.confirm(warning)) event.preventDefault();
     };
     window.addEventListener('beforeunload', beforeUnload);
