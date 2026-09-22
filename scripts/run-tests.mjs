@@ -20,7 +20,7 @@ async function findTests(directory) {
 const tests = (await findTests(new URL('tests/', root))).sort();
 if (!tests.length) throw new Error('No test files found under tests/');
 
-const child = spawn(process.execPath, ['--import', 'tsx', '--test', ...tests], {
+const child = spawn(process.execPath, ['--no-wasm-code-gc', '--import', 'tsx', '--test', ...tests], {
   cwd: fileURLToPath(root),
   stdio: 'inherit',
   // Tests use local fixtures only; never inherit credentials for live services.
