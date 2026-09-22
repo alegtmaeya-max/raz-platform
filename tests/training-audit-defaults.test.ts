@@ -234,3 +234,31 @@ test('training workflow migration preserves existing course data and append-only
     assert.equal(await snapshot(db), before);
   } finally { await db.close(); }
 });
+
+
+test('training audit stores allowlisted field names and operational before/after values without free-text content', async () => {
+  const db = await fixture();
+  try {
+    const data = await drafts(db, false);
+    await save(db, 'course', {
+      id: data.course.id,
+      ...courseData(data.category.id),
+      title: 'Updated audit title',
+      summary: 'Sensitive free-text summary must not be copied to audit details.',
+    }, data.course.version);
+    await save(db, 'offering', {
+      id: data.offering.id,
+      ...offeringData(data.course.id),
+      capacity: 25,
+    }, data.offering.version);
+    const logs = await audit(db);
+    const course = logs.find((event) => event.action === 'training.course.update');
+    const offering = logs.find((event) => event.action === 'training.offering.update');
+    assert.deepEqual(course?.details.changed_fields, ['summary', 'title']);
+    assert.deepEqual(course?.details.changes, {});
+    assert.deepEqual(offering?.details.changed_fields, ['capacity']);
+    assert.deepEqual(offering?.details.changes, { capacity: { before: 20, after: 25 } });
+    assert.doesNotMatch(JSON.stringify(course?.details), /Updated audit title|Sensitive free-text summary/);
+  } finally { await db.close(); }
+});
+
