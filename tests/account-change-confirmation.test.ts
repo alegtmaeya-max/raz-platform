@@ -7,7 +7,7 @@ test('account access changes require an explicit confirmation in both directions
   assert.match(accountChangeConfirmation('role', true, 'true', 'مدير النظام') ?? '', /منح دور «مدير النظام»/);
   assert.match(accountChangeConfirmation('role', true, 'false', 'مدير النظام') ?? '', /سحب دور «مدير النظام»/);
   assert.match(accountChangeConfirmation('status', true) ?? '', /يُوقف الحساب/);
-  assert.match(accountChangeConfirmation('status', false) ?? '', /إعادة تفعيل الحساب/);
+  assert.match(accountChangeConfirmation('status', false) ?? '', /سيُعاد تفعيل الحساب/);
   assert.match(accountChangeConfirmation('status', false) ?? '', /أدواره الحالية/);
   assert.match(accountChangeConfirmation('sessions', true) ?? '', /تسجيل الدخول مجددًا/);
 });
