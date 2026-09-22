@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { readTrainingWorkspace } from '@/lib/training/server';
+import { readTrainingOfferingWorkspace } from '@/lib/training/server';
 import { offeringPublicationChecks, publicationSummary } from '@/lib/training/publication';
 import { PublicationPanel } from '@/components/training/publication-panel';
 import { OfferingForm, SessionForm, TrainerAssignmentForm, UnassignTrainerForm, PublishOfferingForm, TransitionForm } from '@/components/training/entity-forms';
@@ -16,7 +16,8 @@ type TrainingOfferingDetailProps = {
 };
 
 const readTrainingOfferingRoute = cache(async (id: string) => {
-  const data = await readTrainingWorkspace();
+  const data = await readTrainingOfferingWorkspace(id);
+  if (!data) return { data: null, offering: undefined, course: undefined };
   const offering = data.offerings.find((item) => item.id === id);
   const course = data.courses.find((item) => item.id === offering?.course_id);
   return { data, offering, course };
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Pick<TrainingOfferingDetailPr
 export default async function TrainingOfferingDetail({ params, searchParams }: TrainingOfferingDetailProps) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const { data, offering, course } = await readTrainingOfferingRoute(id);
-  if (!offering || !course) notFound();
+  if (!data || !offering || !course) notFound();
   const sessions = data.sessions.filter((item) => item.offering_id === offering.id).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const activeSessions = sessions.filter((item) => item.active);
   const assignedIds = new Set(data.assignments.filter((assignment) => assignment.offering_id === offering.id && assignment.active).map((assignment) => assignment.trainer_id));
