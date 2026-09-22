@@ -10,6 +10,7 @@ export type TrainingSession = Versioned & { offering_id: string; title: string; 
 export type TrainingAssignment = { offering_id: string; trainer_id: string; active: boolean };
 export type TrainerAccount = { user_id: string; full_name: string; email: string };
 export type TrainingWorkspace = { courses: TrainingCourse[]; offerings: TrainingOffering[]; categories: TrainingCategory[]; trainers: TrainingTrainer[]; sessions: TrainingSession[]; assignments: TrainingAssignment[]; trainer_accounts: TrainerAccount[] };
+export type TrainingOverview = { course_count: number; draft_count: number; offering_count: number; published_offering_count: number; recent_courses: Array<TrainingCourse & { offering_count: number }>; next_offerings: Array<TrainingOffering & { course_title: string }> };
 export type TrainingCourseWorkspace = { course: TrainingCourse | null; offerings: TrainingOffering[]; categories: TrainingCategory[]; sessions: TrainingSession[]; assignments: TrainingAssignment[] };
 export type TrainingCourseListItem = TrainingCourse & { offering_count: number; published_offering_count: number };
 export type TrainingCoursePage = { courses: TrainingCourseListItem[]; categories: TrainingCategory[]; total: number; page: number; page_size: number };

@@ -1,6 +1,6 @@
 import 'server-only';
 import { requireLearner, requireStaff } from '@/lib/access/server';
-import type { OfferingContext, TrainingCoursePage, TrainingCourseWorkspace, TrainingWorkspace } from './types';
+import type { OfferingContext, TrainingCoursePage, TrainingCourseWorkspace, TrainingOverview, TrainingWorkspace } from './types';
 import { UUID_PATTERN } from './validation';
 
 export async function readTrainingWorkspace(): Promise<TrainingWorkspace> {
@@ -9,6 +9,14 @@ export async function readTrainingWorkspace(): Promise<TrainingWorkspace> {
   const keys: Array<keyof TrainingWorkspace> = ['courses', 'offerings', 'categories', 'trainers', 'sessions', 'assignments', 'trainer_accounts'];
   if (error || !data || keys.some(key => !Array.isArray(data[key]))) throw new Error('Training workspace could not be loaded');
   return data as TrainingWorkspace;
+}
+export async function readTrainingOverview(): Promise<TrainingOverview> {
+  const { db } = await requireStaff('training_admin');
+  const { data, error } = await db.rpc('training_overview');
+  const counts: Array<keyof TrainingOverview> = ['course_count', 'draft_count', 'offering_count', 'published_offering_count'];
+  if (error || !data || !Array.isArray(data.recent_courses) || !Array.isArray(data.next_offerings)
+    || counts.some(key => !Number.isSafeInteger(data[key]))) throw new Error('Training overview could not be loaded');
+  return data as TrainingOverview;
 }
 export async function readTrainingCoursePage(input: { q: string; status: string; category: string; page: number; pageSize: number }): Promise<TrainingCoursePage> {
   const { db } = await requireStaff('training_admin');
