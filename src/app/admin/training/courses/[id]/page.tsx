@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
-import { readTrainingWorkspace } from '@/lib/training/server';
+import { readTrainingCourseWorkspace } from '@/lib/training/server';
 import { coursePublicationChecks, publicationSummary } from '@/lib/training/publication';
 import { PublicationPanel } from '@/components/training/publication-panel';
 import { CourseForm, OfferingForm, PublishCourseForm, TransitionForm } from '@/components/training/entity-forms';
@@ -16,9 +16,8 @@ type TrainingCourseDetailProps = {
 };
 
 const readTrainingCourseRoute = cache(async (id: string) => {
-  const data = await readTrainingWorkspace();
-  const course = data.courses.find((item) => item.id === id);
-  return { data, course };
+  const data = await readTrainingCourseWorkspace(id);
+  return { data, course: data?.course ?? null };
 });
 
 export async function generateMetadata({ params }: Pick<TrainingCourseDetailProps, 'params'>): Promise<Metadata> {
@@ -30,7 +29,7 @@ export async function generateMetadata({ params }: Pick<TrainingCourseDetailProp
 export default async function TrainingCourseDetail({ params, searchParams }: TrainingCourseDetailProps) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const { data, course } = await readTrainingCourseRoute(id);
-  if (!course) notFound();
+  if (!data || !course) notFound();
   const offerings = data.offerings.filter((item) => item.course_id === course.id).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
   const category = data.categories.find((item) => item.id === course.category_id);
   const publicationChecks = coursePublicationChecks(course, data.categories);
