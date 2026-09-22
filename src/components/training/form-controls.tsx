@@ -19,6 +19,11 @@ export function hasOtherTrainingDraft(dirtyForms: Record<string, boolean>, curre
   return Object.entries(dirtyForms).some(([id, dirty]) => id !== currentId && dirty);
 }
 
+export function trainingFieldsDiffer(values: TrainingFields, baseline: TrainingFields) {
+  const keys = new Set([...Object.keys(values), ...Object.keys(baseline)]);
+  return [...keys].some((key) => values[key] !== baseline[key]);
+}
+
 export function trainingDraftAnnouncement(hasUnsaved: boolean) {
   return hasUnsaved ? 'لديك تعديلات غير محفوظة. احفظ كل نموذج عدّلته أو تراجع عن تعديلاته قبل تنفيذ إجراءات النشر والحالة والإسناد.' : '';
 }
@@ -35,7 +40,10 @@ export function trainingDraftReducer(state: TrainingDraft, event: TrainingDraftE
     }
     return createTrainingDraft(event.defaults, event.version);
   }
-  if (event.type === 'edit') return { ...state, values: { ...state.values, [event.name]: event.value }, dirty: true };
+  if (event.type === 'edit') {
+    const values = { ...state.values, [event.name]: event.value };
+    return { ...state, values, dirty: trainingFieldsDiffer(values, state.baseline) };
+  }
   if (event.type === 'refresh') {
     if (state.dirty) return state;
     // A save result can arrive before the refreshed server tree. Never roll

@@ -41,7 +41,7 @@ test('editing registers its draft synchronously before publication controls can 
   assert.notEqual(start, -1);
   assert.notEqual(end, -1);
   const editHandler = frame.slice(start, end);
-  const register = editHandler.indexOf('setDraftDirty(prefix, true)');
+  const register = editHandler.indexOf('setDraftDirty(prefix, trainingFieldsDiffer');
   const update = editHandler.indexOf("dispatch({ type: 'edit'");
   assert.ok(register >= 0, 'an edit must register the page-wide dirty state without waiting for an effect');
   assert.ok(update >= 0);
