@@ -1,11 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accountChangeConfirmation } from '../src/lib/access/account-change-confirmation';
+import { readFileSync } from 'node:fs';
+import { accountChangeConfirmation, accountRoleSelectionComplete } from '../src/lib/access/account-change-confirmation';
 
 test('destructive account changes require an explicit confirmation', () => {
-  assert.match(accountChangeConfirmation('role', true, 'false') ?? '', /سحب الدور/);
+  assert.match(accountChangeConfirmation('role', true, 'false', 'مدير النظام') ?? '', /سحب دور «مدير النظام»/);
   assert.match(accountChangeConfirmation('status', true) ?? '', /يُوقف الحساب/);
   assert.match(accountChangeConfirmation('sessions', true) ?? '', /تسجيل الدخول مجددًا/);
+});
+
+test('role changes require an intentional role and action selection', () => {
+  assert.equal(accountRoleSelectionComplete('', ''), false);
+  assert.equal(accountRoleSelectionComplete('system_admin', ''), false);
+  assert.equal(accountRoleSelectionComplete('', 'false'), false);
+  assert.equal(accountRoleSelectionComplete('system_admin', 'invalid'), false);
+  assert.equal(accountRoleSelectionComplete('system_admin', 'true'), true);
+  assert.equal(accountRoleSelectionComplete('system_admin', 'false'), true);
+
+  const controls = readFileSync(new URL('../src/components/account-controls.tsx', import.meta.url), 'utf8');
+  assert.match(controls, /<option value="">اختر الدور<\/option>/);
+  assert.match(controls, /!accountRoleSelectionComplete\(role, roleAction\)/);
 });
 
 test('non-destructive account changes do not add an unnecessary confirmation', () => {
