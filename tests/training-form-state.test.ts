@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { createTrainingDraft, hasOtherTrainingDraft, isTrainingSubmitBlocked, TRAINING_DRAFT_DISCARDED_MESSAGE, trainingDraftAnnouncement, trainingDraftReducer } from '../src/components/training/form-controls';
+import { createTrainingDraft, hasOtherTrainingDraft, isTrainingSubmitBlocked, TRAINING_DRAFT_DISCARDED_MESSAGE, trainingDraftAnnouncement, trainingDraftReducer, trainingFieldsDiffer } from '../src/components/training/form-controls';
 
 test('saving a sibling form preserves unsaved fields together with their original concurrency token', () => {
   const initial = createTrainingDraft({ title: 'عنوان محفوظ', capacity: '20' }, 3);
@@ -21,6 +21,23 @@ test('untouched forms receive both the latest values and version after another a
     type: 'refresh', defaults: { capacity: '25' }, version: 4,
   });
   assert.deepEqual(refreshed, { values: { capacity: '25' }, baseline: { capacity: '25' }, version: 4, dirty: false });
+});
+
+test('returning every edited field to its saved value clears the draft guard', () => {
+  const initial = createTrainingDraft({ title: 'عنوان محفوظ', capacity: '20' }, 3);
+  const edited = trainingDraftReducer(initial, { type: 'edit', name: 'title', value: 'عنوان مؤقت' });
+  assert.equal(edited.dirty, true);
+  const restored = trainingDraftReducer(edited, { type: 'edit', name: 'title', value: 'عنوان محفوظ' });
+  assert.equal(restored.dirty, false);
+  assert.equal(trainingFieldsDiffer(restored.values, restored.baseline), false);
+  assert.deepEqual(restored.values, initial.values);
+});
+
+test('draft comparison detects added and removed fields as well as changed values', () => {
+  assert.equal(trainingFieldsDiffer({ title: 'أ' }, { title: 'أ' }), false);
+  assert.equal(trainingFieldsDiffer({ title: 'ب' }, { title: 'أ' }), true);
+  assert.equal(trainingFieldsDiffer({ title: 'أ', slug: '' }, { title: 'أ' }), true);
+  assert.equal(trainingFieldsDiffer({ title: 'أ' }, { title: 'أ', slug: '' }), true);
 });
 
 test('own save advances the version while a following refresh cannot erase a newer edit', () => {

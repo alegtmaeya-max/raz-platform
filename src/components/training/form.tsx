@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import type { TrainingActionResult } from '@/lib/training/types';
 import { validateTrainingInput, type TrainingInputContext, type TrainingInputValidation } from '@/lib/training/input-validation';
 import { useTrainingFeedback, useTrainingDrafts } from './frame';
-import { createTrainingDraft, isTrainingSubmitBlocked, TRAINING_DRAFT_DISCARDED_MESSAGE, trainingDraftReducer, type TrainingFields } from './form-controls';
+import { createTrainingDraft, isTrainingSubmitBlocked, TRAINING_DRAFT_DISCARDED_MESSAGE, trainingDraftReducer, trainingFieldsDiffer, type TrainingFields } from './form-controls';
 
 type Fields = TrainingFields;
 type FormContextValue = {
@@ -92,7 +92,11 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
     return result;
   }, {});
   const submitBlocked = isTrainingSubmitBlocked(pending, submitDisabled, blockedByDraft);
-  return <FormContext.Provider value={{ values: draft.values, pending, prefix, validation, visible, touch, version: draft.version, setValue: (name, value) => { touch(name); setDraftDirty(prefix, true); dispatch({ type: 'edit', name, value }); } }}>
+  return <FormContext.Provider value={{ values: draft.values, pending, prefix, validation, visible, touch, version: draft.version, setValue: (name, value) => {
+    touch(name);
+    setDraftDirty(prefix, trainingFieldsDiffer({ ...draft.values, [name]: value }, draft.baseline));
+    dispatch({ type: 'edit', name, value });
+  } }}>
     <form action={formAction} className="training-form" data-training-dirty={draft.dirty ? "true" : undefined} aria-busy={pending} onSubmit={(event) => {
       if (blockedByDraft) { event.preventDefault(); return; }
       const currentErrors = validate(Date.now()).errors;
