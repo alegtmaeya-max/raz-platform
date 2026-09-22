@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { accountChangeConfirmation, accountRoleSelectionComplete } from '../src/lib/access/account-change-confirmation';
 
-test('destructive account changes require an explicit confirmation', () => {
+test('account access changes require an explicit confirmation in both directions', () => {
+  assert.match(accountChangeConfirmation('role', true, 'true', 'مدير النظام') ?? '', /منح دور «مدير النظام»/);
   assert.match(accountChangeConfirmation('role', true, 'false', 'مدير النظام') ?? '', /سحب دور «مدير النظام»/);
   assert.match(accountChangeConfirmation('status', true) ?? '', /يُوقف الحساب/);
+  assert.match(accountChangeConfirmation('status', false) ?? '', /إعادة تفعيل الحساب/);
+  assert.match(accountChangeConfirmation('status', false) ?? '', /أدواره الحالية/);
   assert.match(accountChangeConfirmation('sessions', true) ?? '', /تسجيل الدخول مجددًا/);
 });
 
@@ -22,8 +25,6 @@ test('role changes require an intentional role and action selection', () => {
   assert.match(controls, /!accountRoleSelectionComplete\(role, roleAction\)/);
 });
 
-test('non-destructive account changes do not add an unnecessary confirmation', () => {
-  assert.equal(accountChangeConfirmation('role', true, 'true'), null);
-  assert.equal(accountChangeConfirmation('status', false), null);
+test('incomplete role selections do not fabricate a confirmation', () => {
   assert.equal(accountChangeConfirmation('role', true, ''), null);
 });
