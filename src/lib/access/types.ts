@@ -23,6 +23,9 @@ export function parseAccessContext(value: unknown): AccessContext | null {
     || !Array.isArray(v.roles) || !v.roles.every((r) => typeof r === 'string' && isStaffRole(r))) return null;
   return v as AccessContext;
 }
+export function accountExitPath(context: Pick<AccessContext, 'roles'> | null): '/access' | '/staff/access' {
+  return context?.roles.length ? '/staff/access' : '/access';
+}
 export type AccessDecision = 'allow' | 'login' | 'disabled' | 'forbidden' | 'mfa' | 'reauth';
 export function staffAccessDecision(context: AccessContext | null, role?: StaffRole, recent = false): AccessDecision {
   if (!context) return 'login';
