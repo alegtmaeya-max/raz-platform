@@ -8,7 +8,6 @@ export type AccessResult = { kind: 'session'; db: Database; context: AccessConte
   | { kind: 'unconfigured' | 'anonymous' | 'unavailable' };
 
 function unavailable(stage: 'auth' | 'context' | 'contract' | 'transport', error?: { code?: unknown; status?: unknown }): AccessResult {
-  // Fixed stages and bounded status/code only: never identities, tokens, or provider messages.
   const code = typeof error?.code === 'string' && /^[a-zA-Z0-9_]{1,64}$/.test(error.code) ? error.code : 'unknown';
   const status = typeof error?.status === 'number' && Number.isInteger(error.status)
     && error.status >= 100 && error.status <= 599 ? error.status : 0;
@@ -16,7 +15,6 @@ function unavailable(stage: 'auth' | 'context' | 'contract' | 'transport', error
   return { kind: 'unavailable' };
 }
 
-// Never cache this lookup: revocations and role changes apply to the next request.
 export async function readAccess(): Promise<AccessResult> {
   const db = await serverSupabase();
   if (!db) return { kind: 'unconfigured' };
@@ -38,8 +36,8 @@ export async function requireStaff(role?: StaffRole) {
   if (access.kind !== 'session') redirect('/staff/access');
   const decision = staffAccessDecision(access.context, role);
   if (decision === 'login') redirect('/staff/access?session=expired');
-  if (decision === 'disabled') redirect('/access-denied?reason=disabled');
-  if (decision === 'forbidden') redirect('/access-denied');
+  if (decision === 'disabled') redirect('/access-denied?reason=disabled&portal=staff');
+  if (decision === 'forbidden') redirect('/access-denied?portal=staff');
   if (decision === 'mfa' || decision === 'reauth') redirect('/staff/mfa');
   return access;
 }
@@ -48,7 +46,7 @@ export async function requireLearner() {
   const access = await readAccess();
   if (access.kind === 'unavailable') throw new Error('Account access could not be verified');
   if (access.kind !== 'session') redirect('/access');
-  if (access.context.status === 'disabled') redirect('/access-denied?reason=disabled');
+  if (access.context.status === 'disabled') redirect('/access-denied?reason=disabled&portal=learner');
   if (!access.context.session_valid) redirect('/access?session=expired');
   return access;
 }
