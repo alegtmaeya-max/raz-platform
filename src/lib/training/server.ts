@@ -1,6 +1,6 @@
 import 'server-only';
 import { requireLearner, requireStaff } from '@/lib/access/server';
-import type { OfferingContext, TrainingCourseWorkspace, TrainingWorkspace } from './types';
+import type { OfferingContext, TrainingCoursePage, TrainingCourseWorkspace, TrainingWorkspace } from './types';
 import { UUID_PATTERN } from './validation';
 
 export async function readTrainingWorkspace(): Promise<TrainingWorkspace> {
@@ -9,6 +9,21 @@ export async function readTrainingWorkspace(): Promise<TrainingWorkspace> {
   const keys: Array<keyof TrainingWorkspace> = ['courses', 'offerings', 'categories', 'trainers', 'sessions', 'assignments', 'trainer_accounts'];
   if (error || !data || keys.some(key => !Array.isArray(data[key]))) throw new Error('Training workspace could not be loaded');
   return data as TrainingWorkspace;
+}
+export async function readTrainingCoursePage(input: { q: string; status: string; category: string; page: number; pageSize: number }): Promise<TrainingCoursePage> {
+  const { db } = await requireStaff('training_admin');
+  const { data, error } = await db.rpc('training_course_page', {
+    search_text: input.q,
+    filter_status: input.status,
+    filter_category_id: input.category || null,
+    page_number: input.page,
+    page_size: input.pageSize,
+  });
+  if (error || !data || !Array.isArray(data.courses) || !Array.isArray(data.categories)
+    || !Number.isSafeInteger(data.total) || !Number.isSafeInteger(data.page) || !Number.isSafeInteger(data.page_size)) {
+    throw new Error('Training course page could not be loaded');
+  }
+  return data as TrainingCoursePage;
 }
 export async function readTrainingCourseWorkspace(id: string): Promise<TrainingCourseWorkspace | null> {
   if (!UUID_PATTERN.test(id)) return null;
