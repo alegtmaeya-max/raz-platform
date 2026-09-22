@@ -40,3 +40,21 @@ test('audit presentation rejects arbitrary IDs, statuses, versions, events and n
     assert.deepEqual(trainingAuditDetails('training.category.create', { entity_id: 'bad', version }, true), [{ label: 'السجل', value: 'التصنيف' }]);
   }
 });
+
+
+test('audit presentation translates only allowlisted changed field names and ignores stored values', () => {
+  const details = {
+    entity_id: id,
+    previous_version: 4,
+    version: 5,
+    changed_fields: ['summary', 'title', 'email', 'title', 7],
+    changes: { email: { before: 'private@example.test', after: 'leak@example.test' } },
+  };
+  const rendered = trainingAuditDetails('training.course.update', details, true);
+  assert.deepEqual(rendered.find((item) => item.label === 'الحقول المتغيرة'), {
+    label: 'الحقول المتغيرة',
+    value: 'الملخص، العنوان',
+  });
+  assert.doesNotMatch(JSON.stringify(rendered), /private@example|leak@example|email|changes/);
+});
+
