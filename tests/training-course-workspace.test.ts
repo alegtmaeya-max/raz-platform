@@ -53,8 +53,11 @@ test('course workspace scopes detail reads and keeps unrelated training records 
     const secondOffering = await save(db, 'offering', offeringInput(second.id, '02'));
     const firstSession = await save(db, 'session', { offering_id: firstOffering.id, title: 'First session', starts_at: '2099-01-10T09:00:00Z', ends_at: '2099-01-10T11:00:00Z', active: true });
     const secondSession = await save(db, 'session', { offering_id: secondOffering.id, title: 'Second session', starts_at: '2099-02-10T09:00:00Z', ends_at: '2099-02-10T11:00:00Z', active: true });
-    await rpc(db, 'training_assign_trainer($1,$2,true,$3,$4)', [firstOffering.id, trainer.id, firstOffering.version, reason]);
-    await rpc(db, 'training_assign_trainer($1,$2,true,$3,$4)', [secondOffering.id, trainer.id, secondOffering.version, reason]);
+    const currentOfferings = await rpc<{ offerings: Row[] }>(db, 'training_workspace()');
+    const currentFirst = currentOfferings.offerings.find((row) => row.id === firstOffering.id)!;
+    const currentSecond = currentOfferings.offerings.find((row) => row.id === secondOffering.id)!;
+    await rpc(db, 'training_assign_trainer($1,$2,true,$3,$4)', [firstOffering.id, trainer.id, currentFirst.version, reason]);
+    await rpc(db, 'training_assign_trainer($1,$2,true,$3,$4)', [secondOffering.id, trainer.id, currentSecond.version, reason]);
 
     const scoped = await rpc<CourseWorkspace>(db, 'training_course_workspace($1)', [first.id]);
     assert.equal(scoped.course?.id, first.id);
