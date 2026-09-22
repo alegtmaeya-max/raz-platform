@@ -166,11 +166,13 @@ export function TransitionForm({ entity, item, onSuccess, hidePublish = entity =
       ...(entity === 'offering' && item.status === 'published' ? [{ status: 'closed', label: 'إغلاق التسجيل', tone: 'secondary' as const }] : []),
       { status: 'archived', label: entity === 'course' ? 'أرشفة الدورة' : 'أرشفة الدفعة', tone: 'secondary' as const },
     ];
-  return <><div className="training-transition-actions">{transitions.map((transition) => <TrainingForm key={`${item.id}:${transition.status}`} action={transitionTraining} blockWhenDirty recordVersion={item.version} defaults={{}} onSuccess={onSuccess} submitLabel={transition.label} submitTone={transition.tone} confirmationMessage={transition.status === 'archived' ? entity === 'course'
-    ? 'ستتوقف الدورة عن الظهور في الكتالوج. هل تريد أرشفتها؟'
-    : (item.occupied_seats ?? 0) > 0
-      ? 'ستتوقف الدفعة عن الظهور في الكتالوج، ولن يمكن استعادتها كمسودة ما دامت تسجيلاتها محفوظة. هل تريد أرشفتها؟'
-      : 'ستتوقف الدفعة عن الظهور في الكتالوج. هل تريد أرشفتها؟' : undefined}>
+  return <><div className="training-transition-actions">{transitions.map((transition) => <TrainingForm key={`${item.id}:${transition.status}`} action={transitionTraining} blockWhenDirty recordVersion={item.version} defaults={{}} onSuccess={onSuccess} submitLabel={transition.label} submitTone={transition.tone} confirmationMessage={transition.status === 'closed'
+    ? 'سيتوقف قبول تسجيلات جديدة في هذه الدفعة فورًا، مع بقاء وصول المسجلين الحاليين. هل تريد إغلاق التسجيل؟'
+    : transition.status === 'archived' ? entity === 'course'
+      ? 'ستتوقف الدورة عن الظهور في الكتالوج. هل تريد أرشفتها؟'
+      : (item.occupied_seats ?? 0) > 0
+        ? 'ستتوقف الدفعة عن الظهور في الكتالوج، ولن يمكن استعادتها كمسودة ما دامت تسجيلاتها محفوظة. هل تريد أرشفتها؟'
+        : 'ستتوقف الدفعة عن الظهور في الكتالوج. هل تريد أرشفتها؟' : undefined}>
     <HiddenField name="entity" value={entity} /><HiddenField name="entity_id" value={item.id} /><HiddenField name="expected_version" value={item.version} /><HiddenField name="new_status" value={transition.status} />
   </TrainingForm>)}</div><p className="hint">{entity === 'course' ? 'الأرشفة تخفي الدورة ودفعاتها من الكتالوج، مع الحفاظ على وصول المتدربين المسجلين.' : 'الإغلاق والأرشفة يوقفان ظهور الدفعة في الكتالوج، مع الحفاظ على وصول المسجلين إلى بياناتها.'}</p></>;
 }

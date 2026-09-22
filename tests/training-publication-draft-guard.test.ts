@@ -53,7 +53,8 @@ test('archive transitions require an explicit confirmation and explain an occupi
   const frame = readFileSync(new URL('../src/components/training/form.tsx', import.meta.url), 'utf8');
   const transitions = component(forms, 'TransitionForm');
 
-  assert.match(transitions, /confirmationMessage=\{transition\.status === 'archived'/);
+  assert.match(transitions, /confirmationMessage=\{transition\.status === 'closed'/);
+  assert.match(transitions, /transition\.status === 'archived'/);
   assert.match(transitions, /لن يمكن استعادتها كمسودة ما دامت تسجيلاتها محفوظة/);
   assert.match(frame, /if \(confirmationMessage && !window\.confirm\(confirmationMessage\)\) event\.preventDefault\(\)/);
   assert.ok(frame.indexOf("if (first) {") < frame.indexOf('window.confirm(confirmationMessage)'), 'field validation must run before archive confirmation');

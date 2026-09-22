@@ -14,12 +14,16 @@ test('public training state changes require an explicit confirmation', () => {
   const forms = readFileSync(new URL('../src/components/training/entity-forms.tsx', import.meta.url), 'utf8');
   const offering = component(forms, 'PublishOfferingForm', 'PublishCourseForm');
   const course = component(forms, 'PublishCourseForm', 'TransitionForm');
+  const transition = component(forms, 'TransitionForm');
 
   assert.match(offering, /confirmationMessage=\{confirmationMessage\}/);
   assert.match(offering, /ستظهر صفحة الدورة وهذه الدفعة للمتدربين/);
   assert.match(offering, /سيُعاد فتح التسجيل وفق موعده/);
   assert.match(offering, /ستظهر هذه الدفعة للمتدربين في صفحة الدورة/);
   assert.match(course, /confirmationMessage="ستظهر صفحة الدورة للمتدربين في الكتالوج دون نشر دفعاتها/);
+  assert.match(transition, /transition\.status === 'closed'/);
+  assert.match(transition, /سيتوقف قبول تسجيلات جديدة في هذه الدفعة فورًا/);
+  assert.match(transition, /بقاء وصول المسجلين الحاليين/);
 });
 
 test('training form validates and blocks drafts before asking for confirmation', () => {
