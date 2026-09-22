@@ -139,14 +139,19 @@ export function UnassignTrainerForm({ offering, trainer, validationData, onSucce
 
 export function PublishOfferingForm({ course, offering, onSuccess, disabled = false }: { course: TrainingCourse; offering: TrainingOffering; disabled?: boolean } & SuccessHandler) {
   if (course.status === 'archived' || offering.status === 'archived' || offering.status === 'published') return null;
-  return <TrainingForm key={offering.id} action={publishTrainingOffering} blockWhenDirty recordVersion={offering.version} defaults={{}} onSuccess={onSuccess} submitDisabled={disabled} submitLabel={course.status === 'draft' ? 'نشر الدورة والدفعة الآن' : offering.status === 'closed' ? 'إعادة فتح التسجيل' : 'نشر الدفعة الآن'}>
+  const confirmationMessage = course.status === 'draft'
+    ? 'ستظهر صفحة الدورة وهذه الدفعة للمتدربين، وسيصبح التسجيل متاحًا وفق موعده. هل تريد نشرهما الآن؟'
+    : offering.status === 'closed'
+      ? 'ستظهر هذه الدفعة مجددًا للمتدربين، وسيُعاد فتح التسجيل وفق موعده. هل تريد المتابعة؟'
+      : 'ستظهر هذه الدفعة للمتدربين في صفحة الدورة، وسيصبح التسجيل متاحًا وفق موعده. هل تريد نشرها الآن؟';
+  return <TrainingForm key={offering.id} action={publishTrainingOffering} blockWhenDirty recordVersion={offering.version} defaults={{}} onSuccess={onSuccess} submitDisabled={disabled} submitLabel={course.status === 'draft' ? 'نشر الدورة والدفعة الآن' : offering.status === 'closed' ? 'إعادة فتح التسجيل' : 'نشر الدفعة الآن'} confirmationMessage={confirmationMessage}>
     <HiddenField name="offering_id" value={offering.id} /><HiddenField name="expected_version" value={offering.version} /><HiddenField name="expected_course_version" value={course.version} />
   </TrainingForm>;
 }
 
 export function PublishCourseForm({ course, disabled = false }: { course: TrainingCourse; disabled?: boolean }) {
   if (course.status !== 'draft') return null;
-  return <TrainingForm action={transitionTraining} blockWhenDirty recordVersion={course.version} defaults={{}} submitDisabled={disabled} submitLabel="نشر صفحة الدورة الآن">
+  return <TrainingForm action={transitionTraining} blockWhenDirty recordVersion={course.version} defaults={{}} submitDisabled={disabled} submitLabel="نشر صفحة الدورة الآن" confirmationMessage="ستظهر صفحة الدورة للمتدربين في الكتالوج دون نشر دفعاتها. هل تريد نشرها الآن؟">
     <HiddenField name="entity" value="course" /><HiddenField name="entity_id" value={course.id} /><HiddenField name="expected_version" value={course.version} /><HiddenField name="new_status" value="published" />
   </TrainingForm>;
 }
