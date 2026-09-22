@@ -13,6 +13,7 @@ export type TrainingWorkspace = { courses: TrainingCourse[]; offerings: Training
 export type TrainingOfferingWorkspace = TrainingWorkspace;
 export type TrainingOverview = { course_count: number; draft_count: number; offering_count: number; published_offering_count: number; recent_courses: Array<TrainingCourse & { offering_count: number }>; next_offerings: Array<TrainingOffering & { course_title: string }> };
 export type TrainingCourseWorkspace = { course: TrainingCourse | null; offerings: TrainingOffering[]; categories: TrainingCategory[]; sessions: TrainingSession[]; assignments: TrainingAssignment[] };
+export type TrainingCourseCreateContext = { categories: TrainingCategory[] };
 export type TrainingCourseListItem = TrainingCourse & { offering_count: number; published_offering_count: number };
 export type TrainingCoursePage = { courses: TrainingCourseListItem[]; categories: TrainingCategory[]; total: number; page: number; page_size: number };
 export type TrainingActionResult = { error?: string; message?: string; id?: string; version?: number };

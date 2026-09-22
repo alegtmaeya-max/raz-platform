@@ -1,6 +1,6 @@
 import 'server-only';
 import { requireLearner, requireStaff } from '@/lib/access/server';
-import type { OfferingContext, TrainingCoursePage, TrainingCourseWorkspace, TrainingOfferingWorkspace, TrainingOverview, TrainingWorkspace } from './types';
+import type { OfferingContext, TrainingCourseCreateContext, TrainingCoursePage, TrainingCourseWorkspace, TrainingOfferingWorkspace, TrainingOverview, TrainingWorkspace } from './types';
 import { UUID_PATTERN } from './validation';
 
 export async function readTrainingWorkspace(): Promise<TrainingWorkspace> {
@@ -32,6 +32,12 @@ export async function readTrainingCoursePage(input: { q: string; status: string;
     throw new Error('Training course page could not be loaded');
   }
   return data as TrainingCoursePage;
+}
+export async function readTrainingCourseCreateContext(): Promise<TrainingCourseCreateContext> {
+  const { db } = await requireStaff('training_admin');
+  const { data, error } = await db.rpc('training_course_create_context');
+  if (error || !data || !Array.isArray(data.categories)) throw new Error('Training course create context could not be loaded');
+  return data as TrainingCourseCreateContext;
 }
 export async function readTrainingCourseWorkspace(id: string): Promise<TrainingCourseWorkspace | null> {
   if (!UUID_PATTERN.test(id)) return null;
