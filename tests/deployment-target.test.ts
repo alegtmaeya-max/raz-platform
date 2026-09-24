@@ -4,7 +4,7 @@ import {
   assertSafeDeploymentTarget,
   QA_PREVIEW_BRANCH,
   QA_SUPABASE_URL,
-} from '../src/lib/deployment-target.ts';
+} from '../src/lib/deployment-target';
 
 test('does not constrain non-QA branches', () => {
   assert.doesNotThrow(() =>
