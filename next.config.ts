@@ -1,5 +1,11 @@
 import type { NextConfig } from 'next';
+import { assertSafeDeploymentTarget } from './src/lib/deployment-target';
 import { isPublishableSupabaseKey } from './src/lib/public-supabase-key';
+
+assertSafeDeploymentTarget({
+  commitRef: process.env.VERCEL_GIT_COMMIT_REF,
+  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+});
 
 // Reject a misplaced server credential before Webpack can inline public env.
 const publishableKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
