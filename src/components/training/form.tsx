@@ -112,9 +112,10 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
       }
       if (confirmationMessage && !window.confirm(confirmationMessage)) event.preventDefault();
     }} onInvalidCapture={(event) => {
-      const field = event.target as HTMLInputElement;
+      const field = event.target;
+      if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
       touch(field.name);
-      revealField(event.currentTarget, field.name);
+      if (event.currentTarget.querySelector(':invalid') === field) revealField(event.currentTarget, field.name);
     }}>
       {draft.dirty && <div className="training-draft-status"><span>تعديلات غير محفوظة</span><button type="button" className="text-button" disabled={pending} onClick={() => {
         if (!window.confirm('التراجع عن التعديلات غير المحفوظة في هذا النموذج؟')) return;
