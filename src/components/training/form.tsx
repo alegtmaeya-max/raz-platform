@@ -33,7 +33,7 @@ function focusValidationSummary(form: HTMLFormElement, id: string) {
 export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ التغييرات', resetOnSuccess = false, createHref, onSuccess, recordVersion, submitTone = 'primary', submitDisabled = false, validationContext, requiredFields, blockWhenDirty = false, validationPresentation = 'fields', confirmationMessage }: {
   action: TrainingAction; defaults: Fields; children: React.ReactNode; submitLabel?: string; resetOnSuccess?: boolean; createHref?: string;
   onSuccess?: (result: TrainingActionResult) => void; recordVersion?: number; submitTone?: 'primary' | 'secondary' | 'danger'; submitDisabled?: boolean;
-  validationContext?: TrainingInputContext; requiredFields?: Record<string, string>; blockWhenDirty?: boolean; validationPresentation?: 'fields' | 'action'; confirmationMessage?: string;
+  validationContext?: TrainingInputContext; requiredFields?: Record<string, string>; blockWhenDirty?: boolean; validationPresentation?: 'fields' | 'action'; confirmationMessage?: string | ((form: FormData) => string | undefined);
 }) {
   const [draft, dispatch] = useReducer(trainingDraftReducer, { defaults, recordVersion }, (initial) => createTrainingDraft(initial.defaults, initial.recordVersion));
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -110,7 +110,8 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
         else requestAnimationFrame(() => focusValidationSummary(form, validationId));
         return;
       }
-      if (confirmationMessage && !window.confirm(confirmationMessage)) event.preventDefault();
+      const confirmation = typeof confirmationMessage === 'function' ? confirmationMessage(new FormData(event.currentTarget)) : confirmationMessage;
+      if (confirmation && !window.confirm(confirmation)) event.preventDefault();
     }} onInvalidCapture={(event) => {
       const field = event.target;
       if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;

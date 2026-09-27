@@ -31,8 +31,8 @@ test('training form validates and blocks drafts before asking for confirmation',
   const submit = form.slice(form.indexOf('onSubmit={(event)'), form.indexOf('onInvalidCapture'));
 
   assert.ok(submit.indexOf('if (blockedByDraft)') < submit.indexOf('const currentErrors'));
-  assert.ok(submit.indexOf('const currentErrors') < submit.indexOf('window.confirm(confirmationMessage)'));
-  assert.match(submit, /if \(confirmationMessage && !window\.confirm\(confirmationMessage\)\) event\.preventDefault\(\)/);
+  assert.ok(submit.indexOf('const currentErrors') < submit.indexOf("typeof confirmationMessage === 'function'"));
+  assert.match(submit, /if \(confirmation && !window\.confirm\(confirmation\)\) event\.preventDefault\(\)/);
 });
 
 test('editing content already visible to learners requires an impact confirmation', () => {

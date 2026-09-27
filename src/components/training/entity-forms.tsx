@@ -5,6 +5,7 @@ import { toMakkahInput } from '@/lib/training/validation';
 import type { TrainingInputContext } from '@/lib/training/input-validation';
 import type { TrainingActionResult, TrainingCategory, TrainingTrainer, TrainingCourse, TrainingOffering, TrainingSession, TrainerAccount } from '@/lib/training/types';
 import { HiddenField, SelectField, TextField, TrainingForm } from './form';
+import { trainerAccessChangeConfirmation } from './form-controls';
 
 type SuccessHandler = { onSuccess?: (result: TrainingActionResult) => void };
 type AssignmentValidationData = Pick<TrainingInputContext, 'sessions' | 'trainers' | 'assignments' | 'offerings' | 'trainerAccounts'>;
@@ -42,7 +43,10 @@ export function CategoryForm({ item, courses, onSuccess }: { item?: TrainingCate
 
 export function TrainerForm({ item, accounts, trainers, assignedOfferings, onSuccess }: { item?: TrainingTrainer; accounts: TrainerAccount[]; trainers?: TrainingTrainer[]; assignedOfferings?: TrainingOffering[] } & SuccessHandler) {
   const linkedAccountPresent = !item?.user_id || accounts.some((account) => account.user_id === item.user_id);
-  return <TrainingForm key={item?.id ?? 'new-trainer'} action={saveTraining} validationContext={{ entity: 'trainer', creating: !item, recordId: item?.id, trainerAccounts: accounts, trainers, assignedOfferings }} recordVersion={item?.version ?? 0} defaults={{ display_name: item?.display_name ?? '', bio: item?.bio ?? '', specialty: item?.specialty ?? '', user_id: item?.user_id ?? '', active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ ملف المدرب' : 'إضافة المدرب'}>
+  return <TrainingForm key={item?.id ?? 'new-trainer'} action={saveTraining} validationContext={{ entity: 'trainer', creating: !item, recordId: item?.id, trainerAccounts: accounts, trainers, assignedOfferings }} recordVersion={item?.version ?? 0} defaults={{ display_name: item?.display_name ?? '', bio: item?.bio ?? '', specialty: item?.specialty ?? '', user_id: item?.user_id ?? '', active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ ملف المدرب' : 'إضافة المدرب'} confirmationMessage={item ? (form) => trainerAccessChangeConfirmation(
+    { userId: item.user_id, active: item.active },
+    { userId: String(form.get('user_id') ?? ''), active: String(form.get('active') ?? '') },
+  ) : undefined}>
     <EntityIdentity entity="trainer" item={item} /><div className="training-form-grid">
       <TextField name="display_name" label="اسم المدرب" required minLength={2} maxLength={160} />
       <TextField name="specialty" label="التخصص (اختياري)" maxLength={300} placeholder="مثل: تطوير القيادات" />
