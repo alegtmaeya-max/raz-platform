@@ -6,6 +6,13 @@ type AuthFailure = { status?: number; code?: string; name?: string };
 const requestAccepted = 'إذا كان الرقم مرتبطًا بتسجيل قائم، فسيصلك رمز التحقق.';
 const limited = 'وصلت إلى حد المحاولات. انتظر قليلًا ثم حاول مجددًا.';
 const unavailable = 'تعذر الاتصال بخدمة الدخول. حاول مرة أخرى لاحقًا.';
+const maskedRequestFailures = new Set([
+  'user_not_found',
+  'otp_disabled',
+  'signup_disabled',
+  'user_banned',
+  'invalid_credentials',
+]);
 
 function serviceFailure(error: AuthFailure): string | null {
   if (error.status === 429 || error.code === 'over_request_rate_limit' || error.code === 'over_sms_send_rate_limit') return limited;
@@ -18,11 +25,16 @@ function serviceFailure(error: AuthFailure): string | null {
 export async function requestPhoneCode(auth: PhoneAuth, phone: string, captcha: string): Promise<{ showCodeEntry: boolean; message: string }> {
   try {
     const { error } = await auth.signInWithOtp({ phone, options: { shouldCreateUser: false, captchaToken: captcha } });
-    const failure = error ? serviceFailure(error) : null;
-    if (failure) return { showCodeEntry: false, message: failure };
-    // Preserve identical feedback for accepted requests and account-specific rejections.
-    // In particular, otp_disabled can also reject creation of an unknown account.
-    // This UI does not establish a provider-side rate limit or signup policy.
+    if (error) {
+      const failure = serviceFailure(error);
+      if (failure) return { showCodeEntry: false, message: failure };
+      if (!error.code || !maskedRequestFailures.has(error.code)) {
+        return { showCodeEntry: false, message: unavailable };
+      }
+    }
+    // Preserve identical feedback for accepted requests and known account-specific
+    // rejections only. In particular, otp_disabled can also reject creation of an
+    // unknown account. Unknown provider failures must not advance the UI.
     return { showCodeEntry: true, message: requestAccepted };
   } catch {
     return { showCodeEntry: false, message: unavailable };
