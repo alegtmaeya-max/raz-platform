@@ -27,7 +27,7 @@ begin
     and new.revoked_at is not null
     and private.training_account_has_live_assignment(old.user_id) then
     raise exception 'Unassign trainer from published offerings before revoking trainer role'
-      using errcode = '23514';
+      using errcode = '23514', hint = 'RAZ_TRAINER_ROLE_ASSIGNED';
   end if;
   return new;
 end;
@@ -45,7 +45,7 @@ begin
     and new.status <> 'active'
     and private.training_account_has_live_assignment(old.user_id) then
     raise exception 'Unassign trainer from published offerings before disabling account'
-      using errcode = '23514';
+      using errcode = '23514', hint = 'RAZ_TRAINER_ACCOUNT_ASSIGNED';
   end if;
   return new;
 end;

@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { readAccess } from '@/lib/access/server';
+import { accountChangeFailure } from '@/lib/access/account-change-errors';
 import { isStaffRole, staffAccessDecision, validChangeInput, type ActionResult } from '@/lib/access/types';
 
 type Change = 'role' | 'status' | 'sessions';
@@ -10,7 +11,7 @@ async function changeAccount(form: FormData, change: Change): Promise<ActionResu
   const access = await readAccess();
   if (access.kind !== 'session') return { error: 'تعذر التحقق من الجلسة. أعد تسجيل الدخول ثم حاول مجددًا.' };
   const decision = staffAccessDecision(access.context, 'system_admin', true);
-  if (decision === 'reauth' || decision === 'mfa') return { error: 'يلزم تأكيد التحقق الإضافي مجددًا قبل هذا الإجراء.' };
+  if (decision === 'reauth' || decision === 'mfa') return { error: 'يلزم تأكيد التحقق الإضافي مجددًا قبل هذا الإجراء.', mfa: true };
   if (decision !== 'allow') return { error: 'هذه العملية غير متاحة لصلاحيات حسابك الحالية.' };
   const params = { target_user_id: input.userId, reason: input.reason };
   const enabled = form.get('enabled');
@@ -25,10 +26,7 @@ async function changeAccount(form: FormData, change: Change): Promise<ActionResu
   } else {
     result = await access.db.rpc('admin_revoke_sessions', params);
   }
-  if (result.error) {
-    // Keep SQL, provider details and personal fields out of client errors.
-    return { error: 'لم يُحفظ التغيير. قد تكون الصلاحية أو حالة الحساب تغيرت، أو يمنع الإجراء حماية آخر مدير. أعد التحقق وحدّث الصفحة.' };
-  }
+  if (result.error) return accountChangeFailure(result.error);
   revalidatePath('/admin/accounts'); revalidatePath('/admin/audit'); revalidatePath('/admin', 'layout');
   return { message: change === 'sessions' ? 'تم سحب وصول الجلسات الحالية. يستطيع صاحب الحساب تسجيل الدخول من جديد إذا كان مفعّلًا.' : 'تم حفظ التغيير وتسجيل الإجراء.' };
 }

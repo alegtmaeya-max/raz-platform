@@ -70,11 +70,21 @@ test('published trainer assignment blocks role revocation and account disable un
     await asUser(db, 1, { aal: 'aal2' });
     await assert.rejects(
       db.query('select public.admin_set_role($1,$2,false,$3)', [userId(3), 'trainer', reason]),
-      /Unassign trainer from published offerings before revoking trainer role/,
+      (error: Error & { code?: string; hint?: string }) => {
+        assert.match(error.message, /Unassign trainer from published offerings before revoking trainer role/);
+        assert.equal(error.code, '23514');
+        assert.equal(error.hint, 'RAZ_TRAINER_ROLE_ASSIGNED');
+        return true;
+      },
     );
     await assert.rejects(
       db.query('select public.admin_set_account_status($1,false,$2)', [userId(3), reason]),
-      /Unassign trainer from published offerings before disabling account/,
+      (error: Error & { code?: string; hint?: string }) => {
+        assert.match(error.message, /Unassign trainer from published offerings before disabling account/);
+        assert.equal(error.code, '23514');
+        assert.equal(error.hint, 'RAZ_TRAINER_ACCOUNT_ASSIGNED');
+        return true;
+      },
     );
 
     await db.exec('reset role;');
