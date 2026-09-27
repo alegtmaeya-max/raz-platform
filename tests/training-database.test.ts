@@ -292,6 +292,7 @@ test('M2 occupied seats protect capacity and terms; archived enrollment retains 
       await db.query('insert into public.enrollments(learner_id,offering_id,status) values($1,$2,$3)', [userId(n), offering.id, status]);
     }
     await asUser(db, 2, { aal: 'aal2' });
+    data.course = await save(db, 'course', { ...fields(data.course, courseFields), title: 'Renamed training fixture' }, data.course.version);
     offering = await current(db, offering.id);
     assert.equal(offering.occupied_seats, 2);
     await assert.rejects(save(db, 'offering', { ...fields(offering, offeringFields), capacity: 1 }, offering.version), /below occupied/);
@@ -310,9 +311,13 @@ test('M2 occupied seats protect capacity and terms; archived enrollment retains 
     assert.equal(own.enrollment.accepted_terms_version_id, initialTerms);
     assert.equal(own.terms.price_halalas, 12500);
     assert.equal(own.sessions.length, 1);
-    assert.equal((await rpc<Row[]>(db, 'training_my_enrollments()')).length, 1);
+    const history = await rpc<Array<Row & { course_title: string }>>(db, 'training_my_enrollments()');
+    assert.equal(history.length, 1);
+    assert.equal(history[0].course_title, 'Training fixture');
     await asUser(db, 8);
-    assert.equal((await rpc<Row[]>(db, 'training_my_enrollments()'))[0].status, 'pending');
+    const pendingHistory = await rpc<Array<Row & { course_title: string }>>(db, 'training_my_enrollments()');
+    assert.equal(pendingHistory[0].status, 'pending');
+    assert.equal(pendingHistory[0].course_title, 'Training fixture');
     await assert.rejects(rpc(db, 'training_offering_context($1)', [offering.id]), /access denied/);
     await asAnon(db);
     assert.deepEqual((await rpc<{ courses: Row[]; offerings: Row[] }>(db, 'training_catalog()')).offerings, []);

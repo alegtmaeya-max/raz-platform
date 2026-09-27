@@ -56,6 +56,6 @@ Validation errors use SQLSTATE `22023` or constraint codes (`23514`,`23505`,`235
 
 `training_my_offerings()` → array `{id,course_title,starts_at,ends_at,status}` for currently assigned verified trainers only. No center-wide access or learner data.
 
-`training_my_enrollments()` → array `{id,status,offering_id,course_title,starts_at,ends_at}` for the current active session's own enrollments (all statuses). Offering detail remains restricted to active/completed enrollments.
+`training_my_enrollments()` → array `{id,status,offering_id,course_title,starts_at,ends_at}` for the current active session's own enrollments (all statuses). `course_title` is read from the immutable terms accepted by that enrollment; the current course title is used only as a compatibility fallback if a legacy snapshot lacks the field. Offering detail remains restricted to active/completed enrollments.
 
 Session writes also increment their parent offering's version; callers should refresh the workspace after every mutation. Draft schedule conflicts are rejected during editing whenever they overlap an already published/closed assigned offering, and always at publication. Archived-course hiding takes effect immediately in the public catalog without deleting related offerings or enrollment history.
