@@ -41,6 +41,13 @@ export function trainerAccessChangeConfirmation(
   return undefined;
 }
 
+export function publishedCourseChangeConfirmation(currentSlug: string, submittedSlug: string) {
+  if (submittedSlug.trim() !== currentSlug) {
+    return 'سيغيّر هذا الحفظ رابط الدورة المنشورة، وقد تتوقف الروابط التي سبق مشاركتها عن العمل. هل تريد المتابعة؟';
+  }
+  return 'ستظهر التغييرات المحفوظة فورًا للمتدربين في صفحة الدورة المنشورة. هل تريد حفظها الآن؟';
+}
+
 // A draft and its concurrency token are one snapshot. Refreshes from another
 // form may replace untouched state, but must never attach a newer token to an
 // older unsaved payload. The database can then reject an actual stale write.

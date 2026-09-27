@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { publishedCourseChangeConfirmation } from '../src/components/training/form-controls';
 
 function component(source: string, name: string, nextName?: string) {
   const start = source.indexOf(`export function ${name}`);
@@ -44,7 +45,7 @@ test('editing content already visible to learners requires an impact confirmatio
   const unassignment = component(forms, 'UnassignTrainerForm', 'PublishOfferingForm');
 
   assert.match(course, /confirmationMessage=\{item\?\.status === 'published'/);
-  assert.match(course, /ستظهر التغييرات المحفوظة فورًا للمتدربين/);
+  assert.match(course, /publishedCourseChangeConfirmation\(item\.slug/);
   for (const source of [offering, session, assignment, unassignment]) {
     assert.match(source, /confirmationMessage=\{(?:item\?\.|offering\.)status === 'published'/);
     assert.match(source, /status === 'closed'/);
@@ -53,4 +54,15 @@ test('editing content already visible to learners requires an impact confirmatio
   assert.match(session, /المسجلون الحاليون/);
   assert.match(assignment, /للمسجلين الحاليين/);
   assert.match(unassignment, /المسجلون الحاليون/);
+});
+
+test('published course link changes explain the broken-link impact', () => {
+  assert.match(
+    publishedCourseChangeConfirmation('leadership', 'leadership-advanced'),
+    /تتوقف الروابط التي سبق مشاركتها عن العمل/,
+  );
+  assert.match(
+    publishedCourseChangeConfirmation('leadership', 'leadership'),
+    /ستظهر التغييرات المحفوظة فورًا للمتدربين/,
+  );
 });

@@ -5,7 +5,7 @@ import { toMakkahInput } from '@/lib/training/validation';
 import type { TrainingInputContext } from '@/lib/training/input-validation';
 import type { TrainingActionResult, TrainingCategory, TrainingTrainer, TrainingCourse, TrainingOffering, TrainingSession, TrainerAccount } from '@/lib/training/types';
 import { HiddenField, SelectField, TextField, TrainingForm } from './form';
-import { trainerAccessChangeConfirmation } from './form-controls';
+import { publishedCourseChangeConfirmation, trainerAccessChangeConfirmation } from './form-controls';
 
 type SuccessHandler = { onSuccess?: (result: TrainingActionResult) => void };
 type AssignmentValidationData = Pick<TrainingInputContext, 'sessions' | 'trainers' | 'assignments' | 'offerings' | 'trainerAccounts'>;
@@ -65,7 +65,7 @@ export function TrainerForm({ item, accounts, trainers, assignedOfferings, onSuc
 
 export function CourseForm({ item, categories, onSuccess, redirectOnCreate = true }: { item?: TrainingCourse; categories: TrainingCategory[]; redirectOnCreate?: boolean } & SuccessHandler) {
   if (item?.status === 'archived') return <p className="notice">الدورة مؤرشفة ومحفوظة للقراءة. استعدها كمسودة قبل تعديل محتواها.</p>;
-  return <TrainingForm key={item?.id ?? 'new-course'} action={saveTraining} validationContext={{ entity: 'course', creating: !item, courseStatus: item?.status, categories }} recordVersion={item?.version ?? 0} defaults={{ title: item?.title ?? '', slug: item?.slug ?? '', summary: item?.summary ?? '', outcomes: item?.outcomes.join('\n') ?? '', audience: item?.audience ?? '', prerequisites: item?.prerequisites ?? '', category_id: item?.category_id ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/courses' : undefined} submitLabel={item ? 'حفظ بيانات الدورة' : 'حفظ الدورة والمتابعة'} confirmationMessage={item?.status === 'published' ? 'ستظهر التغييرات المحفوظة فورًا للمتدربين في صفحة الدورة المنشورة. هل تريد حفظها الآن؟' : undefined}>
+  return <TrainingForm key={item?.id ?? 'new-course'} action={saveTraining} validationContext={{ entity: 'course', creating: !item, courseStatus: item?.status, categories }} recordVersion={item?.version ?? 0} defaults={{ title: item?.title ?? '', slug: item?.slug ?? '', summary: item?.summary ?? '', outcomes: item?.outcomes.join('\n') ?? '', audience: item?.audience ?? '', prerequisites: item?.prerequisites ?? '', category_id: item?.category_id ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/courses' : undefined} submitLabel={item ? 'حفظ بيانات الدورة' : 'حفظ الدورة والمتابعة'} confirmationMessage={item?.status === 'published' ? (form) => publishedCourseChangeConfirmation(item.slug, String(form.get('slug') ?? '')) : undefined}>
     <EntityIdentity entity="course" item={item} />
     <div className="training-form-grid">
       <TextField name="title" label="اسم الدورة" required minLength={3} maxLength={180} wide placeholder="اكتب اسمًا واضحًا يعرّف بالدورة" />
