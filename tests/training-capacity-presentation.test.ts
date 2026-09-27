@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { offeringSeatSummary } from '../src/lib/training/capacity.ts';
+import { offeringSeatSummary } from '../src/lib/training/capacity';
 
 test('summarizes occupied and available seats for operators', () => {
   assert.deepEqual(offeringSeatSummary(20, 0), { capacity: 20, occupied: 0, available: 20 });
