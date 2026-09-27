@@ -34,3 +34,23 @@ test('training form validates and blocks drafts before asking for confirmation',
   assert.ok(submit.indexOf('const currentErrors') < submit.indexOf('window.confirm(confirmationMessage)'));
   assert.match(submit, /if \(confirmationMessage && !window\.confirm\(confirmationMessage\)\) event\.preventDefault\(\)/);
 });
+
+test('editing content already visible to learners requires an impact confirmation', () => {
+  const forms = readFileSync(new URL('../src/components/training/entity-forms.tsx', import.meta.url), 'utf8');
+  const course = component(forms, 'CourseForm', 'OfferingForm');
+  const offering = component(forms, 'OfferingForm', 'SessionForm');
+  const session = component(forms, 'SessionForm', 'TrainerAssignmentForm');
+  const assignment = component(forms, 'TrainerAssignmentForm', 'UnassignTrainerForm');
+  const unassignment = component(forms, 'UnassignTrainerForm', 'PublishOfferingForm');
+
+  assert.match(course, /confirmationMessage=\{item\?\.status === 'published'/);
+  assert.match(course, /ستظهر التغييرات المحفوظة فورًا للمتدربين/);
+  for (const source of [offering, session, assignment, unassignment]) {
+    assert.match(source, /confirmationMessage=\{(?:item\?\.|offering\.)status === 'published'/);
+    assert.match(source, /status === 'closed'/);
+  }
+  assert.match(offering, /المسجلون الحاليون/);
+  assert.match(session, /المسجلون الحاليون/);
+  assert.match(assignment, /للمسجلين الحاليين/);
+  assert.match(unassignment, /المسجلون الحاليون/);
+});
