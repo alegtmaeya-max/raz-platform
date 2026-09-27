@@ -375,3 +375,29 @@ test('M2 migration backfills pre-existing enrollments to their original immutabl
     assert.deepEqual((await rpc<{ courses: Row[] }>(db, 'training_catalog()')).courses, []);
   } finally { await db.close(); }
 });
+
+test('M2 course rename refreshes archived offering terms before a later restore and enrollment', async () => {
+  const db = await fixture();
+  try {
+    const data = await publishable(db);
+    let offering = await transition(db, 'offering', data.offering, 'published');
+    const initialTerms = offering.terms_version_id;
+    offering = await transition(db, 'offering', offering, 'archived');
+    let course = await transition(db, 'course', data.course, 'archived');
+    course = await transition(db, 'course', course, 'draft');
+    course = await save(db, 'course', { ...fields(course, courseFields), title: 'Restored training fixture' }, course.version);
+    offering = await current(db, offering.id);
+    assert.notEqual(offering.terms_version_id, initialTerms);
+    course = await transition(db, 'course', course, 'published');
+    offering = await transition(db, 'offering', offering, 'draft');
+    offering = await transition(db, 'offering', offering, 'published');
+    await db.exec('reset role;');
+    await createUser(db, 9);
+    await db.query('insert into public.enrollments(learner_id,offering_id,status) values($1,$2,$3)', [userId(9), offering.id, 'active']);
+    await asUser(db, 9);
+    const history = await rpc<Array<Row & { course_title: string }>>(db, 'training_my_enrollments()');
+    assert.equal(history[0].course_title, 'Restored training fixture');
+    const details = await rpc<{ terms: { course_title: string } }>(db, 'training_offering_context($1)', [offering.id]);
+    assert.equal(details.terms.course_title, 'Restored training fixture');
+  } finally { await db.close(); }
+});

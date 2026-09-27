@@ -10,7 +10,7 @@ begin
   for target_offering in
     select id
     from public.offerings
-    where course_id=new.id and status<>'archived'
+    where course_id=new.id
     order by id
   loop
     perform private.training_terms_snapshot(target_offering);
