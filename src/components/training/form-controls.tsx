@@ -28,6 +28,26 @@ export function trainingDraftAnnouncement(hasUnsaved: boolean) {
   return hasUnsaved ? 'لديك تعديلات غير محفوظة. احفظ كل نموذج عدّلته أو تراجع عن تعديلاته قبل تنفيذ إجراءات النشر والحالة والإسناد.' : '';
 }
 
+export function trainerAccessChangeConfirmation(
+  current: { userId: string | null; active: boolean },
+  submitted: { userId: string; active: string },
+) {
+  if (submitted.userId !== (current.userId ?? '')) {
+    return 'سيغيّر هذا الحفظ ربط حساب الدخول بملف المدرب، وقد يغيّر وصوله إلى الدفعات المسندة. هل تريد المتابعة؟';
+  }
+  if ((submitted.active === 'true') !== current.active) {
+    return 'سيغيّر هذا الحفظ حالة تفعيل ملف المدرب وأهليته للإسناد والنشر. هل تريد المتابعة؟';
+  }
+  return undefined;
+}
+
+export function publishedCourseChangeConfirmation(currentSlug: string, submittedSlug: string) {
+  if (submittedSlug.trim() !== currentSlug) {
+    return 'سيغيّر هذا الحفظ رابط الدورة المنشورة، وقد تتوقف الروابط التي سبق مشاركتها عن العمل. هل تريد المتابعة؟';
+  }
+  return 'ستظهر التغييرات المحفوظة فورًا للمتدربين في صفحة الدورة المنشورة. هل تريد حفظها الآن؟';
+}
+
 // A draft and its concurrency token are one snapshot. Refreshes from another
 // form may replace untouched state, but must never attach a newer token to an
 // older unsaved payload. The database can then reject an actual stale write.

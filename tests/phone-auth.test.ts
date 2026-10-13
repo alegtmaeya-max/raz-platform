@@ -32,6 +32,17 @@ test('OTP requests keep access-only creation disabled and hide account-specific 
   }
 });
 
+test('unknown OTP request rejections cannot advance to code entry', async () => {
+  for (const [status, code] of [[400, 'unknown_future_error'], [401, 'bad_jwt'], [403, 'forbidden']] as const) {
+    const backend = provider(status, { code, msg: 'private provider detail' });
+    const result = await requestPhoneCode(backend.auth, phone, 'test-captcha');
+    assert.equal(result.showCodeEntry, false, code);
+    assert.match(result.message, /تعذر الاتصال بخدمة الدخول/);
+    assert.equal(result.message.includes('private provider detail'), false);
+    assert.equal(backend.requests.length, 1);
+  }
+});
+
 test('a rejected CAPTCHA or unavailable provider cannot advance to OTP entry', async () => {
   for (const [status, code] of [[400, 'captcha_failed'], [400, 'phone_provider_disabled'], [500, 'unexpected_failure'], [503, 'unexpected_failure'], [408, 'request_timeout']] as const) {
     const backend = provider(status, { code, msg: 'private provider detail' });

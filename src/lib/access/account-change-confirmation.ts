@@ -5,16 +5,17 @@ export function accountRoleSelectionComplete(role: string, roleAction: string) {
 }
 
 export function accountChangeConfirmation(kind: AccountChangeKind, active: boolean, roleAction = '', roleLabel = ''): string | null {
-  if (kind === 'role' && roleAction === 'true') {
-    return `سيُمنح دور «${roleLabel || 'الدور المحدد'}» لهذا الحساب، وسيتمكن صاحبه من الوظائف المرتبطة به. هل تريد المتابعة؟`;
+  if (kind === 'role' && roleAction === 'true' && roleLabel) {
+    return `سيُمنح دور «${roleLabel}» لهذا الحساب، وسيحصل صاحبه على الصلاحيات المرتبطة به فورًا. هل تريد المتابعة؟`;
   }
   if (kind === 'role' && roleAction === 'false') {
     return `سيُسحب دور «${roleLabel || 'الدور المحدد'}» من الحساب، وقد يفقد صاحبه الوصول إلى الوظائف المرتبطة به. هل تريد المتابعة؟`;
   }
-  if (kind === 'status') {
-    return active
-      ? 'سيُوقف الحساب وتُرفض صلاحياته حتى إعادة تفعيله. هل تريد المتابعة؟'
-      : 'سيُعاد تفعيل الحساب، وستعود أدواره الحالية إلى العمل. هل تريد المتابعة؟';
+  if (kind === 'status' && active) {
+    return 'سيُوقف الحساب وتُرفض صلاحياته حتى إعادة تفعيله. هل تريد المتابعة؟';
+  }
+  if (kind === 'status' && !active) {
+    return 'سيُعاد تفعيل الحساب، وقد يستعيد صاحبه الأدوار والصلاحيات الممنوحة له فورًا. هل تريد المتابعة؟';
   }
   if (kind === 'sessions') {
     return 'ستُسحب الجلسات الحالية، وسيحتاج صاحب الحساب إلى تسجيل الدخول مجددًا. هل تريد المتابعة؟';

@@ -7,7 +7,7 @@ All RPC argument names below are exact. Timestamps are ISO 8601 instants (UTC tr
 - category: `id,name,slug,description,active,version`.
 - trainer: `id,display_name,bio,specialty,user_id` (nullable linked active trainer-role account), `active,version`.
 - course: `id,slug,title,summary,outcomes` (string array), `audience,prerequisites,category_id` (nullable in draft), `status,version`.
-- offering: `id,course_id,starts_at,ends_at,registration_opens_at,registration_closes_at,delivery_mode` (`online|in_person`), `location` (public description, never meeting credentials), `price_halalas,capacity,attendance_threshold_bps,completion_requirements` (text), `status,version`. Additional readonly fields: `currency` (`SAR`), `occupied_seats`, `terms_version_id`.
+- offering: `id,course_id,starts_at,ends_at,registration_opens_at,registration_closes_at,delivery_mode` (`online|in_person`), `location` (public description, never meeting credentials), `price_halalas,capacity,attendance_threshold_bps,completion_requirements` (text), `status,version`. Additional readonly fields: `currency` (`SAR`), `occupied_seats`, `terms_version_id`. The offering editor presents total, occupied, and available seats separately; available seats are clamped to zero for defensive display if legacy data ever exceeds capacity.
 - session: `id,offering_id,title,starts_at,ends_at,version,active`. `active` defaults true on create; false cancels a session, preserving history. No meeting URL, password or attendee list is stored here.
 - assignment: `offering_id,trainer_id,active` (`trainer_id` is the trainer profile UUID, not an Auth UUID). Assignments are toggled through the assignment RPC and increment the offering version.
 - trainer_account: `user_id,full_name,email` for active, confirmed, nondeleted accounts with a currently active `trainer` role. Available only to training administrators in the workspace.
@@ -56,6 +56,6 @@ Validation errors use SQLSTATE `22023` or constraint codes (`23514`,`23505`,`235
 
 `training_my_offerings()` → array `{id,course_title,starts_at,ends_at,status}` for currently assigned verified trainers only. No center-wide access or learner data.
 
-`training_my_enrollments()` → array `{id,status,offering_id,course_title,starts_at,ends_at}` for the current active session's own enrollments (all statuses). Offering detail remains restricted to active/completed enrollments.
+`training_my_enrollments()` → array `{id,status,offering_id,course_title,starts_at,ends_at}` for the current active session's own enrollments (all statuses). `course_title` is read from the immutable terms accepted by that enrollment; the current course title is used only as a compatibility fallback if a legacy snapshot lacks the field. Offering detail remains restricted to active/completed enrollments.
 
 Session writes also increment their parent offering's version; callers should refresh the workspace after every mutation. Draft schedule conflicts are rejected during editing whenever they overlap an already published/closed assigned offering, and always at publication. Archived-course hiding takes effect immediately in the public catalog without deleting related offerings or enrollment history.

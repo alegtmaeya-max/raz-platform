@@ -7,7 +7,7 @@ export type AccessContext = {
   user_id: string; status: 'active' | 'disabled'; session_valid: boolean;
   roles: StaffRole[]; aal: string; staff_verified: boolean; mfa_recent: boolean;
 };
-export type ActionResult = { error?: string; message?: string };
+export type ActionResult = { error?: string; message?: string; mfa?: boolean };
 export function isDefinitivelyInvalidSession(error: { name?: string; code?: string } | null): boolean {
   return Boolean(error && (error.name === 'AuthSessionMissingError' || error.code === 'bad_jwt' || error.code === 'user_not_found'));
 }

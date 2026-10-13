@@ -109,6 +109,13 @@ test('action-only validation focuses its summary after a blocked submit', () => 
   assert.match(formSource, /tabIndex=\{validationPresentation === 'action' \? -1 : undefined\}/);
 });
 
+test('native validation keeps focus on the first invalid training field', () => {
+  const formSource = readFileSync(new URL('../src/components/training/form.tsx', import.meta.url), 'utf8');
+  assert.match(formSource, /touch\(field\.name\);/);
+  assert.match(formSource, /querySelector\(':invalid'\) === field/);
+  assert.match(formSource, /revealField\(event\.currentTarget, field\.name\)/);
+});
+
 
 test('dirty training forms expose a concise assistive status announcement', () => {
   assert.equal(trainingDraftAnnouncement(false), '');

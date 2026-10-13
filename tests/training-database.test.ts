@@ -292,15 +292,23 @@ test('M2 occupied seats protect capacity and terms; archived enrollment retains 
       await db.query('insert into public.enrollments(learner_id,offering_id,status) values($1,$2,$3)', [userId(n), offering.id, status]);
     }
     await asUser(db, 2, { aal: 'aal2' });
+    data.course = await save(db, 'course', { ...fields(data.course, courseFields), title: 'Renamed training fixture' }, data.course.version);
     offering = await current(db, offering.id);
-    assert.equal(offering.occupied_seats, 2);
+    assert.notEqual(offering.terms_version_id, initialTerms);
+    await db.exec('reset role;');
+    await createUser(db, 9);
+    await db.query('insert into public.enrollments(learner_id,offering_id,status) values($1,$2,$3)', [userId(9), offering.id, 'active']);
+    const renamedTerms = offering.terms_version_id;
+    await asUser(db, 2, { aal: 'aal2' });
+    offering = await current(db, offering.id);
+    assert.equal(offering.occupied_seats, 3);
     await assert.rejects(save(db, 'offering', { ...fields(offering, offeringFields), capacity: 1 }, offering.version), /below occupied/);
     for (const patch of [{ price_halalas: 0 }, { completion_requirements: 'Changed requirements' }, { starts_at: '2099-01-10T08:00:00Z' }]) {
       await assert.rejects(save(db, 'offering', { ...fields(offering, offeringFields), ...patch }, offering.version), /Occupied offering terms/);
     }
     await assert.rejects(save(db, 'session', { ...fields(data.session, sessionFields), starts_at: '2099-01-10T09:30:00Z' }, data.session.version), /Occupied offering schedule/);
     offering = await save(db, 'offering', { ...fields(offering, offeringFields), capacity: 22 }, offering.version);
-    assert.notEqual(offering.terms_version_id, initialTerms);
+    assert.notEqual(offering.terms_version_id, renamedTerms);
     offering = await transition(db, 'offering', offering, 'archived');
     await transition(db, 'course', data.course, 'archived');
     await assert.rejects(transition(db, 'offering', offering, 'draft'), /Occupied archived offering/);
@@ -310,10 +318,20 @@ test('M2 occupied seats protect capacity and terms; archived enrollment retains 
     assert.equal(own.enrollment.accepted_terms_version_id, initialTerms);
     assert.equal(own.terms.price_halalas, 12500);
     assert.equal(own.sessions.length, 1);
-    assert.equal((await rpc<Row[]>(db, 'training_my_enrollments()')).length, 1);
+    const history = await rpc<Array<Row & { course_title: string }>>(db, 'training_my_enrollments()');
+    assert.equal(history.length, 1);
+    assert.equal(history[0].course_title, 'Training fixture');
     await asUser(db, 8);
-    assert.equal((await rpc<Row[]>(db, 'training_my_enrollments()'))[0].status, 'pending');
+    const pendingHistory = await rpc<Array<Row & { course_title: string }>>(db, 'training_my_enrollments()');
+    assert.equal(pendingHistory[0].status, 'pending');
+    assert.equal(pendingHistory[0].course_title, 'Training fixture');
     await assert.rejects(rpc(db, 'training_offering_context($1)', [offering.id]), /access denied/);
+    await asUser(db, 9);
+    const renamedHistory = await rpc<Array<Row & { course_title: string }>>(db, 'training_my_enrollments()');
+    assert.equal(renamedHistory[0].status, 'active');
+    assert.equal(renamedHistory[0].course_title, 'Renamed training fixture');
+    const renamedDetails = await rpc<{ terms: { course_title: string } }>(db, 'training_offering_context($1)', [offering.id]);
+    assert.equal(renamedDetails.terms.course_title, 'Renamed training fixture');
     await asAnon(db);
     assert.deepEqual((await rpc<{ courses: Row[]; offerings: Row[] }>(db, 'training_catalog()')).offerings, []);
     await db.exec('reset role;');
@@ -355,5 +373,31 @@ test('M2 migration backfills pre-existing enrollments to their original immutabl
     assert.equal(new Date(String(details.offering.registration_closes_at)).toISOString(), '2025-01-10T09:00:00.000Z');
     await asAnon(db);
     assert.deepEqual((await rpc<{ courses: Row[] }>(db, 'training_catalog()')).courses, []);
+  } finally { await db.close(); }
+});
+
+test('M2 course rename refreshes archived offering terms before a later restore and enrollment', async () => {
+  const db = await fixture();
+  try {
+    const data = await publishable(db);
+    let offering = await transition(db, 'offering', data.offering, 'published');
+    const initialTerms = offering.terms_version_id;
+    offering = await transition(db, 'offering', offering, 'archived');
+    let course = await transition(db, 'course', data.course, 'archived');
+    course = await transition(db, 'course', course, 'draft');
+    course = await save(db, 'course', { ...fields(course, courseFields), title: 'Restored training fixture' }, course.version);
+    offering = await current(db, offering.id);
+    assert.notEqual(offering.terms_version_id, initialTerms);
+    course = await transition(db, 'course', course, 'published');
+    offering = await transition(db, 'offering', offering, 'draft');
+    offering = await transition(db, 'offering', offering, 'published');
+    await db.exec('reset role;');
+    await createUser(db, 9);
+    await db.query('insert into public.enrollments(learner_id,offering_id,status) values($1,$2,$3)', [userId(9), offering.id, 'active']);
+    await asUser(db, 9);
+    const history = await rpc<Array<Row & { course_title: string }>>(db, 'training_my_enrollments()');
+    assert.equal(history[0].course_title, 'Restored training fixture');
+    const details = await rpc<{ terms: { course_title: string } }>(db, 'training_offering_context($1)', [offering.id]);
+    assert.equal(details.terms.course_title, 'Restored training fixture');
   } finally { await db.close(); }
 });

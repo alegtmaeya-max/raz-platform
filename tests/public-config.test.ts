@@ -32,6 +32,7 @@ test('Next rejects a misplaced secret before building and does not echo its valu
   try {
     await mkdir(join(directory, 'src/lib'), { recursive: true });
     await copyFile(new URL('../next.config.ts', import.meta.url), join(directory, 'next.config.ts'));
+    await copyFile(new URL('../src/lib/deployment-target.ts', import.meta.url), join(directory, 'src/lib/deployment-target.ts'));
     await copyFile(new URL('../src/lib/public-supabase-key.ts', import.meta.url), join(directory, 'src/lib/public-supabase-key.ts'));
     const fixture = 'sb_secret_fixture_must_never_be_logged';
     const result = spawnSync(process.execPath, [join(process.cwd(), 'node_modules/next/dist/bin/next'), 'build', directory, '--webpack'], {

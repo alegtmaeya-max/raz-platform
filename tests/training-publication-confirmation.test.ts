@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { publishedCourseChangeConfirmation } from '../src/components/training/form-controls';
 
 function component(source: string, name: string, nextName?: string) {
   const start = source.indexOf(`export function ${name}`);
@@ -31,6 +32,37 @@ test('training form validates and blocks drafts before asking for confirmation',
   const submit = form.slice(form.indexOf('onSubmit={(event)'), form.indexOf('onInvalidCapture'));
 
   assert.ok(submit.indexOf('if (blockedByDraft)') < submit.indexOf('const currentErrors'));
-  assert.ok(submit.indexOf('const currentErrors') < submit.indexOf('window.confirm(confirmationMessage)'));
-  assert.match(submit, /if \(confirmationMessage && !window\.confirm\(confirmationMessage\)\) event\.preventDefault\(\)/);
+  assert.ok(submit.indexOf('const currentErrors') < submit.indexOf("typeof confirmationMessage === 'function'"));
+  assert.match(submit, /if \(confirmation && !window\.confirm\(confirmation\)\) event\.preventDefault\(\)/);
+});
+
+test('editing content already visible to learners requires an impact confirmation', () => {
+  const forms = readFileSync(new URL('../src/components/training/entity-forms.tsx', import.meta.url), 'utf8');
+  const course = component(forms, 'CourseForm', 'OfferingForm');
+  const offering = component(forms, 'OfferingForm', 'SessionForm');
+  const session = component(forms, 'SessionForm', 'TrainerAssignmentForm');
+  const assignment = component(forms, 'TrainerAssignmentForm', 'UnassignTrainerForm');
+  const unassignment = component(forms, 'UnassignTrainerForm', 'PublishOfferingForm');
+
+  assert.match(course, /confirmationMessage=\{item\?\.status === 'published'/);
+  assert.match(course, /publishedCourseChangeConfirmation\(item\.slug/);
+  for (const source of [offering, session, assignment, unassignment]) {
+    assert.match(source, /confirmationMessage=\{(?:item\?\.|offering\.)status === 'published'/);
+    assert.match(source, /status === 'closed'/);
+  }
+  assert.match(offering, /المسجلون الحاليون/);
+  assert.match(session, /المسجلون الحاليون/);
+  assert.match(assignment, /للمسجلين الحاليين/);
+  assert.match(unassignment, /المسجلون الحاليون/);
+});
+
+test('published course link changes explain the broken-link impact', () => {
+  assert.match(
+    publishedCourseChangeConfirmation('leadership', 'leadership-advanced'),
+    /تتوقف الروابط التي سبق مشاركتها عن العمل/,
+  );
+  assert.match(
+    publishedCourseChangeConfirmation('leadership', 'leadership'),
+    /ستظهر التغييرات المحفوظة فورًا للمتدربين/,
+  );
 });
