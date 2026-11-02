@@ -1,5 +1,6 @@
 import { requireStaff } from '@/lib/access/server';
 import { ROLE_LABELS } from '@/lib/access/types';
+import { productModulesEnabled } from '@/lib/product/config';
 import { signOut } from '@/lib/access/actions';
 import { WorkspaceSidebar, type WorkspaceNavItem } from '@/components/workspace-sidebar';
 import './workspace.css';
@@ -11,6 +12,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const trainingAdmin = context.roles.includes('training_admin');
   const links: WorkspaceNavItem[] = [
     { href: '/admin', label: 'نظرة عامة' },
+    ...(trainingAdmin && productModulesEnabled() ? [{ href: '/admin/operations', label: 'التسجيل وتشغيل الدفعات', match: 'section' as const }] : []),
+    ...(context.roles.includes('support') && productModulesEnabled() ? [{ href: '/admin/support', label: 'تذاكر الدعم', match: 'section' as const }] : []),
     ...(trainingAdmin ? [{ href: '/admin/training', label: 'إدارة التدريب', match: 'section' as const }] : systemAdmin ? [{ href: '/admin/accounts#training-access', label: 'تفعيل إدارة التدريب' }] : []),
     ...(context.roles.includes('trainer') ? [{ href: '/trainer', label: 'دفعاتي كمدرب', match: 'section' as const }] : []),
     ...(systemAdmin ? [{ href: '/admin/accounts', label: 'الحسابات والصلاحيات' }, { href: '/admin/audit', label: 'سجل الإجراءات' }] : []),
@@ -23,3 +26,4 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     </WorkspaceSidebar><div className="workspace-content">{children}</div>
   </main>;
 }
+
