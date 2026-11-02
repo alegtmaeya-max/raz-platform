@@ -527,11 +527,18 @@ async function main() {
       await token(people[name]);
       sessions.push([path, expected, success(await people[name].client.auth.getSession(), 'http-load-session').session]);
     }
-    const browserSessions = {};
-    for (const name of ['admin', 'training', 'trainer', 'unassigned', 'lifecycle']) {
-      await token(people[name]);
-      browserSessions[name] = success(await people[name].client.auth.getSession(), 'browser-fixture-session').session;
-    }
+    // The HTTP workers rotate their refresh tokens. Browser fixtures therefore
+    // sign in independently AFTER the load, never reuse a stale token snapshot.
+    const browserSessions = async () => {
+      const fresh = {};
+      for (const name of ['admin', 'training', 'trainer', 'unassigned', 'lifecycle']) {
+        const person = { ...people[name], client: client() };
+        success(await person.client.auth.signInWithPassword({ email: person.email, password: person.password }), 'browser-fixture-signin');
+        if (person.factor) await verify(person, person.factor);
+        fresh[name] = success(await person.client.auth.getSession(), 'browser-fixture-session').session;
+      }
+      return fresh;
+    };
     try { await checkHttpLoad({ apiOrigin: origin, publicKey, sessions, browserSessions, sql }); }
     catch (error) {
       // Only this runner's fixed messages/paths are safe; no service payloads.

@@ -128,7 +128,7 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, browserSes
     console.log(`HTTP_LOAD ${JSON.stringify({ scope: 'isolated CI baseline; no production SLA or edge/CDN/WAF acceptance',
       workers: 20, duration_seconds: Math.round((performance.now() - started) / 1000), maximum_requests: 1200,
       requests: rows.length, errors: 0, seeded_courses: 100, seeded_offerings: 200, seeded_sessions: 800, by_path: byPath })}`);
-    await checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions: browserSessions, certificate });
+    await checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions: await browserSessions(), certificate });
   } finally {
     clearTimeout(hardStop); server.kill('SIGTERM');
     const force = setTimeout(() => server.kill('SIGKILL'), 5000);
