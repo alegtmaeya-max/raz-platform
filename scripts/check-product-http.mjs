@@ -15,7 +15,8 @@ for(const enabled of [false,true]){
       ['/help','/access'],[`/help/${id}`,'/access'],[`/enroll/${id}`,'/access'],[`/my-courses/${id}/learn`,'/access'],
       ['/admin/operations','/staff/access'],[`/admin/operations/${id}`,'/staff/access'],[`/admin/operations/${id}/report`,'/staff/access'],
       ['/admin/support','/staff/access'],[`/admin/support/${id}`,'/staff/access'],[`/trainer/learning/${id}`,'/staff/access'],
-    ]:[['/help',null],[`/enroll/${id}`,null],[`/my-courses/${id}/learn`,null],[`/admin/operations/${id}/report`,null]];
+      [`/my-courses/${id}/assignments/${id}`,'/access'],[`/admin/operations/${id}/assignments/${id}`,'/staff/access'],[`/trainer/learning/${id}/assignments/${id}`,'/staff/access'],
+    ]:[['/help',null],[`/enroll/${id}`,null],[`/my-courses/${id}/learn`,null],[`/my-courses/${id}/assignments/${id}`,null],[`/admin/operations/${id}/report`,null]];
     for(const [path,location] of cases){
       const response=await fetch(`http://127.0.0.1:4181${path}`,{redirect:'manual',signal:AbortSignal.timeout(10000)});const body=await response.text();
       assert.match(response.headers.get('cache-control')??'',/no-store/);

@@ -1,0 +1,144 @@
+// Uses the guarded runner's actual Auth sessions, TLS trust and local traffic
+// confinement. Creates only synthetic fixtures in its disposable Supabase stack.
+import assert from 'node:assert/strict';
+
+export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eventually, course, trainer }) {
+  assert.equal(process.env.GITHUB_ACTIONS, 'true');
+  assert.equal(process.env.RAZ_PRODUCT_MODULES_ENABLED, 'true');
+  assert.equal(appOrigin, 'http://127.0.0.1:3000');
+  const reason = 'Disposable learning browser fixture';
+  const save = (entity, payload) => rpc('training_save', { entity, payload, expected_version: 0, reason });
+  let offering;
+  await caseOf('product-authorized-registration-fixture', async () => {
+    offering = await save('offering', { course_id: course.id,
+      starts_at: '2099-05-10T09:00:00Z', ends_at: '2099-05-10T13:00:00Z',
+      registration_opens_at: '2020-01-01T00:00:00Z', registration_closes_at: '2099-05-09T23:00:00Z',
+      delivery_mode: 'online', location: '', price_halalas: 0, capacity: 10,
+      attendance_threshold_bps: 8000, completion_requirements: 'متطلبات اختبار اصطناعية فقط' });
+    await save('session', { offering_id: offering.id, title: 'جلسة التعلم التجريبية',
+      starts_at: '2099-05-10T09:00:00Z', ends_at: '2099-05-10T11:00:00Z', active: true });
+    const workspace = await rpc('training_offering_workspace', { target_offering_id: offering.id });
+    offering = workspace.offerings.find(row => row.id === offering.id);
+    offering = await rpc('training_assign_trainer', { offering_id: offering.id, trainer_id: trainer.id,
+      expected_version: offering.version, enabled: true, reason });
+    offering = await rpc('training_transition', { entity: 'offering', entity_id: offering.id,
+      expected_version: offering.version, new_status: 'published', reason });
+    await rpc('registration_configure', { title: 'سياسة اختبار اصطناعية',
+      body: 'هذه سياسة اختبار محلي معزول وليست سياسة تشغيل معتمدة.', enabled: true, expected_version: 1, reason });
+  });
+  const learner = await pageFor('lifecycle', 360);
+  const staff = await pageFor('training');
+  const reviewer = await pageFor('trainer');
+  const learn = `/my-courses/${offering.id}/learn`;
+  const operations = `/admin/operations/${offering.id}`;
+  const answer = 'إجابة تجريبية محفوظة ثم مقدمة للمراجعة.';
+  let assignment;
+  await caseOf('product-free-enrollment-through-browser', async () => {
+    await learner.goto(`${appOrigin}/enroll/${offering.id}`);
+    await learner.getByLabel('اسم المتدرب').fill('متدرب اختبار التعلم');
+    await learner.getByRole('checkbox').check();
+    await learner.getByRole('button', { name: 'تأكيد التسجيل المجاني', exact: true }).click();
+    await eventually(async () => (await learner.locator('body').innerText()).includes('يوجد تسجيل سابق لهذه الدفعة.')
+      || new URL(learner.url()).pathname !== `/enroll/${offering.id}`);
+    await learner.goto(appOrigin + learn);
+    await learner.getByRole('heading', { name: 'الواجبات', exact: true }).waitFor();
+  });
+  await caseOf('product-publish-text-assignment-through-browser', async () => {
+    await staff.goto(appOrigin + operations);
+    await staff.getByText('إضافة واجب نصي', { exact: true }).click();
+    const form = staff.locator('#assignments form');
+    await form.getByLabel('عنوان الواجب').fill('واجب تطبيقي تجريبي');
+    await form.getByLabel('التعليمات ومعايير التصحيح').fill('اكتب إجابة تجريبية واضحة، ثم عدلها وفق تعليق المدرب.');
+    await form.getByLabel('بداية الإتاحة بتوقيت مكة').fill('2020-01-01T03:00');
+    await form.getByLabel('آخر موعد للتسليم بتوقيت مكة').fill('2099-05-11T03:00');
+    await form.getByLabel('الدرجة الكاملة', { exact: true }).fill('100');
+    await form.getByLabel('درجة الاجتياز', { exact: true }).fill('70');
+    await form.getByLabel('عدد نسخ التسليم المسموح').selectOption('2');
+    await form.getByRole('checkbox').check();
+    await form.getByRole('button', { name: 'نشر الواجب', exact: true }).click();
+    await staff.getByRole('heading', { name: 'واجب تطبيقي تجريبي', exact: true }).waitFor();
+    const workspace = await rpc('activity_workspace', { target_offering: offering.id, learner_only: false });
+    assignment = workspace.assignments[0].id;
+  });
+  const learnerAssignment = () => `${appOrigin}/my-courses/${offering.id}/assignments/${assignment}`;
+  const trainerAssignment = () => `${appOrigin}/trainer/learning/${offering.id}/assignments/${assignment}`;
+  await caseOf('product-mobile-draft-resume-and-immutable-submit', async () => {
+    await learner.goto(learnerAssignment());
+    await learner.getByLabel('نص الإجابة', { exact: true }).fill(answer);
+    await learner.getByRole('button', { name: 'حفظ المسودة', exact: true }).click();
+    await learner.getByText(/^آخر حفظ للمسودة:/).waitFor();
+    await learner.reload();
+    assert.equal(await learner.getByLabel('نص الإجابة', { exact: true }).inputValue(), answer);
+    assert.equal(await learner.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await learner.getByRole('button', { name: 'تسليم الواجب', exact: true }).click();
+    await learner.getByRole('heading', { name: 'التسليم 1', exact: true }).waitFor();
+    assert.equal(await learner.getByLabel('نص الإجابة', { exact: true }).count(), 0);
+    const queue = await rpc('assignment_queue', { target_assignment: assignment });
+    assert.equal(queue.length, 1);
+  });
+  await caseOf('product-trainer-review-and-learner-resubmit', async () => {
+    await reviewer.goto(trainerAssignment());
+    await reviewer.getByRole('link', { name: 'عرض تسليم متدرب اختبار التعلم', exact: true }).click();
+    await reviewer.getByLabel('قرار المراجعة').selectOption('revise');
+    await reviewer.getByLabel('تعليق يظهر للمتدرب').fill('أضف مثالًا واضحًا إلى إجابتك.');
+    await reviewer.getByLabel('سبب الإجراء أو التصحيح للسجل الداخلي').fill('سبب داخلي اصطناعي لا يظهر للمتدرب');
+    await reviewer.getByRole('button', { name: 'حفظ المراجعة', exact: true }).click();
+    await reviewer.getByText('مطلوب تعديل وإعادة تقديم', { exact: true }).waitFor();
+    await learner.goto(learnerAssignment());
+    await learner.getByRole('heading', { name: 'إعادة تقديم الواجب', exact: true }).waitFor();
+    assert.equal((await learner.locator('body').innerText()).includes('سبب داخلي اصطناعي'), false);
+    await learner.getByLabel('نص الإجابة', { exact: true }).fill(answer + ' أضفت المثال المطلوب.');
+    await learner.getByRole('button', { name: 'تسليم الواجب', exact: true }).click();
+    await learner.getByRole('heading', { name: 'التسليم 2', exact: true }).waitFor();
+    const queue = await rpc('assignment_queue', { target_assignment: assignment });
+    assert.equal(queue.length, 1);
+    assert.equal(queue[0].attempt_number, 2);
+  });
+  await caseOf('product-final-grade-and-preserved-earlier-submission', async () => {
+    await reviewer.goto(trainerAssignment());
+    await reviewer.getByRole('link', { name: 'عرض تسليم متدرب اختبار التعلم', exact: true }).click();
+    await reviewer.getByLabel('الدرجة عند اختيار التقييم').fill('80');
+    await reviewer.getByLabel('تعليق يظهر للمتدرب').fill('إجابة مكتملة بعد التعديل.');
+    await reviewer.getByLabel('سبب الإجراء أو التصحيح للسجل الداخلي').fill('مراجعة المثال الإضافي');
+    await reviewer.getByRole('button', { name: 'حفظ المراجعة', exact: true }).click();
+    await reviewer.getByText('80 من 100 — اجتاز الواجب', { exact: true }).waitFor();
+    await reviewer.getByRole('navigation', { name: 'نسخ تسليم المتدرب' }).getByRole('link', { name: /^النسخة 1/ }).click();
+    await reviewer.getByText('توجد نسخة تسليم أحدث؛ هذه النسخة محفوظة للقراءة فقط.', { exact: true }).waitFor();
+    assert.equal(await reviewer.getByRole('button', { name: 'حفظ المراجعة', exact: true }).count(), 0);
+    await learner.goto(learnerAssignment());
+    await learner.getByText('80 من 100 — اجتاز الواجب', { exact: true }).waitFor();
+    assert.equal(await learner.getByRole('button', { name: 'تسليم الواجب', exact: true }).count(), 0);
+  });
+  await caseOf('product-optional-feedback-and-aggregate-only-results', async () => {
+    await staff.goto(appOrigin + operations);
+    await staff.getByText('نشر سؤال تقييم اختياري', { exact: true }).click();
+    const form = staff.locator('#feedback form');
+    await form.getByLabel('عنوان التقييم').fill('تقييم تجربة الواجب التجريبي');
+    await form.getByLabel('سؤال التقييم').fill('ما درجة وضوح تعليمات الواجب؟');
+    await form.getByLabel('بداية الإتاحة بتوقيت مكة').fill('2020-01-01T03:00');
+    await form.getByLabel('نهاية الإتاحة بتوقيت مكة').fill('2099-05-11T03:00');
+    await form.getByRole('checkbox').check();
+    await form.getByRole('button', { name: 'نشر تقييم التجربة', exact: true }).click();
+    await staff.getByRole('heading', { name: 'تقييم تجربة الواجب التجريبي', exact: true }).waitFor();
+    await learner.goto(appOrigin + learn);
+    await learner.getByLabel('تقييمك', { exact: true }).selectOption('4');
+    await learner.getByRole('button', { name: 'إرسال التقييم نهائيًا', exact: true }).click();
+    await learner.getByText('تقييمك المحفوظ: 4 من ٥.', { exact: true }).waitFor();
+    await learner.reload();
+    await learner.getByText('تقييمك المحفوظ: 4 من ٥.', { exact: true }).waitFor();
+    assert.equal(await learner.getByRole('button', { name: 'إرسال التقييم نهائيًا', exact: true }).count(), 0);
+    await staff.reload();
+    assert.match(await staff.locator('#feedback').innerText(), /عدد الاستجابات: 1/);
+    assert.equal((await staff.locator('#feedback').innerText()).includes('متدرب اختبار التعلم'), false);
+  });
+  await caseOf('product-unassigned-trainer-and-unenrolled-account-denied', async () => {
+    const denied = await pageFor('unassigned');
+    await denied.goto(trainerAssignment());
+    await denied.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
+    assert.equal((await denied.locator('body').innerText()).includes(answer), false);
+    const unenrolled = await pageFor('admin');
+    await unenrolled.goto(learnerAssignment());
+    await unenrolled.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
+    assert.equal((await unenrolled.locator('body').innerText()).includes(answer), false);
+  });
+}

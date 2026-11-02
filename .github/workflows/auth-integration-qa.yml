@@ -15,15 +15,22 @@ concurrency:
 
 jobs:
   auth:
-    name: Supabase Auth and PostgREST (disposable local stack)
+    name: Supabase QA (${{ matrix.scope }}, disposable local stack)
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [security, browser]
     env:
       SUPABASE_TELEMETRY_DISABLED: '1'
       DO_NOT_TRACK: '1'
       # No repository or cloud credentials are used by this job.
       SUPABASE_ACCESS_TOKEN: ''
       SUPABASE_DB_PASSWORD: ''
+      RAZ_AUTH_QA_SCOPE: ${{ matrix.scope }}
+      # Enabled only in this disposable runner, never in the shared M2 preview.
+      RAZ_PRODUCT_MODULES_ENABLED: 'true'
     steps:
       - name: Set disposable runner paths
         run: |
@@ -39,6 +46,11 @@ jobs:
           version: 2.117.0
       - name: Install locked application dependencies
         run: npm ci
+      - name: Install isolated browser and certificate tools
+        if: matrix.scope == 'browser'
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          sudo apt-get install -y -qq libnss3-tools
       - name: Prepare disposable local project
         run: |
           set -eu

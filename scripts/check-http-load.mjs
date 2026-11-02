@@ -10,8 +10,9 @@ import { once } from 'node:events';
 import { performance } from 'node:perf_hooks';
 import { setTimeout as pause } from 'node:timers/promises';
 import { createServerClient } from '@supabase/ssr';
+import { checkTrainingBrowser } from './check-training-browser.mjs';
 
-export async function checkHttpLoad({ apiOrigin, publicKey, sessions, sql }) {
+export async function checkHttpLoad({ apiOrigin, publicKey, sessions, browserSessions, sql }) {
   if (process.env.GITHUB_ACTIONS !== 'true' || !['http://127.0.0.1:54321', 'http://localhost:54321'].includes(apiOrigin)
     || !publicKey.startsWith('sb_publishable_')) throw new Error('Disposable HTTP load guard rejected');
   const appOrigin = 'http://127.0.0.1:3000';
@@ -66,7 +67,7 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, sql }) {
   }
   const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3000'], { env, stdio: 'ignore' });
   const exit = once(server, 'exit');
-  const hardStop = setTimeout(() => server.kill('SIGKILL'), 120000);
+  const hardStop = setTimeout(() => server.kill('SIGKILL'), 300000);
   const rows = [];
   try {
     let ready = false;
@@ -127,6 +128,7 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, sql }) {
     console.log(`HTTP_LOAD ${JSON.stringify({ scope: 'isolated CI baseline; no production SLA or edge/CDN/WAF acceptance',
       workers: 20, duration_seconds: Math.round((performance.now() - started) / 1000), maximum_requests: 1200,
       requests: rows.length, errors: 0, seeded_courses: 100, seeded_offerings: 200, seeded_sessions: 800, by_path: byPath })}`);
+    if (browserSessions) await checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions: await browserSessions(), certificate });
   } finally {
     clearTimeout(hardStop); server.kill('SIGTERM');
     const force = setTimeout(() => server.kill('SIGKILL'), 5000);
