@@ -114,7 +114,9 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     const coursePath = `/admin/training/courses/${course.id}?tab=info`;
     const offeringPath = `/admin/training/offerings/${offering.id}?tab=details`;
     const page = await pageFor('training');
-    const title = page.getByLabel('اسم الدورة', { exact: true });
+    // Required fields include the visible word "مطلوب" in their accessible
+    // label. Match the field name while retaining that assistive information.
+    const title = page.getByLabel('اسم الدورة');
     const courseForm = page.locator('form').filter({ has: title });
     const saved = async form => eventually(async () => await form.getAttribute('data-training-dirty') !== 'true');
     const discard = async form => {
@@ -158,7 +160,7 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       const second = await page.context().newPage();
       try {
         await second.goto(appOrigin + coursePath);
-        await second.getByLabel('اسم الدورة', { exact: true }).fill('نسخة محرر قديمة');
+        await second.getByLabel('اسم الدورة').fill('نسخة محرر قديمة');
         await title.fill('النسخة الأحدث المحفوظة');
         await courseForm.getByRole('button', { name: 'حفظ بيانات الدورة', exact: true }).click();
         await saved(courseForm);
@@ -170,13 +172,13 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     });
     await caseOf('sibling-save-preserves-draft-and-version', async () => {
       await page.goto(appOrigin + offeringPath);
-      const capacity = page.getByLabel('عدد المقاعد', { exact: true });
+      const capacity = page.getByLabel('عدد المقاعد');
       const settings = page.locator('form').filter({ has: capacity });
       await capacity.fill('21');
       const version = await settings.locator('[name="expected_version"]').inputValue();
       await page.getByRole('tab', { name: 'الجلسات والمدربون', exact: true }).click();
       await page.getByText('إضافة مدرب جديد', { exact: true }).click();
-      await page.getByLabel('اسم المدرب', { exact: true }).fill('مدرب إضافي من المتصفح');
+      await page.getByLabel('اسم المدرب').fill('مدرب إضافي من المتصفح');
       await page.getByRole('button', { name: 'إضافة المدرب', exact: true }).click();
       await eventually(async () => await page.locator('.training-inline-create').getAttribute('open') === null);
       await page.getByRole('tab', { name: 'المواعيد والتسجيل', exact: true }).click();
@@ -234,9 +236,10 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     });
     console.log(`BROWSER_QA ${JSON.stringify({ scope: 'disposable local Auth; not hosted QA or Arabic screen-reader acceptance',
       cases: passed, viewport_widths: [320, 360], failures: 0 })}`);
-  } catch {
+  } catch (error) {
     // Fixed case labels only: Playwright errors may contain sensitive state.
-    throw new Error(`Disposable HTTP browser failed: ${active}`);
+    const kind = error instanceof Error && /^[a-zA-Z]+$/.test(error.name) ? error.name : 'Error';
+    throw new Error(`Disposable HTTP browser failed: ${active}:${kind}`);
   } finally {
     for (const context of contexts) await context.close().catch(() => {});
     await browser?.close();
