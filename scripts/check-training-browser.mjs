@@ -29,6 +29,7 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
   let active = 'certificate-trust';
   let passed = 0;
   const contexts = [];
+  const roleContexts = new Map();
   let browser;
   // Trust only the one-day fixture CA in this disposable runner. Never disable
   // TLS validation, use ignoreHTTPSErrors, or change application URL guards.
@@ -96,8 +97,10 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     await rpc('training_assign_trainer', { offering_id: offering.id, trainer_id: trainer.id,
       expected_version: currentOffering.version, enabled: true, reason });
     async function pageFor(role, width = 1280) {
-      const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ar-SA' });
-      contexts.push(context);
+      let context = role ? roleContexts.get(role) : undefined;
+      if (!context) {
+        context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ar-SA' });
+        contexts.push(context);
       // All browser traffic is confined to the application and local TLS gateway.
       await context.route('**/*', route => {
         const url = new URL(route.request().url());
@@ -111,8 +114,13 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
         } });
         assert.equal((await client.auth.setSession(sessions[role])).error, null);
         await context.addCookies(Array.from(cookies, ([name, value]) => ({ name, value, url: appOrigin, sameSite: 'Lax' })));
+        roleContexts.set(role, context);
       }
+      }
+      // Reuse this identity's current browser cookie jar, not its original
+      // already-rotated refresh token. Roles still have separate contexts.
       const page = await context.newPage();
+      await page.setViewportSize({ width, height: 900 });
       page.setDefaultTimeout(15000);
       return page;
     }
