@@ -1,4 +1,5 @@
-// Real, disposable GoTrue + PostgREST integration. No browser or cloud access.
+// Real, disposable GoTrue + PostgREST integration, including local browser QA.
+// Never targets a cloud project or deployment.
 // Never log SDK payloads: even failure objects may contain fixture credentials.
 // References: https://supabase.com/docs/guides/local-development/cli/getting-started
 // https://supabase.com/docs/reference/javascript/auth-mfa-challengeandverify
@@ -526,7 +527,12 @@ async function main() {
       await token(people[name]);
       sessions.push([path, expected, success(await people[name].client.auth.getSession(), 'http-load-session').session]);
     }
-    try { await checkHttpLoad({ apiOrigin: origin, publicKey, sessions, sql }); }
+    const browserSessions = {};
+    for (const name of ['admin', 'training', 'trainer', 'unassigned', 'lifecycle']) {
+      await token(people[name]);
+      browserSessions[name] = success(await people[name].client.auth.getSession(), 'browser-fixture-session').session;
+    }
+    try { await checkHttpLoad({ apiOrigin: origin, publicKey, sessions, browserSessions, sql }); }
     catch (error) {
       // Only this runner's fixed messages/paths are safe; no service payloads.
       const message = error instanceof Error && /^(Disposable HTTP|HTTP load response failed: \/|HTTP fixture|Exactly twenty)/.test(error.message) ? error.message : 'isolated-http-load-failed';

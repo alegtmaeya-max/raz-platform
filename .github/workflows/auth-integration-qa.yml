@@ -39,6 +39,10 @@ jobs:
           version: 2.117.0
       - name: Install locked application dependencies
         run: npm ci
+      - name: Install isolated browser and certificate tools
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          sudo apt-get install -y -qq libnss3-tools
       - name: Prepare disposable local project
         run: |
           set -eu
