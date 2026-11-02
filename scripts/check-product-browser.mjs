@@ -64,15 +64,17 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
   const trainerAssignment = () => `${appOrigin}/trainer/learning/${offering.id}/assignments/${assignment}`;
   await caseOf('product-mobile-draft-resume-and-immutable-submit', async () => {
     await learner.goto(learnerAssignment());
-    await learner.getByLabel('نص الإجابة', { exact: true }).fill(answer);
+    await learner.getByLabel('نص الإجابة').fill(answer);
     await learner.getByRole('button', { name: 'حفظ المسودة', exact: true }).click();
     await learner.getByText(/^آخر حفظ للمسودة:/).waitFor();
+    console.log('INFO product-draft-saved-before-reload');
     await learner.reload();
-    assert.equal(await learner.getByLabel('نص الإجابة', { exact: true }).inputValue(), answer);
+    assert.equal(await learner.getByLabel('نص الإجابة').inputValue(), answer);
+    console.log('INFO product-draft-restored-after-reload');
     assert.equal(await learner.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     await learner.getByRole('button', { name: 'تسليم الواجب', exact: true }).click();
     await learner.getByRole('heading', { name: 'التسليم 1', exact: true }).waitFor();
-    assert.equal(await learner.getByLabel('نص الإجابة', { exact: true }).count(), 0);
+    assert.equal(await learner.getByLabel('نص الإجابة').count(), 0);
     const queue = await rpc('assignment_queue', { target_assignment: assignment });
     assert.equal(queue.length, 1);
   });
@@ -87,7 +89,7 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await learner.goto(learnerAssignment());
     await learner.getByRole('heading', { name: 'إعادة تقديم الواجب', exact: true }).waitFor();
     assert.equal((await learner.locator('body').innerText()).includes('سبب داخلي اصطناعي'), false);
-    await learner.getByLabel('نص الإجابة', { exact: true }).fill(answer + ' أضفت المثال المطلوب.');
+    await learner.getByLabel('نص الإجابة').fill(answer + ' أضفت المثال المطلوب.');
     await learner.getByRole('button', { name: 'تسليم الواجب', exact: true }).click();
     await learner.getByRole('heading', { name: 'التسليم 2', exact: true }).waitFor();
     const queue = await rpc('assignment_queue', { target_assignment: assignment });
@@ -121,7 +123,7 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await form.getByRole('button', { name: 'نشر تقييم التجربة', exact: true }).click();
     await staff.getByRole('heading', { name: 'تقييم تجربة الواجب التجريبي', exact: true }).waitFor();
     await learner.goto(appOrigin + learn);
-    await learner.getByLabel('تقييمك', { exact: true }).selectOption('4');
+    await learner.getByLabel('تقييمك').selectOption('4');
     await learner.getByRole('button', { name: 'إرسال التقييم نهائيًا', exact: true }).click();
     await learner.getByText('تقييمك المحفوظ: 4 من ٥.', { exact: true }).waitFor();
     await learner.reload();

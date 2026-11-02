@@ -101,21 +101,21 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       if (!context) {
         context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ar-SA' });
         contexts.push(context);
-      // All browser traffic is confined to the application and local TLS gateway.
-      await context.route('**/*', route => {
-        const url = new URL(route.request().url());
-        return [appOrigin, 'https://127.0.0.1:54421'].includes(url.origin) ? route.continue() : route.abort();
-      });
-      if (role) {
-        const cookies = new Map();
-        const client = createServerClient(apiOrigin, publicKey, { cookies: {
-          getAll: () => Array.from(cookies, ([name, value]) => ({ name, value })),
-          setAll: values => values.forEach(item => cookies.set(item.name, item.value)),
-        } });
-        assert.equal((await client.auth.setSession(sessions[role])).error, null);
-        await context.addCookies(Array.from(cookies, ([name, value]) => ({ name, value, url: appOrigin, sameSite: 'Lax' })));
-        roleContexts.set(role, context);
-      }
+        // All browser traffic is confined to the application and local TLS gateway.
+        await context.route('**/*', route => {
+          const url = new URL(route.request().url());
+          return [appOrigin, 'https://127.0.0.1:54421'].includes(url.origin) ? route.continue() : route.abort();
+        });
+        if (role) {
+          const cookies = new Map();
+          const client = createServerClient(apiOrigin, publicKey, { cookies: {
+            getAll: () => Array.from(cookies, ([name, value]) => ({ name, value })),
+            setAll: values => values.forEach(item => cookies.set(item.name, item.value)),
+          } });
+          assert.equal((await client.auth.setSession(sessions[role])).error, null);
+          await context.addCookies(Array.from(cookies, ([name, value]) => ({ name, value, url: appOrigin, sameSite: 'Lax' })));
+          roleContexts.set(role, context);
+        }
       }
       // Reuse this identity's current browser cookie jar, not its original
       // already-rotated refresh token. Roles still have separate contexts.
