@@ -190,16 +190,23 @@ async function main() {
   let expiringMfaChallenge;
   await caseOf('edge-broker-readiness-and-unauthenticated-denial', async () => {
     let ready = false;
+    let lastStatus = 0;
     for (let attempt = 0; attempt < 30; attempt++) {
       try {
         const reply = await localFetch(`${origin}/functions/v1/staff-mfa-verify`, { method: 'OPTIONS' });
-        if (reply.status === 204) { ready = true; break; }
-      } catch { /* Bounded local startup retry only. */ }
+        if (reply.status === 204) {
+          // OPTIONS can be ready before the Edge worker/Auth verifier is ready.
+          // Require the protected POST path too; only transport/5xx may retry.
+          const rejected = await broker(null, '11111111-1111-4111-8111-111111111111', '000000');
+          lastStatus = rejected.status;
+          check(!rejected.data?.access_token && !rejected.data?.refresh_token, 'unauthenticated-broker-must-not-issue-tokens');
+          if (rejected.status === 401) { ready = true; break; }
+          check([500, 502, 503, 504].includes(rejected.status), `unauthenticated-broker-must-deny-http-${rejected.status}`);
+        }
+      } catch (error) { if (error instanceof SafeFailure) throw error; /* Bounded local startup retry only. */ }
       await pause(1000);
     }
-    check(ready, 'edge-broker-must-start');
-    const rejected = await broker(null, '11111111-1111-4111-8111-111111111111', '000000');
-    check(rejected.status === 401 && !rejected.data?.access_token, 'unauthenticated-broker-must-deny');
+    check(ready, `edge-broker-must-start-http-${lastStatus}`);
   });
   await caseOf('fresh-local-stack-and-provider-created-fixtures', async () => {
     check(await sql('select count(*) from auth.users') === '0', 'empty-auth-fixture-required');
