@@ -1,0 +1,74 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { cache } from 'react';
+import { readTrainingOfferingWorkspace } from '@/lib/training/server';
+import { offeringPublicationChecks, publicationSummary } from '@/lib/training/publication';
+import { offeringSeatSummary } from '@/lib/training/capacity';
+import { PublicationPanel } from '@/components/training/publication-panel';
+import { OfferingForm, SessionForm, TrainerAssignmentForm, UnassignTrainerForm, PublishOfferingForm, TransitionForm } from '@/components/training/entity-forms';
+import { InlineTrainer } from '@/components/training/editor-inline-forms';
+import { EditorTabs } from '@/components/training/editor-tabs';
+import { ReadinessList, StatusBadge, TrainingHeading, makkahDate, trainingMoney } from '@/components/training/display';
+
+type TrainingOfferingDetailProps = {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string }>;
+};
+
+const readTrainingOfferingRoute = cache(async (id: string) => {
+  const data = await readTrainingOfferingWorkspace(id);
+  if (!data) return { data: null, offering: undefined, course: undefined };
+  const offering = data.offerings.find((item) => item.id === id);
+  const course = data.courses.find((item) => item.id === offering?.course_id);
+  return { data, offering, course };
+});
+
+export async function generateMetadata({ params }: Pick<TrainingOfferingDetailProps, 'params'>): Promise<Metadata> {
+  const { id } = await params;
+  const { course } = await readTrainingOfferingRoute(id);
+  return { title: course ? `دفعة ${course.title}` : 'إدارة الدفعة' };
+}
+
+export default async function TrainingOfferingDetail({ params, searchParams }: TrainingOfferingDetailProps) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const { data, offering, course } = await readTrainingOfferingRoute(id);
+  if (!data || !offering || !course) notFound();
+  const sessions = data.sessions.filter((item) => item.offering_id === offering.id).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const activeSessions = sessions.filter((item) => item.active);
+  const assignedIds = new Set(data.assignments.filter((assignment) => assignment.offering_id === offering.id && assignment.active).map((assignment) => assignment.trainer_id));
+  const conflictingOfferingIds = new Set(data.assignments.filter(assignment => assignment.active && assignedIds.has(assignment.trainer_id) && assignment.offering_id !== offering.id && data.offerings.some(other => other.id === assignment.offering_id && (other.status === 'published' || other.status === 'closed'))).map(assignment => assignment.offering_id));
+  const crossTrainerSessions = data.sessions.filter(session => session.active && conflictingOfferingIds.has(session.offering_id));
+  const assignmentValidation = { trainers: data.trainers, assignments: data.assignments, offerings: data.offerings, sessions: data.sessions, trainerAccounts: data.trainer_accounts };
+  const assignedTrainers = data.trainers.filter((trainer) => assignedIds.has(trainer.id));
+  const activeTrainers = assignedTrainers.filter((trainer) => trainer.active);
+  const archived = offering.status === 'archived';
+  const publicationChecks = offeringPublicationChecks(offering, course, data);
+  const readiness = publicationSummary(publicationChecks);
+  const canPublish = offering.status === 'draft' || offering.status === 'closed';
+  const seatSummary = offeringSeatSummary(offering.capacity, offering.occupied_seats);
+  const details = <section className="panel training-editor-card"><div className="training-section-heading"><div><h2>المواعيد والتسجيل</h2><p className="hint">اضبط الموعد والسعر والمقاعد. تبقى جلسات التدريب والمدربون في القسم المجاور.</p></div><span className="training-timezone">توقيت مكة</span></div><OfferingForm key={offering.id} item={offering} courseId={course.id} sessions={sessions} /></section>;
+  const schedule = <div className="training-schedule-grid"><section className="panel training-editor-card"><div className="training-section-heading"><div><h2>جدول الجلسات</h2><p className="hint">{activeSessions.length.toLocaleString('ar-SA')} جلسة قائمة · توقيت مكة</p></div></div>
+    {archived && <p className="notice">الجدول محفوظ للقراءة لأن الدفعة مؤرشفة.</p>}
+    {sessions.length ? <div className="training-session-list">{sessions.map((session, index) => <article className="training-session-row" key={session.id}><div className="training-session-number" aria-hidden="true">{(index + 1).toLocaleString('ar-SA')}</div><div className="training-session-body"><div className="training-section-heading"><h3>{session.title}</h3>{!session.active && <span className="training-status training-status-archived">ملغاة</span>}</div><p>{makkahDate(session.starts_at)}</p><p className="hint">إلى {makkahDate(session.ends_at)}</p>{!archived && <details className="training-edit"><summary>تعديل الجلسة</summary><SessionForm item={session} offering={offering} sessions={sessions} crossTrainerSessions={crossTrainerSessions} /></details>}</div></article>)}</div> : <div className="training-quiet-empty"><h3>أضف أول جلسة</h3><p>اكتب عنوانها وحدّد موعدها داخل فترة الدفعة.</p></div>}
+    {!archived && offering.occupied_seats === 0 && <details className="training-create training-batch-create" open={!sessions.length}><summary><span aria-hidden="true">＋ </span>إضافة جلسة</summary><SessionForm key={`new-session:${offering.id}`} offering={offering} sessions={sessions} crossTrainerSessions={crossTrainerSessions} /></details>}
+    {!archived && offering.occupied_seats > 0 && <p className="notice training-section">توجد تسجيلات قائمة؛ تبقى مواعيد الجدول محفوظة للمتدربين. يمكنك تعديل عناوين الجلسات.</p>}
+  </section><aside className="panel training-editor-card training-trainer-card"><div className="training-section-heading"><div><h2>مدربو هذه الدفعة</h2><p className="hint">يشمل الإسناد جميع جلسات الدفعة.</p></div></div>{assignedTrainers.length ? <ul className="training-trainer-list">{assignedTrainers.map((trainer) => <li key={trainer.id}><div className="training-trainer-person"><span className="training-avatar" aria-hidden="true">{trainer.display_name.slice(0, 1)}</span><div><strong>{trainer.display_name}</strong><p className="hint">{trainer.specialty || 'مدرب الدفعة'}</p>{!trainer.active && <span className="training-status training-status-archived">غير مفعّل</span>}</div></div>{!archived && <UnassignTrainerForm offering={offering} trainer={trainer} validationData={assignmentValidation} />}</li>)}</ul> : <p className="training-quiet-empty">اختر المدرب الذي سيقدّم هذه الدفعة.</p>}
+    {archived ? <p className="hint training-meta">إسنادات المدربين محفوظة للقراءة.</p> : <><div className="training-assignment-form"><TrainerAssignmentForm key={`assign:${offering.id}`} offering={offering} trainers={data.trainers} assignedIds={[...assignedIds]} validationData={assignmentValidation} /></div><InlineTrainer accounts={data.trainer_accounts.filter(account => !data.trainers.some(trainer => trainer.user_id === account.user_id))} /></>}
+    <p className="training-context-note">تظهر تعارضات المواعيد أثناء تعديل الجلسات، ويُعاد فحصها عند الحفظ والنشر.</p>
+  </aside></div>;
+  const publish = <div className="training-review-grid"><section className="panel training-editor-card training-preview"><span className="eyebrow">معاينة البيانات المحفوظة</span><h2>{course.title}</h2><p className="training-preserve">{course.summary}</p><dl className="training-facts"><div><dt>بداية التدريب</dt><dd>{makkahDate(offering.starts_at)}</dd></div><div><dt>نهاية التدريب</dt><dd>{makkahDate(offering.ends_at)}</dd></div><div><dt>طريقة التدريب</dt><dd>{offering.delivery_mode === 'online' ? 'عن بُعد' : 'حضوري'}{offering.delivery_mode === 'in_person' && offering.location ? ` — ${offering.location}` : ''}</dd></div><div><dt>السعر</dt><dd>{trainingMoney(offering.price_halalas)}</dd></div><div><dt>السعة</dt><dd>{seatSummary.capacity.toLocaleString('ar-SA')} مقعد</dd></div><div><dt>المقاعد المشغولة</dt><dd>{seatSummary.occupied.toLocaleString('ar-SA')}</dd></div><div><dt>المقاعد المتاحة</dt><dd>{seatSummary.available.toLocaleString('ar-SA')}</dd></div><div><dt>إغلاق التسجيل</dt><dd>{makkahDate(offering.registration_closes_at)}</dd></div><div><dt>الحضور المطلوب</dt><dd>{(offering.attendance_threshold_bps / 100).toLocaleString('ar-SA')}٪</dd></div></dl><h3>المدربون</h3><p>{activeTrainers.map((trainer) => trainer.display_name).join('، ') || 'لم يُسند مدرب مفعّل بعد'}</p><h3>متطلبات الإكمال</h3><p className="training-preserve">{offering.completion_requirements || 'لم تُستكمل بعد.'}</p>{activeSessions.length > 0 && <><h3>الجلسات</h3><ol className="training-preview-sessions">{activeSessions.map((session) => <li key={session.id}><strong>{session.title}</strong><p>{makkahDate(session.starts_at)} إلى {makkahDate(session.ends_at)}</p></li>)}</ol></>}
+    {offering.status === 'published' && course.status === 'published' && <div className="actions"><Link className="button secondary" href={`/courses/${course.slug}`}>عرض الدورة في الكتالوج ↗</Link></div>}
+  </section><section className="panel training-editor-card">{canPublish
+    ? <ReadinessList checks={publicationChecks.map((check) => ({ text: check.label, ready: check.ready, href: check.href }))} />
+    : <div className="training-readiness"><div className="training-section-heading"><h3>{archived ? 'إدارة الدفعة المؤرشفة' : 'إدارة الدفعة المنشورة'}</h3></div><p className="training-context-note">{archived ? 'الدفعة محفوظة للقراءة. استعدها من إدارة الحالة قبل تجهيزها للنشر.' : 'متطلبات النشر محفوظة عند النشر. إذا أغلقت التسجيل فستظهر متطلبات إعادة الفتح بعد ذلك.'}</p></div>}
+    {canPublish && <div className="actions"><a className="button secondary" href="#training-publication">الانتقال إلى زر النشر</a></div>}<details className="training-edit"><summary>إدارة الحالة والأرشفة</summary>{archived && offering.occupied_seats > 0
+      ? <p className="notice">لهذه الدفعة تسجيلات محفوظة؛ لا يمكن استعادتها كمسودة. أنشئ دفعة جديدة بدلًا من تغيير السجل التاريخي.</p>
+      : archived && course.status === 'archived' ? <><p className="notice">استعد الدورة كمسودة أولًا قبل استعادة هذه الدفعة.</p><Link className="button secondary" href={`/admin/training/courses/${course.id}#training-publication`}>استعادة الدورة</Link></> : <TransitionForm key={`transition:${offering.id}`} entity="offering" item={offering} hidePublish />}</details></section></div>;
+  return <><TrainingHeading title={`دفعة ${course.title}`} description={`${makkahDate(offering.starts_at)} — ${makkahDate(offering.ends_at)}`} back={{ href: `/admin/training/courses/${course.id}?tab=offerings`, label: course.title }} />
+    {canPublish && <PublicationPanel title={offering.status === 'closed' ? 'إعادة فتح التسجيل في هذه الدفعة' : 'نشر هذه الدفعة للمتدربين'} description={course.status === 'archived' ? 'الدورة مؤرشفة. استعدها أولًا، ثم استكمل متطلبات نشر الدفعة.' : course.status === 'published' ? 'صفحة الدورة منشورة. هذه الدفعة لها حالة نشر مستقلة؛ استخدم الزر لإظهار موعدها وتفاصيلها.' : 'ينشر هذا الزر معلومات الدورة وهذه الدفعة معًا بعد استكمال المتطلبات الموضحة.'} checks={publicationChecks}><>{course.status === 'archived' ? <Link className="button" href={`/admin/training/courses/${course.id}#training-publication`}>استعادة الدورة</Link> : <PublishOfferingForm offering={offering} course={course} disabled={!readiness.ready} />}</></PublicationPanel>}
+    {offering.status === 'published' && <div className="training-publication-status"><p>{course.status === 'published' ? 'هذه الدفعة منشورة. تظهر للمتدربين في صفحة الدورة ما دامت جارية أو قادمة.' : 'الدفعة منشورة، لكنها لا تظهر للزوار حتى تُنشر صفحة الدورة.'}</p>{course.status === 'published' ? <Link className="button secondary" href={`/courses/${course.slug}`}>عرض الدورة المنشورة</Link> : <Link className="button secondary" href={`/admin/training/courses/${course.id}`}>مراجعة نشر الدورة</Link>}</div>}
+    <div className="training-context-bar"><div><span>حالة الدفعة</span><StatusBadge status={offering.status} /><span>حالة الدورة</span><StatusBadge status={course.status} /><span>{offering.delivery_mode === 'online' ? 'عن بُعد' : 'حضوري'}</span><strong>{trainingMoney(offering.price_halalas)}</strong></div><div><span>{activeSessions.length.toLocaleString('ar-SA')} جلسة</span><span>{activeTrainers.length.toLocaleString('ar-SA')} مدرب</span><span>{seatSummary.occupied.toLocaleString('ar-SA')} مشغول من {seatSummary.capacity.toLocaleString('ar-SA')} مقعد</span>{canPublish && <a href="#training-publication">{readiness.ready ? 'متطلبات النشر مكتملة' : `${readiness.missing.length.toLocaleString('ar-SA')} متطلبات للنشر`}</a>}</div></div>
+    <EditorTabs initialTab={query.tab ?? 'schedule'} label="إدارة الدفعة" tabs={[{ id: 'details', label: 'المواعيد والتسجيل', content: details }, { id: 'schedule', label: 'الجلسات والمدربون', content: schedule }, { id: 'publish', label: 'معاينة الدورة', content: publish }]} />
+  </>;
+}

@@ -7,7 +7,7 @@ export type AccessContext = {
   user_id: string; status: 'active' | 'disabled'; session_valid: boolean;
   roles: StaffRole[]; aal: string; staff_verified: boolean; mfa_recent: boolean;
 };
-export type ActionResult = { error?: string; message?: string };
+export type ActionResult = { error?: string; message?: string; mfa?: boolean };
 export function isDefinitivelyInvalidSession(error: { name?: string; code?: string } | null): boolean {
   return Boolean(error && (error.name === 'AuthSessionMissingError' || error.code === 'bad_jwt' || error.code === 'user_not_found'));
 }
@@ -22,6 +22,12 @@ export function parseAccessContext(value: unknown): AccessContext | null {
     || typeof v.mfa_recent !== 'boolean' || typeof v.aal !== 'string'
     || !Array.isArray(v.roles) || !v.roles.every((r) => typeof r === 'string' && isStaffRole(r))) return null;
   return v as AccessContext;
+}
+export type ExitPortal = 'learner' | 'staff';
+export function accountExitPath(context: Pick<AccessContext, 'roles'> | null, portal?: ExitPortal): '/access' | '/staff/access' {
+  if (portal === 'staff') return '/staff/access';
+  if (portal === 'learner') return '/access';
+  return context?.roles.length ? '/staff/access' : '/access';
 }
 export type AccessDecision = 'allow' | 'login' | 'disabled' | 'forbidden' | 'mfa' | 'reauth';
 export function staffAccessDecision(context: AccessContext | null, role?: StaffRole, recent = false): AccessDecision {

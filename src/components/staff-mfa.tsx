@@ -4,18 +4,14 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation';
 import type { Factor } from '@supabase/supabase-js';
 import { browserSupabase } from '@/lib/supabase/browser';
+import './field-validation.css';
+import { normalizeVerificationCode, verificationCodeError } from '@/lib/auth-field-validation';
+import { verifyStaffCode } from '@/lib/staff-mfa';
 import './staff-auth.css';
 
 type Enrollment = { id: string; qrCode: string | null; secret: string };
 type Stage = 'loading' | 'load-error' | 'setup' | 'verify';
 type Operation = 'enroll' | 'verify' | 'cancel' | null;
-
-function normalizeCode(value: string) {
-  return value
-    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-    .replace(/\s/g, '');
-}
 
 function qrImageSource(value: string): string | null {
   // Render provider SVG only as an isolated image, never as inline HTML or a remote URL.
@@ -43,6 +39,9 @@ export function StaffMfa() {
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
   const [codeInvalid, setCodeInvalid] = useState(false);
+  const [codeTouched, setCodeTouched] = useState(false);
+  const codeError = verificationCodeError(code, 'totp');
+  const visibleCodeError = codeTouched || code.length > 0 ? codeError : null;
 
   const loadFactors = useCallback(async () => {
     const request = ++sequence.current;
@@ -58,6 +57,7 @@ export function StaffMfa() {
       setSelectedFactor(verified[0]?.id ?? '');
       setCode('');
       setCodeInvalid(false);
+      setCodeTouched(false);
       setStage(verified.length ? 'verify' : 'setup');
     } catch {
       if (request !== sequence.current) return;
@@ -70,6 +70,11 @@ export function StaffMfa() {
     void loadFactors();
     return () => { sequence.current += 1; };
   }, [loadFactors]);
+
+  useEffect(() => {
+    // Wait for the verification request to release the disabled field before focusing it.
+    if (codeInvalid && operation === null && stage === 'verify') codeInput.current?.focus();
+  }, [codeInvalid, operation, stage]);
 
   async function enroll() {
     if (working.current || stage !== 'setup') return;
@@ -96,6 +101,7 @@ export function StaffMfa() {
       setQrFailed(false);
       setCode('');
       setCodeInvalid(false);
+      setCodeTouched(false);
       setStage('verify');
     } catch {
       setMessage('تعذر الاتصال بخدمة التحقق. تحقق من اتصالك ثم أعد المحاولة.');
@@ -135,9 +141,10 @@ export function StaffMfa() {
   async function verify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (working.current) return;
-    const normalized = normalizeCode(code);
+    const normalized = normalizeVerificationCode(code);
     const factorId = enrollment?.id ?? selectedFactor;
-    if (!/^\d{6}$/.test(normalized)) {
+    if (codeError) {
+      setCodeTouched(true);
       setCodeInvalid(true);
       setMessage('أدخل الرمز المكوّن من ستة أرقام من تطبيق التحقق.');
       codeInput.current?.focus();
@@ -153,24 +160,16 @@ export function StaffMfa() {
     setMessage('');
     let navigating = false;
     try {
-      // Always create a new challenge, including for a session already at AAL2.
-      const { error } = await browserSupabase().auth.mfa.challengeAndVerify({ factorId, code: normalized });
-      if (error) {
-        if (error.status === 429) {
-          setMessage('وصلت إلى حد المحاولات. انتظر قليلًا ثم جرّب رمزًا جديدًا.');
-        } else if (error.code === 'mfa_verification_failed' || error.code === 'mfa_verification_rejected' || error.code === 'mfa_challenge_expired') {
-          setCodeInvalid(true);
-          setCode('');
-          setMessage('الرمز غير صحيح أو انتهت صلاحيته. أدخل رمزًا جديدًا من تطبيق التحقق.');
-        } else {
-          setMessage('تعذر إكمال التحقق الآن. حاول مرة أخرى، أو سجّل الدخول من جديد إذا انتهت الجلسة.');
-        }
+      const result = await verifyStaffCode(browserSupabase(), factorId, normalized);
+      setMessage(result.message);
+      setCodeInvalid(result.codeInvalid);
+      if (!result.verified) {
+        if (result.codeInvalid) setCode('');
         return;
       }
       // Keep enrollment secrets only in component memory, and discard them immediately on success.
       setEnrollment(null);
       setCode('');
-      setMessage('تم التحقق. جارٍ فتح لوحة الإدارة…');
       navigating = true;
       router.replace('/admin');
       router.refresh();
@@ -213,16 +212,17 @@ export function StaffMfa() {
       <form className="staff-auth-form" onSubmit={verify} aria-busy={busy} aria-describedby="staff-mfa-feedback">
         {!enrollment && factors.length > 1 && <div className="staff-auth-field">
           <label htmlFor="staff-factor">تطبيق التحقق</label>
-          <select id="staff-factor" value={selectedFactor} disabled={busy} onChange={(event) => { setSelectedFactor(event.target.value); setCode(''); setCodeInvalid(false); setMessage(''); }}>
+          <select id="staff-factor" value={selectedFactor} disabled={busy} onChange={(event) => { setSelectedFactor(event.target.value); setCode(''); setCodeInvalid(false); setCodeTouched(false); setMessage(''); }}>
             {factors.map((factor, index) => <option key={factor.id} value={factor.id}>{factor.friendly_name?.trim() || `تطبيق التحقق ${index + 1}`}</option>)}
           </select>
         </div>}
         <div className="staff-auth-field">
           <label htmlFor="staff-mfa-code">رمز التحقق</label>
-          <input ref={codeInput} id="staff-mfa-code" className="staff-auth-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" required maxLength={12} placeholder="000000" value={code} onChange={(event) => { setCode(normalizeCode(event.target.value)); setCodeInvalid(false); }} aria-invalid={codeInvalid} aria-describedby="staff-mfa-code-hint staff-mfa-feedback" disabled={busy} />
+          <input ref={codeInput} id="staff-mfa-code" className="staff-auth-code" name="code" type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" required maxLength={12} placeholder="000000" value={code} onChange={(event) => { setCode(normalizeVerificationCode(event.target.value)); setCodeInvalid(false); }} onBlur={() => setCodeTouched(true)} aria-invalid={codeInvalid || Boolean(visibleCodeError)} aria-describedby="staff-mfa-code-hint staff-mfa-code-error staff-mfa-feedback" disabled={busy} />
           <p id="staff-mfa-code-hint" className="hint">ستة أرقام من تطبيق التحقق. تأكد من ضبط وقت هاتفك تلقائيًا.</p>
+          <p id="staff-mfa-code-error" className="field-validation-error" aria-live="polite">{visibleCodeError}</p>
         </div>
-        <button className="button" type="submit" disabled={busy}>{operation === 'verify' ? 'جارٍ التحقق…' : enrollment ? 'تأكيد الربط والدخول' : 'تحقق وادخل إلى الإدارة'}</button>
+        <button className="button" type="submit" disabled={busy || Boolean(codeError)}>{operation === 'verify' ? 'جارٍ التحقق…' : enrollment ? 'تأكيد الربط والدخول' : 'تحقق وادخل إلى الإدارة'}</button>
         {enrollment && <button className="text-button" type="button" disabled={busy} onClick={() => void cancelPending([enrollment.id])}>{operation === 'cancel' ? 'جارٍ إلغاء الإعداد…' : 'إلغاء الإعداد غير المكتمل'}</button>}
       </form>
     </div>}

@@ -2,7 +2,7 @@
 .staff-auth-form,.staff-auth-field{display:grid;gap:.65rem;min-width:0}
 .staff-auth-form{gap:1.25rem}
 .staff-auth-field label{font-weight:700}
-.staff-auth input,.staff-auth select{width:100%;min-width:0;min-height:52px;border:1px solid var(--line);border-radius:10px;padding:.65rem 1rem;background:var(--paper);color:var(--ink);font:inherit;font-size:1.05rem}
+.staff-auth input,.staff-auth select{width:100%;min-width:0;min-height:52px;border:1px solid var(--control-border);border-radius:10px;padding:.65rem 1rem;background:var(--paper);color:var(--ink);font:inherit;font-size:1.05rem}
 .staff-auth select{padding-inline-end:2.25rem}
 .staff-auth input:disabled,.staff-auth select:disabled{background:var(--canvas)}
 .staff-auth input[aria-invalid=true]{border-color:var(--red)}
@@ -21,11 +21,11 @@
 .staff-auth-steps li+li{margin-block-start:.5rem}
 .staff-auth-qr{display:block;width:240px;max-width:100%;height:auto;aspect-ratio:1;margin-inline:auto;padding:.65rem;border:1px solid var(--line);border-radius:12px;background:#fff}
 .staff-auth-secret{border:1px solid var(--line);border-radius:10px;padding:.75rem 1rem;min-width:0}
-.staff-auth-secret summary{cursor:pointer;color:var(--deep);font-weight:700;min-height:28px}
+.staff-auth-secret summary{cursor:pointer;color:var(--deep);font-weight:700;min-height:44px}
 .staff-auth-secret .hint{margin-block:.75rem}
 .staff-auth-secret code{display:block;direction:ltr;text-align:left;overflow-wrap:anywhere;user-select:all;background:var(--canvas);border-radius:6px;padding:.65rem;font-family:monospace;font-size:1rem;line-height:1.7;letter-spacing:.04em}
 .staff-auth input.staff-auth-code{text-align:center;letter-spacing:.3em;font-family:monospace;font-size:1.55rem}
-.staff-auth-code::placeholder{color:#536b7866}
+.staff-auth-code::placeholder{color:var(--muted);opacity:1}
 .staff-auth-pending{border-block-start:1px solid var(--line);padding-block-start:1rem}
 .staff-auth-pending .text-button{padding-inline:0;text-align:start}
 .staff-auth-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
