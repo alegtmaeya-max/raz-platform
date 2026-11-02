@@ -22,7 +22,8 @@ function check(value, label) { if (!value) throw new SafeFailure(label); }
 function success(result, label) {
   if (result.error) {
     const code = /^[a-zA-Z0-9_]+$/.test(result.error.code ?? '') ? result.error.code : 'provider-error';
-    throw new SafeFailure(`${label}:${code}`);
+    const status = Number.isInteger(result.error.status) ? result.error.status : 0;
+    throw new SafeFailure(`${label}:${code}:http-${status}`);
   }
   return result.data;
 }
@@ -133,8 +134,21 @@ async function main() {
     const user = success(await operator.auth.admin.createUser({ email, password, email_confirm: true }), 'fixture-user-create').user;
     check(user?.id, 'fixture-user-required');
     const person = { id: user.id, email, password, client: client() };
-    success(await person.client.auth.signInWithPassword({ email, password }), 'fixture-sign-in');
+    await fixtureSignIn(person, 'fixture-sign-in');
     return person;
+  }
+  async function fixtureSignIn(person, label) {
+    // Only initial synthetic setup retries transient transport/5xx failures.
+    // Incorrect credentials and all lifecycle/negative probes remain fail-fast.
+    let result;
+    for (let attempt = 0; attempt < 5; attempt++) {
+      result = await person.client.auth.signInWithPassword({ email: person.email, password: person.password });
+      if (!result.error) return result.data;
+      const transient = [500, 502, 503, 504].includes(result.error.status)
+        || result.error.name === 'AuthRetryableFetchError';
+      if (!transient || attempt === 4) return success(result, label);
+      await pause(1000);
+    }
   }
   async function enroll(person, name = 'Synthetic CI factor') {
     const data = success(await person.client.auth.mfa.enroll({ factorType: 'totp', friendlyName: name }), 'fixture-factor-enroll');
@@ -179,7 +193,7 @@ async function main() {
     const fresh = {};
     for (const name of ['admin', 'training', 'trainer', 'unassigned', 'lifecycle']) {
       const person = { ...people[name], client: client() };
-      success(await person.client.auth.signInWithPassword({ email: person.email, password: person.password }), 'browser-fixture-signin');
+      await fixtureSignIn(person, 'browser-fixture-signin');
       if (person.factor) await verify(person, person.factor);
       fresh[name] = success(await person.client.auth.getSession(), 'browser-fixture-session').session;
     }
