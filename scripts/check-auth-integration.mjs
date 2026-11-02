@@ -61,6 +61,8 @@ check(totp('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', 1, 8) === '94287082', 'totp-rfc62
 
 async function main() {
   check(process.env.GITHUB_ACTIONS === 'true', 'github-disposable-runner-required');
+  const scope = process.env.RAZ_AUTH_QA_SCOPE ?? 'security';
+  check(['security', 'browser'].includes(scope), 'known-disposable-qa-scope-required');
   const runner = await realpath(process.env.RUNNER_TEMP ?? '');
   const directory = await realpath(process.env.RAZ_AUTH_QA_WORKDIR ?? '');
   check(relative(runner, directory) === 'raz-auth-qa', 'disposable-directory-required');
@@ -173,6 +175,16 @@ async function main() {
     return expectOk(await rpc(await token(admin), 'admin_set_role', { target_user_id: person.id, role_name: role, enabled, reason }));
   }
   const people = {};
+  async function freshBrowserSessions() {
+    const fresh = {};
+    for (const name of ['admin', 'training', 'trainer', 'unassigned', 'lifecycle']) {
+      const person = { ...people[name], client: client() };
+      success(await person.client.auth.signInWithPassword({ email: person.email, password: person.password }), 'browser-fixture-signin');
+      if (person.factor) await verify(person, person.factor);
+      fresh[name] = success(await person.client.auth.getSession(), 'browser-fixture-session').session;
+    }
+    return fresh;
+  }
   const providerLimitations = [];
   let expiryToken;
   let expiringMfaChallenge;
@@ -197,6 +209,30 @@ async function main() {
     await sql(`select private.bootstrap_first_admin(${literalUuid(people.admin.id)},'Disposable local Auth integration bootstrap')`);
     check((await sql('select count(*) from public.profiles')) === '6', 'auth-trigger-profiles-required');
   });
+  // Both matrix jobs are required. Browser QA gets its own real Auth/MFA stack
+  // so UI failures are reported without waiting for the expiry probes. The
+  // separate security job continues to run every lifecycle/negative case below.
+  if (scope === 'browser') {
+    people.admin.factor = await enroll(people.admin);
+    await verify(people.admin, people.admin.factor);
+    for (const [name, role] of [['training', 'training_admin'], ['trainer', 'trainer'], ['unassigned', 'trainer']]) {
+      await grant(people.admin, people[name], role);
+      people[name].factor = await enroll(people[name]);
+      await verify(people[name], people[name].factor);
+    }
+    await sql("select private.enable_staff_mfa_confirmation('Activate broker for disposable browser fixtures')");
+    const sessions = [];
+    for (const [name, path, expected] of [['admin', '/admin', 'مساحة عملك'], ['training', '/admin/training', 'مساحة التدريب'], ['lifecycle', '/my-courses', 'دوراتي']]) {
+      sessions.push([path, expected, success(await people[name].client.auth.getSession(), 'browser-load-session').session]);
+    }
+    try { await checkHttpLoad({ apiOrigin: origin, publicKey, sessions, browserSessions: freshBrowserSessions, sql }); }
+    catch (error) {
+      throw new SafeFailure(error instanceof Error && error.message.startsWith('Disposable HTTP') ? error.message : 'isolated-browser-qa-failed');
+    }
+    check(await sql('select enforced from private.staff_mfa_policy') === 't', 'browser-must-keep-mfa-enforced');
+    console.log('PASS m2-isolated-browser-acceptance');
+    return;
+  }
   await caseOf('signed-jwt-tampering-rejected-by-postgrest', async () => {
     const valid = await token(people.admin);
     expectOk(await rpc(valid, 'access_context'));
@@ -527,19 +563,7 @@ async function main() {
       await token(people[name]);
       sessions.push([path, expected, success(await people[name].client.auth.getSession(), 'http-load-session').session]);
     }
-    // The HTTP workers rotate their refresh tokens. Browser fixtures therefore
-    // sign in independently AFTER the load, never reuse a stale token snapshot.
-    const browserSessions = async () => {
-      const fresh = {};
-      for (const name of ['admin', 'training', 'trainer', 'unassigned', 'lifecycle']) {
-        const person = { ...people[name], client: client() };
-        success(await person.client.auth.signInWithPassword({ email: person.email, password: person.password }), 'browser-fixture-signin');
-        if (person.factor) await verify(person, person.factor);
-        fresh[name] = success(await person.client.auth.getSession(), 'browser-fixture-session').session;
-      }
-      return fresh;
-    };
-    try { await checkHttpLoad({ apiOrigin: origin, publicKey, sessions, browserSessions, sql }); }
+    try { await checkHttpLoad({ apiOrigin: origin, publicKey, sessions, sql }); }
     catch (error) {
       // Only this runner's fixed messages/paths are safe; no service payloads.
       const message = error instanceof Error && /^(Disposable HTTP|HTTP load response failed: \/|HTTP fixture|Exactly twenty)/.test(error.message) ? error.message : 'isolated-http-load-failed';

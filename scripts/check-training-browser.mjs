@@ -65,7 +65,10 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       return result.data;
     }
     const reason = 'Disposable browser acceptance fixture';
-    const save = (entity, payload) => rpc('training_save', { entity, payload, expected_version: 0, reason });
+    const save = (entity, payload) => {
+      active = `fixture-${entity}`;
+      return rpc('training_save', { entity, payload, expected_version: 0, reason });
+    };
     const category = await save('category', { name: 'Browser QA category', slug: 'browser-qa', active: true });
     const course = await save('course', { title: 'دورة اختبار المتصفح', slug: 'browser-qa-course',
       summary: 'وصف اصطناعي لاختبار إدارة الدورة في المتصفح.', audience: 'حسابات اختبار معزولة',
@@ -78,8 +81,15 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       price_halalas: 0, capacity: 20, attendance_threshold_bps: 8000, completion_requirements: 'حضور جلسة الاختبار' });
     await save('session', { offering_id: offering.id, title: 'جلسة اختبار المتصفح',
       starts_at: '2099-03-10T09:00:00Z', ends_at: '2099-03-10T10:00:00Z', active: true });
+    // A session write increments its parent offering version. Read that current
+    // version through the bounded workspace before assigning its trainer.
+    active = 'fixture-current-offering-version';
+    const current = await rpc('training_offering_workspace', { target_offering_id: offering.id });
+    const currentOffering = current.offerings.find(item => item.id === offering.id);
+    assert.ok(currentOffering);
+    active = 'fixture-trainer-assignment';
     await rpc('training_assign_trainer', { offering_id: offering.id, trainer_id: trainer.id,
-      expected_version: offering.version, enabled: true, reason });
+      expected_version: currentOffering.version, enabled: true, reason });
     async function pageFor(role, width = 1280) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ar-SA' });
       contexts.push(context);
