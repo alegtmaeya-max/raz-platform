@@ -21,7 +21,7 @@ async function eventually(check) {
   throw new Error('Browser expectation timed out');
 }
 
-export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions, certificate }) {
+export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions, operatorSession, certificate }) {
   if (process.env.GITHUB_ACTIONS !== 'true' || appOrigin !== 'http://127.0.0.1:3000'
     || !['http://127.0.0.1:54321', 'http://localhost:54321'].includes(apiOrigin)) {
     throw new Error('Disposable HTTP browser guard rejected');
@@ -58,9 +58,14 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
         return fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(10000) });
       } },
     });
-    assert.equal((await operator.auth.setSession(sessions.training)).error, null);
+    assert.equal((await operator.auth.setSession(operatorSession)).error, null);
     async function rpc(name, values) {
       const result = await operator.rpc(name, values);
+      if (result.error) {
+        // Fixed in-repository RPC names and codes only; never provider payloads.
+        const code = /^[A-Za-z0-9_]+$/.test(result.error.code ?? '') ? result.error.code : 'unknown';
+        console.error(`FAIL browser-fixture-rpc-${name}:${code}`);
+      }
       assert.equal(result.error, null);
       return result.data;
     }
