@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { productModulesEnabled } from '@/lib/product/config';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { readTrainingOfferingWorkspace } from '@/lib/training/server';
@@ -66,9 +67,11 @@ export default async function TrainingOfferingDetail({ params, searchParams }: T
       ? <p className="notice">لهذه الدفعة تسجيلات محفوظة؛ لا يمكن استعادتها كمسودة. أنشئ دفعة جديدة بدلًا من تغيير السجل التاريخي.</p>
       : archived && course.status === 'archived' ? <><p className="notice">استعد الدورة كمسودة أولًا قبل استعادة هذه الدفعة.</p><Link className="button secondary" href={`/admin/training/courses/${course.id}#training-publication`}>استعادة الدورة</Link></> : <TransitionForm key={`transition:${offering.id}`} entity="offering" item={offering} hidePublish />}</details></section></div>;
   return <><TrainingHeading title={`دفعة ${course.title}`} description={`${makkahDate(offering.starts_at)} — ${makkahDate(offering.ends_at)}`} back={{ href: `/admin/training/courses/${course.id}?tab=offerings`, label: course.title }} />
+    {productModulesEnabled()&&<p><Link className="button secondary" href={`/admin/operations/${id}`}>المسجلون والمواد والحضور والاختبارات</Link></p>}
     {canPublish && <PublicationPanel title={offering.status === 'closed' ? 'إعادة فتح التسجيل في هذه الدفعة' : 'نشر هذه الدفعة للمتدربين'} description={course.status === 'archived' ? 'الدورة مؤرشفة. استعدها أولًا، ثم استكمل متطلبات نشر الدفعة.' : course.status === 'published' ? 'صفحة الدورة منشورة. هذه الدفعة لها حالة نشر مستقلة؛ استخدم الزر لإظهار موعدها وتفاصيلها.' : 'ينشر هذا الزر معلومات الدورة وهذه الدفعة معًا بعد استكمال المتطلبات الموضحة.'} checks={publicationChecks}><>{course.status === 'archived' ? <Link className="button" href={`/admin/training/courses/${course.id}#training-publication`}>استعادة الدورة</Link> : <PublishOfferingForm offering={offering} course={course} disabled={!readiness.ready} />}</></PublicationPanel>}
     {offering.status === 'published' && <div className="training-publication-status"><p>{course.status === 'published' ? 'هذه الدفعة منشورة. تظهر للمتدربين في صفحة الدورة ما دامت جارية أو قادمة.' : 'الدفعة منشورة، لكنها لا تظهر للزوار حتى تُنشر صفحة الدورة.'}</p>{course.status === 'published' ? <Link className="button secondary" href={`/courses/${course.slug}`}>عرض الدورة المنشورة</Link> : <Link className="button secondary" href={`/admin/training/courses/${course.id}`}>مراجعة نشر الدورة</Link>}</div>}
     <div className="training-context-bar"><div><span>حالة الدفعة</span><StatusBadge status={offering.status} /><span>حالة الدورة</span><StatusBadge status={course.status} /><span>{offering.delivery_mode === 'online' ? 'عن بُعد' : 'حضوري'}</span><strong>{trainingMoney(offering.price_halalas)}</strong></div><div><span>{activeSessions.length.toLocaleString('ar-SA')} جلسة</span><span>{activeTrainers.length.toLocaleString('ar-SA')} مدرب</span><span>{seatSummary.occupied.toLocaleString('ar-SA')} مشغول من {seatSummary.capacity.toLocaleString('ar-SA')} مقعد</span>{canPublish && <a href="#training-publication">{readiness.ready ? 'متطلبات النشر مكتملة' : `${readiness.missing.length.toLocaleString('ar-SA')} متطلبات للنشر`}</a>}</div></div>
     <EditorTabs initialTab={query.tab ?? 'schedule'} label="إدارة الدفعة" tabs={[{ id: 'details', label: 'المواعيد والتسجيل', content: details }, { id: 'schedule', label: 'الجلسات والمدربون', content: schedule }, { id: 'publish', label: 'معاينة الدورة', content: publish }]} />
   </>;
 }
+

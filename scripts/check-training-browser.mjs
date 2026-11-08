@@ -21,7 +21,7 @@ async function eventually(check) {
   throw new Error('Browser expectation timed out');
 }
 
-export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions, certificate }) {
+export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions, operatorSession, certificate }) {
   if (process.env.GITHUB_ACTIONS !== 'true' || appOrigin !== 'http://127.0.0.1:3000'
     || !['http://127.0.0.1:54321', 'http://localhost:54321'].includes(apiOrigin)) {
     throw new Error('Disposable HTTP browser guard rejected');
@@ -29,6 +29,7 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
   let active = 'certificate-trust';
   let passed = 0;
   const contexts = [];
+  const roleContexts = new Map();
   let browser;
   // Trust only the one-day fixture CA in this disposable runner. Never disable
   // TLS validation, use ignoreHTTPSErrors, or change application URL guards.
@@ -58,9 +59,14 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
         return fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(10000) });
       } },
     });
-    assert.equal((await operator.auth.setSession(sessions.training)).error, null);
+    assert.equal((await operator.auth.setSession(operatorSession)).error, null);
     async function rpc(name, values) {
       const result = await operator.rpc(name, values);
+      if (result.error) {
+        // Fixed in-repository RPC names and codes only; never provider payloads.
+        const code = /^[A-Za-z0-9_]+$/.test(result.error.code ?? '') ? result.error.code : 'unknown';
+        console.error(`FAIL browser-fixture-rpc-${name}:${code}`);
+      }
       assert.equal(result.error, null);
       return result.data;
     }
@@ -91,23 +97,30 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     await rpc('training_assign_trainer', { offering_id: offering.id, trainer_id: trainer.id,
       expected_version: currentOffering.version, enabled: true, reason });
     async function pageFor(role, width = 1280) {
-      const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ar-SA' });
-      contexts.push(context);
-      // All browser traffic is confined to the application and local TLS gateway.
-      await context.route('**/*', route => {
-        const url = new URL(route.request().url());
-        return [appOrigin, 'https://127.0.0.1:54421'].includes(url.origin) ? route.continue() : route.abort();
-      });
-      if (role) {
-        const cookies = new Map();
-        const client = createServerClient(apiOrigin, publicKey, { cookies: {
-          getAll: () => Array.from(cookies, ([name, value]) => ({ name, value })),
-          setAll: values => values.forEach(item => cookies.set(item.name, item.value)),
-        } });
-        assert.equal((await client.auth.setSession(sessions[role])).error, null);
-        await context.addCookies(Array.from(cookies, ([name, value]) => ({ name, value, url: appOrigin, sameSite: 'Lax' })));
+      let context = role ? roleContexts.get(role) : undefined;
+      if (!context) {
+        context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ar-SA' });
+        contexts.push(context);
+        // All browser traffic is confined to the application and local TLS gateway.
+        await context.route('**/*', route => {
+          const url = new URL(route.request().url());
+          return [appOrigin, 'https://127.0.0.1:54421'].includes(url.origin) ? route.continue() : route.abort();
+        });
+        if (role) {
+          const cookies = new Map();
+          const client = createServerClient(apiOrigin, publicKey, { cookies: {
+            getAll: () => Array.from(cookies, ([name, value]) => ({ name, value })),
+            setAll: values => values.forEach(item => cookies.set(item.name, item.value)),
+          } });
+          assert.equal((await client.auth.setSession(sessions[role])).error, null);
+          await context.addCookies(Array.from(cookies, ([name, value]) => ({ name, value, url: appOrigin, sameSite: 'Lax' })));
+          roleContexts.set(role, context);
+        }
       }
+      // Reuse this identity's current browser cookie jar, not its original
+      // already-rotated refresh token. Roles still have separate contexts.
       const page = await context.newPage();
+      await page.setViewportSize({ width, height: 900 });
       page.setDefaultTimeout(15000);
       return page;
     }
@@ -234,6 +247,11 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       await other.goto(`${appOrigin}/trainer/offerings/${offering.id}`);
       await other.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
     });
+    if (process.env.RAZ_PRODUCT_MODULES_ENABLED === 'true') {
+      active = 'product-learning-journeys';
+      const { checkProductBrowser } = await import('./check-product-browser.mjs');
+      await checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eventually, course, trainer });
+    }
     console.log(`BROWSER_QA ${JSON.stringify({ scope: 'disposable local Auth; not hosted QA or Arabic screen-reader acceptance',
       cases: passed, viewport_widths: [320, 360], failures: 0 })}`);
   } catch (error) {

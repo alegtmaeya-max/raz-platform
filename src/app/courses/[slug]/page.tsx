@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { getCourse } from '@/lib/catalog';
+import { productModulesEnabled } from '@/lib/product/config';
 import { formatHalalas, formatMakkahDate, registrationWindow, type Offering } from '@/lib/catalog-data';
 import { coursePageHref, readCoursePageQuery, type CoursePageQuery, type PublicCourseResult } from '@/lib/catalog-pages';
 import styles from '@/components/catalog.module.css';
@@ -48,7 +49,7 @@ function OfferingDetails({ offering, now }: { offering: Offering; now: Date }) {
       {Number.isSafeInteger(offering.capacity) && (offering.capacity ?? 0) > 0 && <div><dt>السعة الإجمالية</dt><dd>{new Intl.NumberFormat('ar-SA').format(offering.capacity!)} متدربًا</dd></div>}
     </dl>
     <strong>{formatHalalas(offering.price_halalas)}</strong>
-    <p className="hint">خدمة التسجيل الإلكتروني غير متاحة حاليًا.</p>
+    {productModulesEnabled() && offering.price_halalas===0 && window==='open' ? <p><Link className="button" href={`/enroll/${offering.id}`}>مراجعة التسجيل المجاني</Link></p> : <p className="hint">خدمة التسجيل الإلكتروني غير متاحة حاليًا.</p>}
     {(offering.completion_requirements || (Number.isInteger(threshold) && threshold! >= 0 && threshold! <= 10000)) && <details className={styles.details}>
       <summary>متطلبات إتمام الدفعة</summary>
       {Number.isInteger(threshold) && threshold! >= 0 && threshold! <= 10000 && <p>الحد الأدنى للحضور: {new Intl.NumberFormat('ar-SA', { style: 'percent', maximumFractionDigits: 2 }).format(threshold! / 10000)} من الوقت التدريبي المطلوب.</p>}
@@ -133,3 +134,4 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
     </section>}
   </main>;
 }
+

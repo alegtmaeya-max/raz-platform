@@ -189,9 +189,9 @@ async function main() {
     return expectOk(await rpc(await token(admin), 'admin_set_role', { target_user_id: person.id, role_name: role, enabled, reason }));
   }
   const people = {};
-  async function freshBrowserSessions() {
+  async function freshBrowserSessions(names = ['admin', 'training', 'trainer', 'unassigned', 'lifecycle']) {
     const fresh = {};
-    for (const name of ['admin', 'training', 'trainer', 'unassigned', 'lifecycle']) {
+    for (const name of names) {
       const person = { ...people[name], client: client() };
       await fixtureSignIn(person, 'browser-fixture-signin');
       if (person.factor) await verify(person, person.factor);

@@ -29,6 +29,8 @@ jobs:
       SUPABASE_ACCESS_TOKEN: ''
       SUPABASE_DB_PASSWORD: ''
       RAZ_AUTH_QA_SCOPE: ${{ matrix.scope }}
+      # Enabled only in this disposable runner, never in the shared M2 preview.
+      RAZ_PRODUCT_MODULES_ENABLED: 'true'
     steps:
       - name: Set disposable runner paths
         run: |
