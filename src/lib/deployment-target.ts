@@ -1,4 +1,7 @@
 export const QA_PREVIEW_BRANCH = 'codex/m2-training-management-qa';
+export const RELEASE_INTEGRATION_BRANCH = 'codex/release-integration-20261108';
+/** Preview branches that must only ever build against the isolated QA database. */
+export const QA_PREVIEW_BRANCHES: readonly string[] = [QA_PREVIEW_BRANCH, RELEASE_INTEGRATION_BRANCH];
 export const QA_SUPABASE_URL = 'https://vnfhcqqadwwusesrqjwi.supabase.co';
 
 type DeploymentTarget = {
@@ -7,7 +10,7 @@ type DeploymentTarget = {
 };
 
 export function assertSafeDeploymentTarget({ commitRef, supabaseUrl }: DeploymentTarget) {
-  if (commitRef !== QA_PREVIEW_BRANCH) return;
+  if (!commitRef || !QA_PREVIEW_BRANCHES.includes(commitRef)) return;
 
   let actualUrl: URL;
   try {

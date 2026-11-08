@@ -4,7 +4,23 @@ import {
   assertSafeDeploymentTarget,
   QA_PREVIEW_BRANCH,
   QA_SUPABASE_URL,
+  RELEASE_INTEGRATION_BRANCH,
 } from '../src/lib/deployment-target';
+
+test('guards the release integration preview like the QA branch', () => {
+  assert.doesNotThrow(() =>
+    assertSafeDeploymentTarget({ commitRef: RELEASE_INTEGRATION_BRANCH, supabaseUrl: QA_SUPABASE_URL }),
+  );
+  assert.throws(
+    () =>
+      assertSafeDeploymentTarget({
+        commitRef: RELEASE_INTEGRATION_BRANCH,
+        supabaseUrl: 'https://yyksxbfzjhmkdejnpgeq.supabase.co',
+      }),
+    /refusing to build against another database/,
+  );
+  assert.throws(() => assertSafeDeploymentTarget({ commitRef: RELEASE_INTEGRATION_BRANCH }), /missing or invalid/);
+});
 
 test('does not constrain non-QA branches', () => {
   assert.doesNotThrow(() =>
