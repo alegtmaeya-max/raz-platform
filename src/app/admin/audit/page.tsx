@@ -10,6 +10,7 @@ const actionNames: Record<string, string> = {
   ...Object.fromEntries(Object.entries({ category: 'تصنيف', trainer: 'ملف مدرب', course: 'دورة', offering: 'دفعة', session: 'جلسة' }).flatMap(([entity, label]) => [[`training.${entity}.create`, `إنشاء ${label}`], [`training.${entity}.update`, `تعديل ${label}`]])),
   'training.course.transition': 'تغيير حالة دورة', 'training.offering.transition': 'تغيير حالة دفعة',
   'training.trainer.assign': 'تعيين مدرب', 'training.trainer.unassign': 'إزالة تعيين مدرب',
+  'certificate.issued': 'إصدار شهادة', 'certificate.revoked': 'إلغاء شهادة',
 };
 function displayAction(event: AuditEvent) {
   if (event.action === 'training.trainer.assign' && event.details.enabled === false) return 'إزالة تعيين مدرب';

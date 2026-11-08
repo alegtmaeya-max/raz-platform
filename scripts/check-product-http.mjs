@@ -16,7 +16,8 @@ for(const enabled of [false,true]){
       ['/admin/operations','/staff/access'],[`/admin/operations/${id}`,'/staff/access'],[`/admin/operations/${id}/report`,'/staff/access'],
       ['/admin/support','/staff/access'],[`/admin/support/${id}`,'/staff/access'],[`/trainer/learning/${id}`,'/staff/access'],
       [`/my-courses/${id}/assignments/${id}`,'/access'],[`/admin/operations/${id}/assignments/${id}`,'/staff/access'],[`/trainer/learning/${id}/assignments/${id}`,'/staff/access'],
-    ]:[['/help',null],[`/enroll/${id}`,null],[`/my-courses/${id}/learn`,null],[`/my-courses/${id}/assignments/${id}`,null],[`/admin/operations/${id}/report`,null]];
+      ['/my-courses/certificates','/access'],[`/my-courses/certificates/${id}`,'/access'],
+    ]:[['/help',null],['/verify',null],['/my-courses/certificates',null],[`/enroll/${id}`,null],[`/my-courses/${id}/learn`,null],[`/my-courses/${id}/assignments/${id}`,null],[`/admin/operations/${id}/report`,null]];
     for(const [path,location] of cases){
       const response=await fetch(`http://127.0.0.1:4181${path}`,{redirect:'manual',signal:AbortSignal.timeout(10000)});const body=await response.text();
       assert.match(response.headers.get('cache-control')??'',/no-store/);
@@ -31,6 +32,15 @@ for(const enabled of [false,true]){
       }else assert.equal(response.status,404,path);
       assert.doesNotMatch(body,/<textarea[^>]*name="body"|name="accepted"|name="answer_0"|name="interval_start"|name="request_id"/);
       passed++;console.log(`PASS product-${enabled?'enabled':'disabled'} ${path}`);
+    }
+    if(enabled){
+      // Public verification works anonymously and never leaks a lookup result without a database.
+      for(const [query,text] of [['code=not-a-code','صيغة الرمز غير صحيحة'],[`code=${'A'.repeat(32)}`,'تعذر التحقق الآن']]){
+        const response=await fetch(`http://127.0.0.1:4181/verify?${query}`,{redirect:'manual',signal:AbortSignal.timeout(10000)});const body=await response.text();
+        assert.equal(response.status,200);assert.match(response.headers.get('cache-control')??'',/no-store/);assert.ok(body.includes(text),query);
+        assert.match(body,/<meta[^>]*name="robots"[^>]*content="noindex/);
+        passed++;console.log(`PASS product-enabled /verify?${query.slice(0,10)}`);
+      }
     }
   }finally{clearTimeout(timer);if(child.exitCode===null&&child.signalCode===null)child.kill('SIGTERM');await exit;}
 }

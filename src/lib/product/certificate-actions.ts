@@ -1,0 +1,39 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { requireStaff } from '@/lib/access/server';
+import { UUID_PATTERN } from '@/lib/training/validation';
+import { productModulesEnabled } from './config';
+import type { ProductResult } from './types';
+
+const value = (form: FormData, key: string) => typeof form.get(key) === 'string' ? String(form.get(key)).trim() : '';
+function failure(code?: string): ProductResult {
+  if (code === '23514') return { error: 'لم تكتمل متطلبات الإتمام المحفوظة لهذا المتدرب بعد، أو أن الدفعة لم تنتهِ.' };
+  if (code === '42501') return { error: 'تحتاج إلى تحقق حديث بتطبيق المصادقة وصلاحية إدارة التدريب.' };
+  if (code === '22023') return { error: 'السجل غير متاح. حدّث الصفحة وحاول مجددًا.' };
+  if (code === '55000') return { error: 'وحدة الشهادات غير مفعلة في هذه البيئة.' };
+  return { error: 'لم يكتمل الطلب. تحقق من البيانات وحاول مجددًا.' };
+}
+const validReason = (reason: string) => reason.length >= 3 && reason.length <= 500;
+
+export async function issueCertificate(_: ProductResult, form: FormData): Promise<ProductResult> {
+  if (!productModulesEnabled()) return failure('55000');
+  const offering = value(form, 'offering_id'), enrollment = value(form, 'enrollment_id'), reason = value(form, 'reason');
+  if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(enrollment) || !validReason(reason)) return { error: 'اكتب سببًا واضحًا للإصدار من 3 إلى 500 حرف.' };
+  const { db } = await requireStaff('training_admin');
+  const { data, error } = await db.rpc('certificate_issue', { target_enrollment: enrollment, reason });
+  if (error || !data || typeof data.verification_code !== 'string') return failure(error?.code);
+  revalidatePath(`/admin/operations/${offering}`); revalidatePath('/my-courses/certificates');
+  return { message: data.replayed ? 'الشهادة صادرة مسبقًا لهذا التسجيل.' : 'صدرت الشهادة وسُجلت في سجل التدقيق.' };
+}
+
+export async function revokeCertificate(_: ProductResult, form: FormData): Promise<ProductResult> {
+  if (!productModulesEnabled()) return failure('55000');
+  const offering = value(form, 'offering_id'), certificate = value(form, 'certificate_id'), reason = value(form, 'reason');
+  if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(certificate) || !validReason(reason)) return { error: 'اكتب سبب الإلغاء من 3 إلى 500 حرف.' };
+  if (form.get('confirm') !== 'on') return { error: 'أكد أن الإلغاء سيظهر في صفحة التحقق العامة.' };
+  const { db } = await requireStaff('training_admin');
+  const { error } = await db.rpc('certificate_revoke', { target_certificate: certificate, reason });
+  if (error) return failure(error.code);
+  revalidatePath(`/admin/operations/${offering}`); revalidatePath('/my-courses/certificates');
+  return { message: 'أُلغيت الشهادة. يبقى سجلها ظاهرًا كملغاة عند التحقق.' };
+}
