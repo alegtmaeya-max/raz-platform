@@ -1,6 +1,7 @@
 'use client';
 import { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { Turnstile } from '@marsidev/react-turnstile';
 import { browserSupabase } from '@/lib/supabase/browser';
 import { staffEmailError } from '@/lib/auth-field-validation';
 import { passwordProblem } from '@/lib/password-policy';
@@ -22,6 +23,9 @@ export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: st
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
+  const [captcha, setCaptcha] = useState('');
+  const [captchaKey, setCaptchaKey] = useState(0);
+  const captchaSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
   const emailError = staffEmailError(email, 'أدخل بريدك الإلكتروني.');
   const nameError = mode === 'signup' && fullName.trim().length < 2 ? 'اكتب اسمك الكامل كما تريده في الشهادة.' : null;
   const pwError = mode === 'signup' ? passwordProblem(password) : (password ? null : 'أدخل كلمة المرور.');
@@ -36,12 +40,13 @@ export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: st
     if (!enabled || submitting.current) return;
     setTouched(true); setError(''); setMessage('');
     if (emailError || nameError || pwError || confirmError) return;
+    if (captchaSiteKey && !captcha) { setError('أكمل خطوة التحقق أولًا.'); return; }
     submitting.current = true; setBusy(true);
     let navigating = false;
     try {
       const auth = browserSupabase().auth;
       if (mode === 'signin') {
-        const { error: signInError } = await auth.signInWithPassword({ email: email.trim(), password });
+        const { error: signInError } = await auth.signInWithPassword({ email: email.trim(), password, ...(captchaSiteKey ? { options: { captchaToken: captcha } } : {}) });
         if (signInError) {
           setError(signInError.status === 429 ? 'محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.'
             : /confirm/i.test(signInError.message) ? 'أكّد بريدك الإلكتروني من الرسالة المرسلة إليك ثم سجّل الدخول.'
@@ -52,7 +57,7 @@ export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: st
       } else {
         const { data, error: signUpError } = await auth.signUp({
           email: email.trim(), password,
-          options: { data: { full_name: fullName.trim() }, emailRedirectTo: `${window.location.origin}/access?next=${encodeURIComponent(next)}` },
+          options: { ...(captchaSiteKey ? { captchaToken: captcha } : {}), data: { full_name: fullName.trim() }, emailRedirectTo: `${window.location.origin}/access?next=${encodeURIComponent(next)}` },
         });
         if (signUpError) {
           setError(signUpError.status === 429 ? 'محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.'
@@ -76,7 +81,11 @@ export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: st
     } catch {
       setError('تعذر الاتصال بخدمة الحسابات. تحقق من اتصالك ثم أعد المحاولة.');
     } finally {
-      if (!navigating) { submitting.current = false; setBusy(false); }
+      if (!navigating) {
+        submitting.current = false; setBusy(false);
+        // Turnstile tokens are single use; issue a fresh challenge after every attempt.
+        if (captchaSiteKey) { setCaptcha(''); setCaptchaKey(key => key + 1); }
+      }
     }
   }
 
@@ -105,7 +114,10 @@ export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: st
         <input id="learner-confirm" type={showPassword ? 'text' : 'password'} autoComplete="new-password" dir="ltr" required maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} aria-invalid={Boolean(show(confirmError))} aria-describedby="learner-confirm-error" />
         <p id="learner-confirm-error" className="field-validation-error" aria-live="polite">{show(confirmError)}</p>
         <p className="hint">10 أحرف على الأقل، وتتضمن حرفًا ورقمًا.</p></div>}
-      <button className="button" type="submit" disabled={busy}>{busy ? 'جارٍ المتابعة…' : mode === 'signin' ? 'دخول' : 'إنشاء الحساب'}</button>
+      {captchaSiteKey && <div className="staff-auth-captcha">
+        <Turnstile key={captchaKey} siteKey={captchaSiteKey} onSuccess={setCaptcha} onExpire={() => setCaptcha('')} onError={() => { setCaptcha(''); setError('تعذر تحميل خطوة التحقق. أعد تحميل الصفحة للمحاولة مجددًا.'); }} options={{ language: 'ar', size: 'compact' }} />
+      </div>}
+      <button className="button" type="submit" disabled={busy || Boolean(captchaSiteKey && !captcha)}>{busy ? 'جارٍ المتابعة…' : mode === 'signin' ? 'دخول' : 'إنشاء الحساب'}</button>
     </form>
     <div role="status" aria-live="polite" className="staff-auth-feedback">{error && <p className="form-error">{error}</p>}{message && <p>{message}</p>}</div>
     {mode === 'signin' && <p className="staff-auth-help">نسيت كلمة المرور؟ تواصل مع مركز راز لاستعادة حسابك.</p>}
