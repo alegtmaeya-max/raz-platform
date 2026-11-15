@@ -1,0 +1,104 @@
+name: Local Auth integration QA
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: auth-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  auth:
+    name: Supabase QA (${{ matrix.scope }}, disposable local stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [security, browser]
+    env:
+      SUPABASE_TELEMETRY_DISABLED: '1'
+      DO_NOT_TRACK: '1'
+      # No repository or cloud credentials are used by this job.
+      SUPABASE_ACCESS_TOKEN: ''
+      SUPABASE_DB_PASSWORD: ''
+      RAZ_AUTH_QA_SCOPE: ${{ matrix.scope }}
+      # Enabled only in this disposable runner, never in the shared M2 preview.
+      RAZ_PRODUCT_MODULES_ENABLED: 'true'
+    steps:
+      - name: Set disposable runner paths
+        run: |
+          echo "RAZ_AUTH_QA_WORKDIR=$RUNNER_TEMP/raz-auth-qa" >> "$GITHUB_ENV"
+          echo "RAZ_AUTH_QA_STATUS_FILE=$RUNNER_TEMP/raz-auth-qa/status.json" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - name: Install locked application dependencies
+        run: npm ci
+      - name: Install isolated browser and certificate tools
+        if: matrix.scope == 'browser'
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          sudo apt-get install -y -qq libnss3-tools
+      - name: Prepare disposable local project
+        run: |
+          set -eu
+          umask 077
+          mkdir -p "$RAZ_AUTH_QA_WORKDIR"
+          test "$(supabase --version)" = "2.117.0"
+          supabase init --help > /dev/null
+          supabase start --help > /dev/null
+          supabase status --help > /dev/null
+          supabase db reset --help > /dev/null
+          supabase stop --help > /dev/null
+          supabase init --workdir "$RAZ_AUTH_QA_WORKDIR" > "$RAZ_AUTH_QA_WORKDIR/init.log" 2>&1
+          cp tests/integration/supabase/config.toml "$RAZ_AUTH_QA_WORKDIR/supabase/config.toml"
+          cp -R supabase/migrations "$RAZ_AUTH_QA_WORKDIR/supabase/migrations"
+          cp -R supabase/functions "$RAZ_AUTH_QA_WORKDIR/supabase/functions"
+          if ! command -v psql > /dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client
+          fi
+      - name: Start Auth and PostgREST with repository migrations
+        run: |
+          set -eu
+          umask 077
+          if ! supabase start --workdir "$RAZ_AUTH_QA_WORKDIR" > "$RAZ_AUTH_QA_WORKDIR/start.log" 2>&1; then
+            echo 'FAIL local-stack-start (provider output withheld to protect generated credentials)'
+            exit 1
+          fi
+          if ! supabase db reset --local --no-seed --workdir "$RAZ_AUTH_QA_WORKDIR" > "$RAZ_AUTH_QA_WORKDIR/reset.log" 2>&1; then
+            echo 'FAIL local-migration-reset (provider output withheld)'
+            exit 1
+          fi
+          supabase status --output json --workdir "$RAZ_AUTH_QA_WORKDIR" > "$RAZ_AUTH_QA_STATUS_FILE" 2> "$RAZ_AUTH_QA_WORKDIR/status.log"
+          chmod 600 "$RAZ_AUTH_QA_STATUS_FILE"
+      - name: Serve the same MFA broker used by the application
+        run: |
+          set -eu
+          umask 077
+          supabase functions serve staff-mfa-verify --workdir "$RAZ_AUTH_QA_WORKDIR" > "$RAZ_AUTH_QA_WORKDIR/functions.log" 2>&1 &
+          echo "$!" > "$RAZ_AUTH_QA_WORKDIR/functions.pid"
+      - name: Verify Auth lifecycle and enforce M2 security acceptance
+        run: node scripts/check-auth-integration.mjs
+      - name: Remove disposable stack and generated credentials
+        if: always()
+        run: |
+          if [ -f "$RAZ_AUTH_QA_WORKDIR/functions.pid" ]; then
+            kill "$(cat "$RAZ_AUTH_QA_WORKDIR/functions.pid")" 2> /dev/null || true
+          fi
+          supabase stop --no-backup --workdir "$RAZ_AUTH_QA_WORKDIR" > /dev/null 2>&1 || true
+          if [ -d "$RAZ_AUTH_QA_WORKDIR" ]; then
+            rm -f "$RAZ_AUTH_QA_STATUS_FILE" "$RAZ_AUTH_QA_WORKDIR"/*.log "$RAZ_AUTH_QA_WORKDIR/functions.pid"
+          fi

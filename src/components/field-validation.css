@@ -1,0 +1,3 @@
+.field-validation-error{color:var(--red);font-size:.875rem;line-height:1.7;margin:0;overflow-wrap:anywhere}
+.field-validation-error:empty{display:none}
+.validated-input[aria-invalid=true]{border-color:var(--red)}

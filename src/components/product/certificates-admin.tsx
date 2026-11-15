@@ -1,0 +1,55 @@
+import { requireStaff } from '@/lib/access/server';
+import { formatMakkahDate } from '@/lib/catalog-data';
+import { issueCertificate, revokeCertificate } from '@/lib/product/certificate-actions';
+import { attendancePercent, formatCertificateCode, isCandidateList, type CertificateCandidate } from '@/lib/product/certificates';
+import { ActionForm } from './action-form';
+
+function blockers(row: CertificateCandidate): string[] {
+  const e = row.eligibility, out: string[] = [];
+  if (!e.offering_ended) out.push('الدفعة لم تنتهِ بعد');
+  if (e.session_count === 0) out.push('لا توجد جلسات نشطة');
+  else if (e.recorded_sessions < e.session_count) out.push(`حضور غير مسجل لـ ${e.session_count - e.recorded_sessions} من ${e.session_count} جلسات`);
+  if (e.stale_sessions > 0) out.push('حضور يحتاج مراجعة بعد تعديل جلسة');
+  if (e.session_count > 0 && !e.meets_attendance && e.stale_sessions === 0) out.push('نسبة الحضور أقل من الحد المعتمد');
+  return out;
+}
+
+export async function CertificatesAdmin({ offering }: { offering: string }) {
+  const { db } = await requireStaff('training_admin');
+  const { data, error } = await db.rpc('certificate_candidates', { target_offering: offering });
+  if (error || !isCandidateList(data)) throw new Error('Certificate candidates unavailable');
+  return <section className="panel" aria-labelledby="certificates-heading">
+    <h2 id="certificates-heading">الشهادات</h2>
+    <p className="hint">الأهلية تُحسب في الخادم من مدد الحضور الخام وحد الدفعة المحفوظ. راجع بقية متطلبات الإتمام النصية قبل الإصدار، واكتب سببًا يُحفظ في سجل التدقيق.</p>
+    {data.length ? <div className="product-table-wrap"><table className="product-table">
+      <thead><tr><th scope="col">المتدرب</th><th scope="col">الحضور</th><th scope="col">الأهلية</th><th scope="col">الشهادة</th></tr></thead>
+      <tbody>{data.map(row => {
+        const issued = row.certificates.find(c => c.status === 'issued');
+        const reasons = blockers(row);
+        return <tr key={row.enrollment_id}>
+          <td>{row.full_name || 'اسم غير مسجل'}</td>
+          <td>{attendancePercent(Number(row.eligibility.attended_seconds), Number(row.eligibility.scheduled_seconds))}
+            {row.eligibility.attendance_threshold_bps !== null && <small> (الحد {row.eligibility.attendance_threshold_bps / 100}٪)</small>}</td>
+          <td>{row.eligibility.eligible ? 'مستوفٍ' : <ul>{reasons.map(r => <li key={r}>{r}</li>)}</ul>}</td>
+          <td>
+            {issued ? <>
+              <p>صادرة {formatMakkahDate(issued.issued_at, true)}<br /><code dir="ltr">{formatCertificateCode(issued.verification_code)}</code></p>
+              <details><summary>إلغاء الشهادة</summary>
+                <ActionForm action={revokeCertificate} label="إلغاء الشهادة">
+                  <input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="certificate_id" value={issued.id} />
+                  <label>سبب الإلغاء<textarea name="reason" required minLength={3} maxLength={500} /></label>
+                  <label><input type="checkbox" name="confirm" required /> أفهم أن الشهادة ستظهر ملغاة لكل من يتحقق منها</label>
+                </ActionForm>
+              </details>
+            </> : row.eligibility.eligible ?
+              <ActionForm action={issueCertificate} label="إصدار الشهادة">
+                <input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="enrollment_id" value={row.enrollment_id} />
+                <label>سبب الإصدار<textarea name="reason" required minLength={3} maxLength={500} defaultValue="روجعت متطلبات الإتمام المحفوظة للدفعة" /></label>
+              </ActionForm> : <span>غير متاحة بعد</span>}
+            {row.certificates.some(c => c.status === 'revoked') && <p className="hint">يوجد {row.certificates.filter(c => c.status === 'revoked').length} شهادة ملغاة في السجل.</p>}
+          </td>
+        </tr>;
+      })}</tbody>
+    </table></div> : <p>لا يوجد متدربون مؤكدون في هذه الدفعة.</p>}
+  </section>;
+}

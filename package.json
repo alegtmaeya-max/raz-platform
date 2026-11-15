@@ -3,11 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/dev.mjs",
+    "build": "next build --webpack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node scripts/run-tests.mjs",
+    "test:http": "node scripts/check-http.mjs"
   },
   "engines": {
     "node": ">=22"
@@ -17,6 +18,7 @@
     "@supabase/ssr": "0.12.6",
     "@supabase/supabase-js": "2.115.0",
     "next": "16.4.5",
+    "qrcode": "1.5.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "0.0.1"
@@ -24,8 +26,10 @@
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",
     "@types/node": "26.4.1",
+    "@types/qrcode": "1.5.6",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.7",
+    "playwright": "1.64.1",
     "tsx": "4.23.13",
     "typescript": "7.0.2"
   }

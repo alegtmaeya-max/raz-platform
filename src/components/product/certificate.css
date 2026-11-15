@@ -1,0 +1,25 @@
+.certificate-actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-block:1rem}
+.certificate-sheet{position:relative;max-width:1000px;aspect-ratio:297/210;margin-inline:auto;padding:3rem 3.5rem;background:#fff;color:#1f2a37;
+  border:10px double #1f4e5f;display:grid;grid-template-rows:auto 1fr auto;gap:1.25rem;text-align:center;box-sizing:border-box}
+.certificate-sheet header{display:flex;align-items:center;justify-content:center;gap:1rem}
+.certificate-sheet header img{width:72px;height:72px}
+.certificate-sheet .certificate-title{font-size:2.4rem;font-weight:800;margin:0;color:#1f4e5f}
+.certificate-sheet .certificate-body{display:grid;align-content:center;gap:.6rem;font-size:1.15rem;line-height:1.9}
+.certificate-sheet .certificate-name{font-size:2rem;font-weight:800;margin:.25rem 0;border-block-end:2px solid #c9a227;display:inline-block;padding-inline:1.5rem;justify-self:center}
+.certificate-sheet .certificate-course{font-size:1.5rem;font-weight:700}
+.certificate-sheet footer{display:grid;grid-template-columns:1fr auto;align-items:end;gap:1.5rem;text-align:start;font-size:.9rem}
+.certificate-sheet .certificate-qr{width:120px;height:120px}
+.certificate-sheet .certificate-qr svg{width:100%;height:100%}
+.certificate-sheet code{font-size:.95rem;letter-spacing:.04em}
+.certificate-draft-mark{position:absolute;inset-block-start:1rem;inset-inline-start:1rem;font-size:.8rem;background:#fff4d6;border:1px solid #c9a227;padding:.15rem .6rem;border-radius:999px}
+.certificate-revoked{border-color:#9b1c1c}
+.certificate-revoked::after{content:'ملغاة';position:absolute;inset:0;display:grid;place-items:center;font-size:6rem;font-weight:800;color:rgba(155,28,28,.18);transform:rotate(-18deg);pointer-events:none}
+.verify-result{border-inline-start:6px solid #1f7a4d;padding:1rem 1.25rem}
+.verify-result.revoked{border-inline-start-color:#9b1c1c}
+@media (max-width:700px){.certificate-sheet{aspect-ratio:auto;padding:1.5rem;border-width:6px}.certificate-sheet .certificate-title{font-size:1.6rem}.certificate-sheet .certificate-name{font-size:1.4rem}.certificate-sheet footer{grid-template-columns:1fr}}
+@media print{
+  @page{size:A4 landscape;margin:0}
+  body:has(.certificate-sheet) .site-header,body:has(.certificate-sheet) .site-footer,body:has(.certificate-sheet) .skip-link,.no-print{display:none!important}
+  body:has(.certificate-sheet) main{padding:0!important;margin:0!important;max-width:none!important}
+  .certificate-sheet{width:297mm;height:210mm;max-width:none;aspect-ratio:auto;margin:0;border-width:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
