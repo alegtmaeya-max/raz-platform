@@ -12,13 +12,14 @@ test('only definitive session rejection permits local cleanup; provider outages 
   for (const error of [null, {}, { name: 'AuthRetryableFetchError' }, { code: 'user_banned' }, { code: 'unexpected_failure' }]) assert.equal(isDefinitivelyInvalidSession(error), false);
 });
 
-test('staff guard requires independent identity, session, role and MFA evidence', () => {
+test('staff guard requires independent identity, session, role and verified work email (password only)', () => {
   assert.equal(staffAccessDecision(null), 'login');
   assert.equal(staffAccessDecision({ ...admin, session_valid: false }), 'login');
   assert.equal(staffAccessDecision({ ...admin, status: 'disabled' }), 'disabled');
   assert.equal(staffAccessDecision({ ...admin, roles: [] }), 'forbidden');
-  assert.equal(staffAccessDecision({ ...admin, aal: 'aal1' }), 'mfa');
-  assert.equal(staffAccessDecision({ ...admin, staff_verified: false }), 'mfa');
+  // Owner decision 2026-11-15: a password (aal1) session is a full staff session.
+  assert.equal(staffAccessDecision({ ...admin, aal: 'aal1' }, 'system_admin'), 'allow');
+  assert.equal(staffAccessDecision({ ...admin, staff_verified: false }), 'forbidden');
   assert.equal(staffAccessDecision(admin, 'system_admin'), 'allow');
 });
 

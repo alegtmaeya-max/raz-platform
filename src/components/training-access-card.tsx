@@ -25,8 +25,8 @@ export function TrainingAccessCard({ userId, enabled, mfaRecent }: { userId: str
           <input type="hidden" name="user_id" value={userId} /><input type="hidden" name="role" value="training_admin" /><input type="hidden" name="enabled" value="true" />
           <SecurityReasonField id={reasonId} label="سبب منح الدور" value={reason} onChange={setReason} disabled={pending} hint="يُضاف الدور إلى حسابك الحالي، ويُحفظ الإجراء وسببه في السجل." />
           <div><button className="button" disabled={pending || Boolean(securityReasonError(reason))}>{pending ? 'جارٍ منح الدور…' : 'منح حسابي دور إدارة التدريب وفتح القسم'}</button></div>
-          <div role="status" aria-live="polite">{state.error && <><p className="form-error">{state.error}</p><Link href="/staff/mfa">تأكيد التحقق الإضافي</Link></>}{state.message && <p>تم منح الدور. جارٍ فتح إدارة التدريب…</p>}</div>
-        </form> : <div className="notice workspace-note"><p>أكد التحقق الإضافي أولًا، ثم عد إلى هذه الصفحة لمنح الدور وفتح إدارة التدريب.</p><div className="actions"><Link className="button" href="/staff/mfa">تأكيد التحقق الإضافي</Link></div></div>}
+          <div role="status" aria-live="polite">{state.error && <><p className="form-error">{state.error}</p><Link href="/staff/access">تسجيل الدخول مجددًا</Link></>}{state.message && <p>تم منح الدور. جارٍ فتح إدارة التدريب…</p>}</div>
+        </form> : <div className="notice workspace-note"><p>سجّل الدخول مجددًا، ثم عد إلى هذه الصفحة لمنح الدور وفتح إدارة التدريب.</p><div className="actions"><Link className="button" href="/staff/access">تسجيل الدخول</Link></div></div>}
       </>}
   </section>;
 }

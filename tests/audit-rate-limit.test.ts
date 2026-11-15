@@ -80,7 +80,8 @@ test('expired read events free quota without deleting history; unrelated events 
 test('unauthorized and weak-session requests fail before reading or writing audit data', async () => {
   const db = await setup();
   try {
-    for (const [n, aal] of [[3, 'aal2'], [1, 'aal1']] as const) {
+    // A password-only administrator is a full staff session since 2026-11-15; only non-administrators are rejected here.
+    for (const [n, aal] of [[3, 'aal2'], [3, 'aal1']] as const) {
       await asUser(db, n, { aal });
       await assert.rejects(db.query('select * from public.admin_list_audit()'), { code: '42501' });
     }

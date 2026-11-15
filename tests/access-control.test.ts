@@ -77,34 +77,23 @@ test('M1 role matrix denies private tables and admin RPCs; metadata never grants
   } finally { await db.close(); }
 });
 
-test('M1 MFA requires verified email, current session TOTP and recent trusted AMR for writes', async () => {
+test('M1 password-only staff access requires a valid session and verified email; TOTP is not required', async () => {
   const db = await staffFixture();
   try {
-    await asUser(db, 1);
-    assert.deepEqual((await context(db)).roles, ['system_admin']);
-    assert.equal((await context(db)).staff_verified, false);
-    await assert.rejects(db.query('select public.admin_list_accounts()'), /Administrative access denied/);
-    await asUser(db, 1, { aal: 'aal2', amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 901 }] });
-    assert.equal((await context(db)).staff_verified, true);
-    assert.equal((await context(db)).mfa_recent, false);
-    assert.equal((await db.query('select * from public.admin_list_accounts()')).rows.length, 9);
-    await assert.rejects(grant(db, 7, 'support'), /Recent MFA/);
-    for (const amr of [null, {}, [], [{ method: 'token_refresh', timestamp: Math.floor(Date.now() / 1000) }],
-      [{ method: 'totp', timestamp: '1700000000' }], [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) + 60 }]]) {
-      // null must be a literal missing/invalid claim, without helper defaulting.
-      await asUser(db, 1, { aal: 'aal2', amr: amr ?? {} });
-      assert.equal((await context(db)).mfa_recent, false);
-      await assert.rejects(grant(db, 7, 'support'), /Recent MFA/);
+    // Owner decision 2026-11-15: email + password (aal1) is a full staff session.
+    for (const amr of [undefined, null, {}, [], [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - 86400 }]]) {
+      await asUser(db, 1, amr === undefined ? {} : { amr: amr ?? {} });
+      assert.deepEqual((await context(db)).roles, ['system_admin']);
+      assert.equal((await context(db)).staff_verified, true);
+      assert.equal((await context(db)).mfa_recent, true);
     }
-    await asUser(db, 1, { aal: 'aal2' });
+    assert.equal((await db.query('select * from public.admin_list_accounts()')).rows.length, 9);
     await grant(db, 7, 'support');
     await db.exec('reset role;');
-    // Another verified TOTP cannot rescue the removed factor tied to this session.
-    await db.query("insert into auth.mfa_factors(id,user_id,factor_type,status) values($1,$2,'totp','verified')", [factorId(99), userId(1)]);
+    // Removing every TOTP factor does not lock out a password-only administrator.
     await db.query('delete from auth.mfa_factors where id=$1', [factorId(1)]);
-    await asUser(db, 1, { aal: 'aal2' });
-    assert.equal((await context(db)).staff_verified, false);
-    await assert.rejects(db.query('select public.admin_list_accounts()'), /Administrative access denied/);
+    await asUser(db, 1);
+    assert.equal((await context(db)).staff_verified, true);
     await db.exec('reset role;');
     await db.query('update auth.users set email_confirmed_at=null where id=$1', [userId(2)]);
     await asUser(db, 2, { aal: 'aal2' });

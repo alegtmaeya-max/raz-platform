@@ -12,7 +12,7 @@ export function accountChangeFailure(error: DatabaseError): ActionResult {
     return { error: 'لا يمكن إيقاف حساب المدرب ما دام مسندًا إلى دفعة منشورة أو مغلقة. عيّن مدربًا بديلًا عند الحاجة، ثم فك الإسناد قبل إيقاف الحساب.' };
   }
   if (error?.code === '42501') {
-    return { error: 'يلزم تأكيد التحقق الإضافي مجددًا قبل هذا الإجراء.', mfa: true };
+    return { error: 'انتهت صلاحية جلستك أو لا تملك صلاحية هذا الإجراء. سجّل الدخول مجددًا ثم أعد المحاولة.', mfa: true };
   }
   return { error: genericError };
 }

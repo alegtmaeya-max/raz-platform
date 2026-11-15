@@ -92,7 +92,8 @@ test('M2 independent review: deactivation, relinking, role revocation and sessio
     assert.equal(context.enrollment, null);
     assert.equal(context.trainers.some(t => 'user_id' in t || 'email' in t), false);
     await asUser(db, 4, { aal: 'aal2' }); await assert.rejects(read(), /Offering access denied/);
-    await asUser(db, 3); await assert.rejects(read(), /Offering access denied/);
+    // Password-only (aal1) trainer sessions are valid since 2026-11-15.
+    await asUser(db, 3); assert.equal((await read()).rows[0].value.enrollment, null);
     await asUser(db, 3, { aal: 'aal2', session: sessionId(4) }); await assert.rejects(read(), /Offering access denied/);
     await asUser(db, 2, { aal: 'aal2' });
     const disabled = await save(db, 'trainer', { ...trainerPayload, id: trainer.id, active: false }, trainer.version);

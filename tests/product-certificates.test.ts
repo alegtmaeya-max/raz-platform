@@ -21,7 +21,7 @@ async function endedFixture() {
   return {...fixture,enrollment,attend};
 }
 
-test('certificates require server-side eligibility, MFA-backed training admin and are replay-safe',async()=>{
+test('certificates require server-side eligibility, a training admin and are replay-safe',async()=>{
   const {db,offering,enrollment,attend}=await endedFixture();
   try{
     const issue=()=>productRpc(db,'certificate_issue($1,$2)',[enrollment,'Completion reviewed against saved terms']);
@@ -38,7 +38,6 @@ test('certificates require server-side eligibility, MFA-backed training admin an
     assert.equal(candidates[0].eligibility.eligible,true);
     assert.equal(Number(candidates[0].eligibility.attended_seconds),2880);
 
-    await asUser(db,2);await assert.rejects(issue(),/access denied|Recent verification required/); // staff roles require aal2
     await asUser(db,3,{aal:'aal2'});await assert.rejects(issue(),/denied/);
     await asUser(db,4);await assert.rejects(issue(),/denied/);
     await asAnon(db);await assert.rejects(issue(),/permission denied/);

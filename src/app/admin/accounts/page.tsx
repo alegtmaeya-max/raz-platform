@@ -20,7 +20,7 @@ export default async function AccountsPage({ searchParams }: { searchParams: Pro
   const number = (value: number) => value.toLocaleString('ar-SA');
   return <><div className="page-heading"><span className="eyebrow">إدارة الوصول</span><h1>الحسابات والصلاحيات</h1><p>امنح الموظف الأدوار التي يحتاجها فقط، ووثّق سبب كل تغيير.</p></div>
     <TrainingAccessCard userId={context.user_id} enabled={context.roles.includes('training_admin')} mfaRecent={context.mfa_recent} />
-    {!context.mfa_recent && <div className="notice workspace-note"><p>أعد التحقق الإضافي قبل تعديل حساب أو صلاحية.</p><Link href="/staff/mfa">تأكيد التحقق</Link></div>}
+    {!context.mfa_recent && <div className="notice workspace-note"><p>سجّل الدخول مجددًا قبل تعديل حساب أو صلاحية.</p><Link href="/staff/access">تسجيل الدخول</Link></div>}
     <section className="panel account-search workspace-note" aria-labelledby="account-search-heading">
       <h2 id="account-search-heading">ابحث عن حساب</h2>
       <form className="workspace-toolbar" action="/admin/accounts" method="get">

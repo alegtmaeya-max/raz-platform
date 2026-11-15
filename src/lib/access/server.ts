@@ -38,7 +38,7 @@ export async function requireStaff(role?: StaffRole) {
   if (decision === 'login') redirect('/staff/access?session=expired');
   if (decision === 'disabled') redirect('/access-denied?reason=disabled&portal=staff');
   if (decision === 'forbidden') redirect('/access-denied?portal=staff');
-  if (decision === 'mfa' || decision === 'reauth') redirect('/staff/mfa');
+  if (decision === 'mfa' || decision === 'reauth') redirect('/staff/access');
   return access;
 }
 

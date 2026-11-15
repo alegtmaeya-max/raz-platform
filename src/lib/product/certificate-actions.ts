@@ -8,7 +8,7 @@ import type { ProductResult } from './types';
 const value = (form: FormData, key: string) => typeof form.get(key) === 'string' ? String(form.get(key)).trim() : '';
 function failure(code?: string): ProductResult {
   if (code === '23514') return { error: 'لم تكتمل متطلبات الإتمام المحفوظة لهذا المتدرب بعد، أو أن الدفعة لم تنتهِ.' };
-  if (code === '42501') return { error: 'تحتاج إلى تحقق حديث بتطبيق المصادقة وصلاحية إدارة التدريب.' };
+  if (code === '42501') return { error: 'تحتاج إلى صلاحية إدارة التدريب. سجّل الدخول مجددًا إن انتهت جلستك.' };
   if (code === '22023') return { error: 'السجل غير متاح. حدّث الصفحة وحاول مجددًا.' };
   if (code === '55000') return { error: 'وحدة الشهادات غير مفعلة في هذه البيئة.' };
   return { error: 'لم يكتمل الطلب. تحقق من البيانات وحاول مجددًا.' };

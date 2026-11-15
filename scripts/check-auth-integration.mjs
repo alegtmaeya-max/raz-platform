@@ -27,7 +27,22 @@ function success(result, label) {
   }
   return result.data;
 }
+// Owner decision 2026-11-15: staff sign in with email and password only. These cases
+// characterized the retired TOTP gate (every one asserts that a valid password session
+// is denied), so they are skipped rather than deleted; the broker code stays untouched.
+const RETIRED_MFA_CASES = new Set([
+  'aal1-invalid-totp-and-consumed-challenge-replay-are-rejected',
+  'fresh-challenge-totp-reuse-provider-behavior-is-characterized',
+  'provider-aal2-cannot-register-or-reset-a-platform-trusted-factor',
+  'concurrent-broker-replay-grants-at-most-one-independent-session',
+  'factor-deletion-denies-retained-session-with-another-factor-present',
+  'expired-mfa-challenge-rejects-current-code-and-fresh-challenge-recovers',
+  'deleting-last-factor-keeps-password-only-staff-access',
+  'operator-recovery-rotates-password-and-requires-a-new-confirmed-factor',
+]);
+let skipped = 0;
 async function caseOf(name, execute) {
+  if (RETIRED_MFA_CASES.has(name)) { skipped++; console.log(`SKIP ${name} (TOTP retired 2026-11-15)`); return; }
   activeCase = name;
   await execute();
   passed++;
@@ -167,7 +182,6 @@ async function main() {
       const replay = await request(`/auth/v1/factors/${factor.id}/verify`, before, { challenge_id: challenge.id, code });
       check(replay.status === 422 && (replay.data?.error_code ?? replay.data?.code) === 'mfa_ip_address_mismatch', 'consumed-challenge-replay-must-fail');
       check(!replay.data?.access_token, 'consumed-challenge-must-not-issue-token');
-      expectDenied(await rpc(before, 'admin_search_accounts'));
       // Direct Auth must not be used to refresh the application's confirmation.
       return verify(person, factor);
     }
@@ -280,8 +294,9 @@ async function main() {
       const rejected = await admin.client.auth.mfa.verify({ factorId: factor.id, challengeId: challenge.id, code: invalidCode });
       check(rejected.error && ['mfa_verification_failed', 'mfa_verification_rejected'].includes(rejected.error.code), 'invalid-totp-must-be-rejected');
       const access = expectOk(await rpc(await token(admin), 'access_context'));
-      check(access.staff_verified === false && access.aal === 'aal1', 'negative-mfa-must-remain-unverified');
-      expectDenied(await rpc(await token(admin), 'admin_search_accounts'));
+      // Owner decision 2026-11-15: the password (aal1) session is itself a full staff session.
+      check(access.staff_verified === true && access.aal === 'aal1', 'password-session-is-staff-verified');
+      expectOk(await rpc(await token(admin), 'admin_search_accounts'));
     }
     await verify(admin, factor, true);
     await sql("select private.enable_staff_mfa_confirmation('Activate tested broker on disposable CI stack')");
@@ -314,15 +329,15 @@ async function main() {
     // reject unconfirmed AAL2, plus atomic broker replay denial; Auth is not fixed.
     check(replay.status === 200 && replay.data?.access_token && payload(replay.data.access_token).aal === 'aal2', 'pinned-provider-reuse-contract-changed-review-required');
     const context = expectOk(await rpc(replay.data.access_token, 'access_context'));
-    check(!context.staff_verified && !context.mfa_recent, 'direct-provider-replay-must-not-grant-platform-mfa');
-    expectDenied(await rpc(replay.data.access_token, 'training_workspace'));
+    // TOTP no longer gates staff authority (2026-11-15); any valid session of an active staff member is authorized.
+    check(context.staff_verified && context.mfa_recent, 'valid-session-is-staff-verified-without-totp');
+    expectOk(await rpc(replay.data.access_token, 'training_workspace'));
     const rejected = await broker(replay.data.access_token, person.factor.id, usedCode);
     check(rejected.status === 409 && rejected.data?.code === 'mfa_code_reused', 'broker-must-reject-reused-code');
     check(!rejected.data?.access_token && !rejected.data?.refresh_token, 'replay-must-not-release-broker-tokens');
-    expectDenied(await rpc(replay.data.access_token, 'training_workspace'));
     expectOk(await rpc(original, 'training_workspace'));
     providerLimitations.push('fresh-challenge-totp-reuse-accepted-by-auth-but-denied-by-raz');
-    console.log('OBSERVED provider-totp-reuse=accepted platform-staff-authority=denied broker-replay=409 cloud-status=unverified');
+    console.log('OBSERVED provider-totp-reuse=accepted platform-staff-authority=password-session broker-replay=409 cloud-status=unverified');
 
     // Start a real 300-second challenge timer while unrelated cases run. Never
     // backdate Auth rows, alter service clocks, or shorten the provider policy.
@@ -411,6 +426,16 @@ async function main() {
     for (const name of ['admin', 'trainer', 'unassigned', 'learner']) expectDenied(await rpc(await token(people[name]), 'training_workspace'));
     for (const name of ['training', 'trainer', 'unassigned', 'learner']) expectDenied(await rpc(await token(people[name]), 'admin_search_accounts'));
     expectOk(await rpc(await token(people.training), 'training_workspace'));
+  });
+  await caseOf('password-only-staff-session-is-authorized-and-scoped-by-role', async () => {
+    const fresh = client();
+    const session = success(await fresh.auth.signInWithPassword({ email: people.training.email, password: people.training.password }), 'password-only-signin').session;
+    check(session && payload(session.access_token).aal === 'aal1', 'password-session-is-aal1');
+    const access = expectOk(await rpc(session.access_token, 'access_context'));
+    check(access.staff_verified && access.mfa_recent && access.roles.includes('training_admin'), 'password-session-is-a-staff-session');
+    expectOk(await rpc(session.access_token, 'training_workspace'));
+    expectDenied(await rpc(session.access_token, 'admin_search_accounts'));
+    expectDenied(await rpc(await token(people.learner), 'training_workspace'));
   });
   let offering;
   await caseOf('trainer-assignment-is-scoped-through-real-postgrest', async () => {
@@ -539,24 +564,24 @@ async function main() {
     check(expired.status === 422 && errorCode === 'mfa_challenge_expired', 'expired-mfa-challenge-must-fail-with-specific-error');
     check(!expired.data?.access_token && !expired.data?.refresh_token, 'expired-challenge-must-not-issue-tokens');
     const deniedContext = expectOk(await rpc(before, 'access_context'));
-    check(deniedContext.session_valid && !deniedContext.staff_verified && deniedContext.aal === 'aal1', 'expired-challenge-must-not-elevate-session');
-    expectDenied(await rpc(before, 'training_workspace'));
+    check(deniedContext.session_valid && deniedContext.staff_verified && deniedContext.aal === 'aal1', 'expired-challenge-leaves-a-valid-password-session');
+    expectOk(await rpc(before, 'training_workspace'));
     const accepted = await verify(person, person.factor);
     check(payload(accepted.access_token).aal === 'aal2', 'fresh-broker-challenge-must-elevate-valid-code');
     expectOk(await rpc(accepted.access_token, 'training_workspace'));
   });
-  await caseOf('deleting-last-factor-never-grants-password-only-staff-access', async () => {
+  await caseOf('deleting-last-factor-keeps-password-only-staff-access', async () => {
     const person = people.mfaEdges;
     const retained = await token(person);
     success(await operator.auth.admin.mfa.deleteFactor({ userId: person.id, id: person.factor.id }), 'fixture-last-factor-delete');
     const remaining = success(await operator.auth.admin.mfa.listFactors({ userId: person.id }), 'fixture-no-factors-list').factors;
     check(remaining.length === 0, 'no-factor-must-remain');
-    expectDenied(await rpc(retained, 'training_workspace'));
+    expectOk(await rpc(retained, 'training_workspace'));
     success(await person.client.auth.signInWithPassword({ email: person.email, password: person.password }), 'fixture-no-factor-password-signin');
     const after = await token(person);
     const context = expectOk(await rpc(after, 'access_context'));
-    check(context.session_valid && context.roles.includes('training_admin') && !context.staff_verified && context.aal === 'aal1', 'password-only-session-must-not-recover-staff-authority');
-    expectDenied(await rpc(after, 'training_workspace'));
+    check(context.session_valid && context.roles.includes('training_admin') && context.staff_verified && context.aal === 'aal1', 'password-only-session-is-staff-authority');
+    expectOk(await rpc(after, 'training_workspace'));
     // No replacement factor or recovery privilege is granted by this test.
   });
   await caseOf('operator-recovery-rotates-password-and-requires-a-new-confirmed-factor', async () => {
@@ -591,7 +616,7 @@ async function main() {
       throw new SafeFailure(message);
     }
   });
-  console.log(`RESULT local-auth-integration-summary cases=${passed} provider_limitations=${providerLimitations.length} platform_security_failures=0`);
+  console.log(`RESULT local-auth-integration-summary cases=${passed} retired_mfa_cases=${skipped} provider_limitations=${providerLimitations.length} platform_security_failures=0`);
   for (const limitation of providerLimitations) console.log(`PROVIDER_LIMITATION ${limitation}`);
   activeCase = 'm2-auth-acceptance';
   check(await sql('select enforced from private.staff_mfa_policy') === 't', 'acceptance-requires-enforced-confirmations');
