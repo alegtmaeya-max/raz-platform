@@ -619,9 +619,10 @@ async function main() {
   console.log(`RESULT local-auth-integration-summary cases=${passed} retired_mfa_cases=${skipped} provider_limitations=${providerLimitations.length} platform_security_failures=0`);
   for (const limitation of providerLimitations) console.log(`PROVIDER_LIMITATION ${limitation}`);
   activeCase = 'm2-auth-acceptance';
-  check(await sql('select enforced from private.staff_mfa_policy') === 't', 'acceptance-requires-enforced-confirmations');
+  // Since 2026-11-15 acceptance requires the password-only staff definition, not an enforced TOTP policy.
+  check(await sql("select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='private' and p.proname='mfa_recent' and p.prosrc like '%staff_verified()%' and p.prosrc not like '%amr%'") === '1', 'acceptance-requires-password-only-staff-policy');
   // This passes only platform enforcement in the isolated stack. It is not
-  // provider replay rejection, cloud activation, browser acceptance, or M2 signoff.
+  // cloud activation, browser acceptance, or M2 signoff.
   console.log('PASS m2-auth-acceptance');
 }
 

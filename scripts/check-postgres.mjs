@@ -264,10 +264,9 @@ try {
   const auditBeforePreflight = await observer.ok('select count(*) from private.audit_events;');
   for (const [name, n, overrides, sql, state] of [
     ['admin wrong role', 3, {}, roleChange(3, 'support', true), '42501'],
-    ['admin AAL1', 1, { aal: 'aal1' }, roleChange(3, 'support', true), '42501'],
-    ['admin stale MFA', 1, { amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 901 }] }, roleChange(3, 'support', true), '42501'],
+    // 'admin AAL1', 'admin stale MFA' and 'training AAL1' were removed: since 2026-11-15
+    // staff sign in with email and password only, so those sessions are authorized.
     ['training wrong role', 1, {}, saveCategory('Unauthorized category'), '42501'],
-    ['training AAL1', 3, { aal: 'aal1' }, saveCategory('Unverified category'), '42501'],
     ['logout missing session', 3, { session_id: null }, 'select public.revoke_current_session();', '42501'],
     ['logout foreign session', 3, { session_id: sessionId(1) }, 'select public.revoke_current_session();', '00000'],
     ['logout deleted session', 3, { session_id: sessionId(99) }, 'select public.revoke_current_session();', '00000'],
