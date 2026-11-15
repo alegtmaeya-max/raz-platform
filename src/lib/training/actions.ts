@@ -42,7 +42,7 @@ async function changeTraining(form: FormData, kind: 'save' | 'transition' | 'ass
   if (input.error || !input.params) return { error: input.error ?? 'راجع البيانات المدخلة.' };
   const access = await readAccess();
   if (access.kind !== 'session') return { error: 'تعذر التحقق من الجلسة. أعد تسجيل الدخول ثم حاول مجددًا.' };
-  if (staffAccessDecision(access.context, 'training_admin') !== 'allow') return { error: 'تحتاج إلى دور إدارة التدريب والتحقق الإضافي لإجراء هذا التغيير.' };
+  if (staffAccessDecision(access.context, 'training_admin') !== 'allow') return { error: 'تحتاج إلى دور إدارة التدريب لإجراء هذا التغيير.' };
   try {
     const rpc = kind === 'save' ? 'training_save' : kind === 'transition' ? 'training_transition' : kind === 'publish' ? 'training_publish_offering' : 'training_assign_trainer';
     const { data, error } = await access.db.rpc(rpc, input.params);

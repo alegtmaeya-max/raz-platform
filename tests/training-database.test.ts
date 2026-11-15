@@ -64,8 +64,9 @@ test('M2 denies non-training roles, forged metadata, stale/revoked sessions and 
       await assert.rejects(workspace(db), /Training administration access denied/);
       await assert.rejects(save(db, 'category', { name: 'Blocked', slug: 'blocked' }), /Training administration access denied/);
     }
+    // Password-only (aal1) training admin reads the workspace since 2026-11-15.
     await asUser(db, 2);
-    await assert.rejects(workspace(db), /Training administration access denied/);
+    await workspace(db);
     await asUser(db, 2, { aal: 'aal2' });
     for (const table of ['training_categories', 'training_trainers', 'training_sessions', 'training_assignments', 'offering_terms_versions']) {
       await assert.rejects(db.query(`select * from private.${table}`), /permission denied/);

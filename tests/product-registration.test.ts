@@ -58,6 +58,6 @@ test('private records and administration reject other roles, anonymous and revok
     await assert.rejects(db.query('select * from private.registration_consents'),/permission denied/);
     await productRpc(db,'revoke_current_session()');await assert.rejects(enroll(),/session required/);
     await asAnon(db);await assert.rejects(productRpc(db,'registration_context($1)',[offering.id]),/permission denied/);
-    await asUser(db,2);await assert.rejects(productRpc(db,'registration_settings_read()'),/denied/);
+    await asUser(db,2);assert.equal(typeof (await productRpc(db,'registration_settings_read()')).version,'number'); // password-only staff session is valid
   }finally{await db.close();}
 });

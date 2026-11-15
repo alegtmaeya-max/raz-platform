@@ -12,7 +12,7 @@ for(const enabled of [false,true]){
   try{
     await new Promise((resolve,reject)=>{timer=setTimeout(()=>reject(new Error('Product server did not start')),15000);child.stdout.on('data',data=>{if(data.toString().includes('Ready')){clearTimeout(timer);resolve();}});child.once('error',reject);child.once('exit',()=>reject(new Error('Product server exited')));});
     const cases=enabled?[
-      ['/help','/access'],[`/help/${id}`,'/access'],[`/enroll/${id}`,'/access'],[`/my-courses/${id}/learn`,'/access'],
+      ['/help','/access'],[`/help/${id}`,'/access'],[`/enroll/${id}`,`/access?next=${encodeURIComponent(`/enroll/${id}`)}`],[`/my-courses/${id}/learn`,'/access'],
       ['/admin/operations','/staff/access'],[`/admin/operations/${id}`,'/staff/access'],[`/admin/operations/${id}/report`,'/staff/access'],
       ['/admin/support','/staff/access'],[`/admin/support/${id}`,'/staff/access'],[`/trainer/learning/${id}`,'/staff/access'],
       [`/my-courses/${id}/assignments/${id}`,'/access'],[`/admin/operations/${id}/assignments/${id}`,'/staff/access'],[`/trainer/learning/${id}/assignments/${id}`,'/staff/access'],

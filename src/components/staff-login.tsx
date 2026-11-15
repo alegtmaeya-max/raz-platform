@@ -54,9 +54,9 @@ export function StaffLogin({ enabled = true }: { enabled?: boolean }) {
         return;
       }
       setPassword('');
-      setMessage('تم تسجيل الدخول. جارٍ استكمال التحقق…');
+      setMessage('تم تسجيل الدخول. جارٍ فتح لوحة التحكم…');
       navigating = true;
-      // The server checks the current staff role and MFA before serving admin data.
+      // The server checks the current staff role before serving admin data.
       router.replace('/admin');
       router.refresh();
     } catch {

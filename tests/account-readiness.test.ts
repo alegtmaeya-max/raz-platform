@@ -41,7 +41,7 @@ test('last administrator stays protected when the other administrator cannot use
   } finally { await db.close(); }
 });
 
-test('eligible administrators may enroll MFA later and an expired provider ban is not a permanent lockout', async () => {
+test('a password-only administrator stays eligible and an expired provider ban is not a permanent lockout', async () => {
   const db = await fixture(false);
   try {
     await db.exec('reset role;');
@@ -51,8 +51,9 @@ test('eligible administrators may enroll MFA later and an expired provider ban i
     await db.exec('reset role;');
     assert.deepEqual((await db.query<{ id: string }>('select private.eligible_system_administrators() as id')).rows.map(row => row.id), [userId(2)]);
     assert.equal((await db.query("select id from private.audit_events where action='roles.revoke'")).rows.length, 1);
+    // Password-only (aal1) sessions are full staff sessions since 2026-11-15.
     await asUser(db, 2);
-    await assert.rejects(search(db), /Administrative access denied/);
+    assert.ok((await search(db)).total >= 1);
   } finally { await db.close(); }
 });
 
@@ -70,12 +71,11 @@ test('an eligible administrator can still remove or disable an already ineligibl
   } finally { await db.close(); }
 });
 
-test('administrator eligibility changes retain recent MFA and atomic audit rollback', async () => {
+test('administrator eligibility changes work without TOTP and keep atomic audit rollback', async () => {
   const db = await fixture();
   try {
-    await asUser(db, 1, { aal: 'aal2', amr: [{ method: 'totp', timestamp: Math.floor(Date.now() / 1000) - 1800 }] });
-    await assert.rejects(db.query('select public.admin_set_role($1,$2,false,$3)', [userId(2), 'system_admin', reason]), /Recent MFA/);
-    // Read-only account search still works at AAL2 without asking for fresh step-up.
+    await asUser(db, 1, { amr: [{ method: 'password', timestamp: Math.floor(Date.now() / 1000) - 1800 }] });
+    // Read-only account search works on a password session without any step-up.
     assert.equal((await search(db)).total, 2);
     await db.exec('reset role;');
     await db.exec(`create function private.account_readiness_audit_failure() returns trigger language plpgsql as $$
@@ -136,7 +136,7 @@ test('account search is literal, bounded, and exposes only the existing account 
   } finally { await db.close(); }
 });
 
-test('account search rejects anonymous, nonadministrative, AAL1 and revoked sessions; helper stays private', async () => {
+test('account search rejects anonymous, nonadministrative and revoked sessions, accepts password sessions; helper stays private', async () => {
   const db = await fixture();
   try {
     await db.exec('reset role;'); await createUser(db, 3, { mfa: true });
@@ -146,7 +146,7 @@ test('account search rejects anonymous, nonadministrative, AAL1 and revoked sess
     await assert.rejects(search(db), /Administrative access denied/);
     await assert.rejects(db.query('select private.eligible_system_administrators()'), /permission denied/);
     await asUser(db, 1);
-    await assert.rejects(search(db), /Administrative access denied/);
+    assert.ok((await search(db)).total >= 1);
     await asUser(db, 1, { aal: 'aal2' });
     await db.query('select public.revoke_current_session()');
     await assert.rejects(search(db), /Administrative access denied/);

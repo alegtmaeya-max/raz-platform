@@ -13,7 +13,7 @@ export function Header() {
   const links = workspace ? [
     { href: trainer ? '/trainer' : '/admin', label: trainer ? 'مساحة المدرب' : 'مساحة العمل' },
     { href: '/courses', label: 'الدورات المتاحة' },
-  ] : [{ href: '/courses', label: 'الدورات' }, { href: '/my-courses', label: 'دوراتي' }];
+  ] : [{ href: '/courses', label: 'الدورات' }, { href: '/my-courses', label: 'دوراتي' }, { href: '/staff/access', label: 'دخول لوحة التحكم' }];
   const action = workspace ? { href: '/admin/security', label: 'أمان الحساب' } : { href: '/access', label: 'دخول المتدرب' };
   return <header className="site-header"><div className="container header-inner">
     <Link className="brand" href="/" aria-label="مركز راز للتدريب، الرئيسية">

@@ -105,7 +105,7 @@ test('training accepts null and blank reasons, preserves explicit legacy reasons
   } finally { await db.close(); }
 });
 
-test('automatic reasons and one-step publishing do not bypass real staff roles, MFA, or revoked sessions', async () => {
+test('automatic reasons and one-step publishing do not bypass real staff roles or revoked sessions', async () => {
   const db = await fixture();
   try {
     const data = await drafts(db);
@@ -116,9 +116,8 @@ test('automatic reasons and one-step publishing do not bypass real staff roles, 
       await assert.rejects(publish(db, data.offering, data.course), /Training administration access denied/);
       await assert.rejects(assign(db, data.offering, data.trainer), /Training administration access denied/);
     }
+    // A password-only (aal1) training admin is authorized since 2026-11-15; a revoked password session is not.
     await asUser(db, 2);
-    await assert.rejects(publish(db, data.offering, data.course), /Training administration access denied/);
-    await asUser(db, 2, { aal: 'aal2' });
     await db.query('select public.revoke_current_session()');
     await assert.rejects(save(db, 'category', { name: 'Denied', slug: 'denied' }), /Training administration access denied/);
     await assert.rejects(publish(db, data.offering, data.course), /Training administration access denied/);

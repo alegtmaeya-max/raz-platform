@@ -20,15 +20,15 @@ test('assigned trainer guards return actionable Arabic without exposing database
 test('only authorization failures expose the MFA recovery link', () => {
   const mfa = accountChangeFailure({ code: '42501' });
   assert.equal(mfa.mfa, true);
-  assert.match(mfa.error ?? '', /التحقق الإضافي/);
+  assert.match(mfa.error ?? '', /سجّل الدخول مجددًا/);
   assert.equal(accountChangeFailure({ code: 'PGRST000' }).mfa, undefined);
 
   const actions = readFileSync(new URL('../src/app/admin/accounts/actions.ts', import.meta.url), 'utf8');
   const controls = readFileSync(new URL('../src/components/account-controls.tsx', import.meta.url), 'utf8');
   assert.match(actions, /accountChangeFailure\(result\.error\)/);
   assert.match(actions, /mfa: true/);
-  assert.match(controls, /state\.mfa && <Link href="\/staff\/mfa">/);
-  assert.doesNotMatch(controls, /<\/p><Link href="\/staff\/mfa">/);
+  assert.match(controls, /state\.mfa && <Link href="\/staff\/access">/);
+  assert.doesNotMatch(controls, /<\/p><Link href="\/staff\/access">/);
 });
 
 test('database guard publishes stable machine hints for the client mapper', () => {

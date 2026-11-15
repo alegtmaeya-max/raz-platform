@@ -25,7 +25,7 @@ try {
     ['/admin/training/courses/new', 307, '/staff/access'],
     ['/admin/training/offerings/00000000-0000-4000-8000-000000000099', 307, '/staff/access'],
     ['/trainer', 307, '/staff/access'], ['/trainer/offerings/00000000-0000-4000-8000-000000000099', 307, '/staff/access'],
-    ['/my-courses/00000000-0000-4000-8000-000000000099', 307, '/access'], ['/staff/mfa', 307, '/staff/access'],
+    ['/my-courses/00000000-0000-4000-8000-000000000099', 307, '/access'], ['/staff/mfa', 307, '/admin'],
     ['/my-courses', 307, '/access'], ['/access-denied', 200, null], ['/not-a-real-page', 404, null],
   ];
   const documentPages = new Set(['/', '/courses', '/staff/access', '/access-denied']);

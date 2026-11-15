@@ -14,7 +14,7 @@ export default async function Enroll({ params }: { params: Promise<{ id: string 
   if (!productModulesEnabled()) notFound();
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
-  const { db } = await requireLearner();
+  const { db } = await requireLearner(`/enroll/${id}`);
   const { data, error } = await db.rpc('registration_context', { target_offering: id });
   if (error) throw new Error('Registration could not be loaded');
   if (!data) notFound();

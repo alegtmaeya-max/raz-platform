@@ -26,7 +26,7 @@ function ChangeForm({ userId, kind, active }: { userId: string; kind: AccountCha
     {kind === 'status' && <input type="hidden" name="enabled" value={active ? 'false' : 'true'} />}
     <SecurityReasonField id={`${id}-reason`} value={reason} onChange={setReason} disabled={pending} resetKey={state} hint="اكتب سببًا واضحًا؛ يحفظ مع هوية منفذ الإجراء وتوقيته." />
     <button className="button secondary" disabled={pending || Boolean(securityReasonError(reason)) || (kind === 'role' && !accountRoleSelectionComplete(role, roleAction))}>{pending ? 'جارٍ الحفظ…' : kind === 'role' ? 'حفظ الصلاحية' : kind === 'status' ? active ? 'إيقاف الحساب' : 'تفعيل الحساب' : 'سحب الجلسات الحالية'}</button>
-    <div role="status" aria-live="polite">{state.error && <><p className="form-error">{state.error}</p>{state.mfa && <Link href="/staff/mfa">تأكيد التحقق الإضافي</Link>}</>}{state.message && <p>{state.message}</p>}</div>
+    <div role="status" aria-live="polite">{state.error && <><p className="form-error">{state.error}</p>{state.mfa && <Link href="/staff/access">تسجيل الدخول مجددًا</Link>}</>}{state.message && <p>{state.message}</p>}</div>
   </form>;
 }
 export function AccountControls({ userId, active }: { userId: string; active: boolean }) {

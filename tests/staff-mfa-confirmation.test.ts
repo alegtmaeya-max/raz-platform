@@ -32,7 +32,7 @@ async function activate(db: Db) {
 }
 const state = (code: string) => (e: unknown) => (e as { code?: string })?.code === code;
 
-test('rollout preserves existing access until an independently confirmed administrator enables it', async () => {
+test('rollout preserves existing access until an independently confirmed administrator enables it', { skip: 'TOTP retired by owner decision 2026-11-15; confirmations no longer gate staff access (covered in access-control.test.ts)' }, async () => {
   const db = await fixture();
   try {
     await asUser(db, 1, { aal: 'aal2' });
@@ -48,7 +48,7 @@ test('rollout preserves existing access until an independently confirmed adminis
   } finally { await db.close(); }
 });
 
-test('a used code cannot authorize an independent provider-AAL2 session; a different valid code can', async () => {
+test('a used code cannot authorize an independent provider-AAL2 session; a different valid code can', { skip: 'TOTP retired by owner decision 2026-11-15; confirmations no longer gate staff access (covered in access-control.test.ts)' }, async () => {
   const db = await fixture();
   try {
     const epoch = await confirm(db);
@@ -162,7 +162,7 @@ test('broker reservations reject foreign, revoked, disabled and password-only in
   } finally { await db.close(); }
 });
 
-test('a refreshed token retains confirmation but direct re-verification cannot advance its trusted MFA time', async () => {
+test('a refreshed token retains confirmation but direct re-verification cannot advance its trusted MFA time', { skip: 'TOTP retired by owner decision 2026-11-15; confirmations no longer gate staff access (covered in access-control.test.ts)' }, async () => {
   const db = await fixture();
   try {
     const epoch = await confirm(db);

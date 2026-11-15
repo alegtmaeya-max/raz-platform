@@ -35,7 +35,8 @@ export function staffAccessDecision(context: AccessContext | null, role?: StaffR
   if (context.status !== 'active') return 'disabled';
   if (!context.session_valid) return 'login';
   if (!context.roles.length) return 'forbidden';
-  if (context.aal !== 'aal2' || !context.staff_verified) return 'mfa';
+  // Email and password only (owner decision 2026-11-15); staff_verified = active session + confirmed work email.
+  if (!context.staff_verified) return 'forbidden';
   if (role && !context.roles.includes(role)) return 'forbidden';
   if (recent && !context.mfa_recent) return 'reauth';
   return 'allow';
