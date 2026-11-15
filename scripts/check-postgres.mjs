@@ -490,9 +490,9 @@ try {
     scope: 'logical database restore into an independent PostgreSQL cluster, structural Auth fixtures only; provider Auth, storage objects, deployment and provider configuration excluded' };
   console.log(JSON.stringify(evidence, null, 2));
   assert.equal(evidence.cases.length, 8);
-  assert.equal(evidence.preflight.length, 11);
+  assert.equal(evidence.preflight.length, 8); // 3 TOTP-only denials retired 2026-11-15
   assert.equal(evidence.auditRateLimit?.result, 'passed');
-  console.log('PASS: 8 independent-backend races, 11 lock preflight cases, synthetic SQL diagnostics and isolated logical restore.');
+  console.log('PASS: 8 independent-backend races, 8 lock preflight cases, synthetic SQL diagnostics and isolated logical restore.');
 } finally {
   for (const connection of connections) connection.close();
 }
