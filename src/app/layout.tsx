@@ -12,6 +12,6 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="ar" dir="rtl"><body>
     <a href="#main" className="skip-link">تجاوز إلى المحتوى</a><Header />{children}
-    <footer className="container site-footer"><strong>مركز راز للتدريب</strong><span>تعلم. جرّب. أنجز.</span><Link href="/staff/access">دخول فريق راز</Link></footer>
+    <footer className="container site-footer"><strong>مركز راز للتدريب</strong><span>تعلم. جرّب. أنجز.</span><Link href="/staff/access">دخول لوحة التحكم</Link></footer>
   </body></html>;
 }

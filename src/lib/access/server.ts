@@ -42,10 +42,11 @@ export async function requireStaff(role?: StaffRole) {
   return access;
 }
 
-export async function requireLearner() {
+export async function requireLearner(next?: string) {
   const access = await readAccess();
   if (access.kind === 'unavailable') throw new Error('Account access could not be verified');
-  if (access.kind !== 'session') redirect('/access');
+  // Keep the learner's destination (for example a chosen offering) through sign-in.
+  if (access.kind !== 'session') redirect(next ? `/access?next=${encodeURIComponent(next)}` : '/access');
   if (access.context.status === 'disabled') redirect('/access-denied?reason=disabled&portal=learner');
   if (!access.context.session_valid) redirect('/access?session=expired');
   return access;
