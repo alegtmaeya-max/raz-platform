@@ -54,8 +54,10 @@ export function WorkspaceSidebar({ title, eyebrow, description, label, links, ch
     if (mobileMenu.current) mobileMenu.current.open = false;
   }, [pathname]);
 
+  // Workspace pages are dynamic and read the staff session; background prefetches
+  // would run those reads (and token refreshes) for every visible menu item.
   const list = (items: WorkspaceNavItem[]) => items.map(item => (
-    <Link key={item.href} href={item.href} aria-current={active(item) ? 'page' : undefined}><Icon name={item.icon} /><span>{item.label}</span></Link>
+    <Link key={item.href} href={item.href} prefetch={false} aria-current={active(item) ? 'page' : undefined}><Icon name={item.icon} /><span>{item.label}</span></Link>
   ));
   const body = <>
     <nav className="workspace-navigation-menu" aria-label={label}>{list(main)}</nav>
@@ -64,7 +66,7 @@ export function WorkspaceSidebar({ title, eyebrow, description, label, links, ch
       {children}
     </div>
   </>;
-  const brand = <Link className="workspace-brand" href="/" aria-label="مركز راز للتدريب، الموقع العام">
+  const brand = <Link className="workspace-brand" href="/" prefetch={false} aria-label="مركز راز للتدريب، الموقع العام">
     <Image src="/raz-logo.png" alt="" width={40} height={40} />
     <span><strong>{title}</strong><small>{eyebrow}</small></span>
   </Link>;
