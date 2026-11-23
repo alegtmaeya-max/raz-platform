@@ -48,7 +48,7 @@ export async function saveMaterial(_: ProductResult, form: FormData): Promise<Pr
   if (url) { try { const link = new URL(url); if (link.protocol !== 'https:' || link.username || link.password) return failure(); } catch { return failure(); } }
   const { error } = await db.rpc('learning_material_save',{ target_offering:offering,material_id:id||null,title,body,url,published:form.get('published')==='on',available_from:starts,available_until:ends,expected_version:version });
   if (error) return failure(error.code);
-  revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/trainer/learning/${offering}`);revalidatePath(`/my-courses/${offering}/learn`);
+  revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`);revalidatePath(`/trainer/learning/${offering}`);revalidatePath(`/my-courses/${offering}/learn`);
   return {message:'حُفظت نسخة المادة التعليمية.'};
 }
 function makkahSeconds(input: string): number | null {
@@ -75,6 +75,6 @@ export async function saveAttendance(_: ProductResult, form: FormData): Promise<
   if(!periods.length && form.get('absent')!=='on') return {error:'أضف فترات الحضور أو أكد الغياب الكامل.'};
   const {error}=await db.rpc('learning_attendance_save',{target_enrollment:enrollment,target_session:session,periods,expected_version:version,reason});
   if(error)return failure(error.code);
-  revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/trainer/learning/${offering}`);revalidatePath(`/my-courses/${offering}/learn`);
+  revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`);revalidatePath(`/trainer/learning/${offering}`);revalidatePath(`/my-courses/${offering}/learn`);
   return {message:'حُفظ الحضور مع سجل التعديل.'};
 }

@@ -1,14 +1,12 @@
-import Link from 'next/link';
+import { notFound, redirect } from 'next/navigation';
 import { requireStaff } from '@/lib/access/server';
-import { readLearning } from '@/lib/product/server';
-import { LearningPanel } from '@/components/product/learning-workspace';
-import { Assessments } from '@/components/product/assessments';
-import { Activities } from '@/components/product/activities';
-import { RegistrationRoster } from '@/components/product/registration-roster';
-import { CertificatesAdmin } from '@/components/product/certificates-admin';
-import '@/components/product/product.css';
-export const dynamic='force-dynamic';
-export default async function OperationsOffering({params}:{params:Promise<{id:string}>}) {
-  await requireStaff('training_admin');const {id}=await params;const workspace=await readLearning(id,'staff');
-  return <div className="product-shell"><Link href="/admin/operations">التسجيل والتشغيل</Link><h1>تشغيل الدفعة</h1><p>المسجلون النشطون والمكملون: {workspace.learners.length}</p><RegistrationRoster offering={id}/><LearningPanel offering={id} workspace={workspace}/><Assessments offering={id} portal="staff" learners={workspace.learners}/><Activities offering={id} portal="admin"/><CertificatesAdmin offering={id}/></div>;
+import { UUID_PATTERN } from '@/lib/training/validation';
+export const dynamic = 'force-dynamic';
+// Registration, attendance, assessments and certificates now live as tabs of the
+// single offering page; keep old links (and bookmarks) working.
+export default async function OperationsOffering({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaff('training_admin');
+  const { id } = await params;
+  if (!UUID_PATTERN.test(id)) notFound();
+  redirect(`/admin/training/offerings/${id}?tab=activities`);
 }

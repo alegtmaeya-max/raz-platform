@@ -22,7 +22,7 @@ export async function issueCertificate(_: ProductResult, form: FormData): Promis
   const { db } = await requireStaff('training_admin');
   const { data, error } = await db.rpc('certificate_issue', { target_enrollment: enrollment, reason });
   if (error || !data || typeof data.verification_code !== 'string') return failure(error?.code);
-  revalidatePath(`/admin/operations/${offering}`); revalidatePath('/my-courses/certificates');
+  revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`); revalidatePath('/my-courses/certificates');
   return { message: data.replayed ? 'الشهادة صادرة مسبقًا لهذا التسجيل.' : 'صدرت الشهادة وسُجلت في سجل التدقيق.' };
 }
 
@@ -34,6 +34,6 @@ export async function revokeCertificate(_: ProductResult, form: FormData): Promi
   const { db } = await requireStaff('training_admin');
   const { error } = await db.rpc('certificate_revoke', { target_certificate: certificate, reason });
   if (error) return failure(error.code);
-  revalidatePath(`/admin/operations/${offering}`); revalidatePath('/my-courses/certificates');
+  revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`); revalidatePath('/my-courses/certificates');
   return { message: 'أُلغيت الشهادة. يبقى سجلها ظاهرًا كملغاة عند التحقق.' };
 }
