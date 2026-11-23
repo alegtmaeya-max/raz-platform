@@ -88,3 +88,21 @@
 
 /* Announce draft state without adding another visible banner or focus stop. */
 .training-sr-only{position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* Guided course journey (Nov 2026). */
+.training-journey{background:#fff;border:1px solid var(--line);border-radius:16px;padding:1rem 1.15rem;margin-block-end:1.25rem;box-shadow:var(--shadow)}
+.training-journey-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;margin-block-end:.85rem}
+.training-journey-head strong{font-size:.95rem;color:var(--deep)}
+.training-journey-head .button{min-height:42px;font-size:.9rem}
+.training-journey ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
+.training-journey-item{display:flex;gap:.65rem;align-items:flex-start;height:100%;padding:.7rem .8rem;border-radius:12px;border:1px solid var(--line);text-decoration:none;color:var(--ink)}
+a.training-journey-item:hover{border-color:var(--teal);color:var(--ink)}
+.training-journey-item b{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--line);color:var(--muted);font-size:.85rem}
+.training-journey-item strong{display:block;font-size:.92rem}
+.training-journey-item small{display:block;font-size:.78rem;color:var(--muted);line-height:1.6}
+.training-journey li[data-state=done] .training-journey-item b{background:var(--success);color:#fff}
+.training-journey li[data-state=current] .training-journey-item{border:2px solid var(--teal);background:#f1f8fb;padding:calc(.7rem - 1px) calc(.8rem - 1px)}
+.training-journey li[data-state=current] .training-journey-item b{background:var(--deep);color:#fff}
+.training-journey-complete{display:flex;align-items:center;gap:.5rem;padding:.75rem 1rem;margin-block-end:1.25rem;border-radius:12px;background:var(--success-bg);color:var(--success);font-weight:600}
+@media(max-width:1000px){.training-journey ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.training-journey ol{grid-template-columns:1fr}.training-journey-head .button{width:100%}}
