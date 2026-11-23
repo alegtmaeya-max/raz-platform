@@ -136,6 +136,8 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
   await caseOf('product-unassigned-trainer-and-unenrolled-account-denied', async () => {
     const denied = await pageFor('unassigned');
     await denied.goto(trainerAssignment());
+    // Diagnostic only: fixed labels, the route segment and synthetic page titles.
+    console.log(`INFO denied-page ${new URL(denied.url()).pathname.split('/')[1]} title=${await denied.title()} matches=${await denied.getByText('الصفحة غير موجودة', { exact: true }).count()} visible=${await denied.getByText('الصفحة غير موجودة', { exact: true }).first().isVisible().catch(() => false)}`);
     await denied.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
     assert.equal((await denied.locator('body').innerText()).includes(answer), false);
     const unenrolled = await pageFor('admin');
