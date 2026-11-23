@@ -17,8 +17,8 @@ const detail = () => ({ course, offerings: [offering], selected_offering: offeri
 
 test('course detail links include the course title in their accessible name', () => {
   const source = readFileSync(new URL('../src/components/course-list.tsx', import.meta.url), 'utf8');
-  assert.match(source, /aria-label=\{`تفاصيل الدورة: \$\{course\.title\}`\}/);
-  assert.match(source, />تفاصيل الدورة<\/Link>/);
+  assert.match(source, /aria-label=\{`التفاصيل والتسجيل: \$\{course\.title\}`\}/);
+  assert.match(source, />التفاصيل والتسجيل<\/Link>/);
 });
 
 test('catalog sends filters and exact cursor to a bounded RPC, with no full-catalog fallback', async () => {

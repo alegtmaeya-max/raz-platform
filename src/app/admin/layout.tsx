@@ -10,20 +10,21 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { context } = await requireStaff();
   const systemAdmin = context.roles.includes('system_admin');
   const trainingAdmin = context.roles.includes('training_admin');
+  const product = productModulesEnabled();
   const links: WorkspaceNavItem[] = [
-    { href: '/admin', label: 'نظرة عامة' },
-    ...(trainingAdmin && productModulesEnabled() ? [{ href: '/admin/operations', label: 'التسجيل وتشغيل الدفعات', match: 'section' as const }] : []),
-    ...(context.roles.includes('support') && productModulesEnabled() ? [{ href: '/admin/support', label: 'تذاكر الدعم', match: 'section' as const }] : []),
-    ...(trainingAdmin ? [{ href: '/admin/training', label: 'إدارة التدريب', match: 'section' as const }] : systemAdmin ? [{ href: '/admin/accounts#training-access', label: 'تفعيل إدارة التدريب' }] : []),
-    ...(context.roles.includes('trainer') ? [{ href: '/trainer', label: 'دفعاتي كمدرب', match: 'section' as const }] : []),
-    ...(systemAdmin ? [{ href: '/admin/accounts', label: 'الحسابات والصلاحيات' }, { href: '/admin/audit', label: 'سجل الإجراءات' }] : []),
-    { href: '/admin/security', label: 'أمان الحساب' },
-    { href: '/my-courses', label: 'دوراتي كمتدرب', match: 'section' },
+    { href: '/admin', label: 'الرئيسية', icon: 'home' },
+    ...(trainingAdmin ? [{ href: '/admin/training', label: 'الدورات والمواعيد', match: 'section' as const, icon: 'courses' as const }] : systemAdmin ? [{ href: '/admin/accounts#training-access', label: 'تفعيل إدارة الدورات', icon: 'courses' as const }] : []),
+    ...(context.roles.includes('support') && product ? [{ href: '/admin/support', label: 'رسائل المتدربين', match: 'section' as const, icon: 'support' as const }] : []),
+    ...(context.roles.includes('trainer') ? [{ href: '/trainer', label: 'دفعاتي كمدرب', match: 'section' as const, icon: 'trainer' as const }] : []),
+    ...(trainingAdmin && product ? [{ href: '/admin/operations', label: 'إعدادات التسجيل', icon: 'settings' as const }] : []),
+    ...(systemAdmin ? [{ href: '/admin/accounts', label: 'الفريق والصلاحيات', icon: 'team' as const }, { href: '/admin/audit', label: 'سجل الإجراءات', icon: 'audit' as const }] : []),
+    { href: '/admin/security', label: 'أمان الحساب', icon: 'security', group: 'account' },
+    { href: '/my-courses', label: 'دوراتي كمتدرب', match: 'section', icon: 'learner', group: 'account' },
+    { href: '/', label: 'عرض الموقع', icon: 'site', group: 'account' },
   ];
-  return <main id="main" tabIndex={-1} className="container section workspace">
-    <WorkspaceSidebar title="فريق راز" eyebrow="مساحة العمل" description={context.roles.map((r) => ROLE_LABELS[r]).join('، ')} label="أقسام مساحة العمل" links={links}>
+  return <main id="main" tabIndex={-1} className="workspace">
+    <WorkspaceSidebar title="لوحة تحكم راز" eyebrow="مساحة العمل" description={context.roles.map((r) => ROLE_LABELS[r]).join('، ')} label="أقسام مساحة العمل" links={links}>
       <form action={signOut}><button className="button secondary">تسجيل الخروج</button></form>
     </WorkspaceSidebar><div className="workspace-content">{children}</div>
   </main>;
 }
-

@@ -16,7 +16,7 @@ function refresh(offering:string,assignment?:string){
   for(const root of [`/admin/operations/${offering}`,`/trainer/learning/${offering}`,`/my-courses/${offering}`]){
     revalidatePath(root);if(assignment)revalidatePath(`${root}/assignments/${assignment}`);
   }
-  revalidatePath(`/my-courses/${offering}/learn`);
+  revalidatePath(`/admin/training/offerings/${offering}`);revalidatePath(`/my-courses/${offering}/learn`);
 }
 export async function publishAssignment(_:ProductResult,form:FormData):Promise<ProductResult>{
   if(!productModulesEnabled())return fail();const {db}=await requireStaff();

@@ -1,15 +1,37 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import './workspace-navigation.css';
 
+export type WorkspaceIcon = 'home' | 'courses' | 'settings' | 'support' | 'trainer' | 'team' | 'audit' | 'security' | 'learner' | 'site';
 export type WorkspaceNavItem = {
   href: string;
   label: string;
   match?: 'exact' | 'section';
+  icon?: WorkspaceIcon;
+  group?: 'main' | 'account';
 };
+
+const PATHS: Record<WorkspaceIcon, string> = {
+  home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  courses: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  support: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+  trainer: 'M2 7l10-4 10 4-10 4zM6 9.5V15c0 1.7 2.7 3 6 3s6-1.3 6-3V9.5',
+  team: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+  audit: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',
+  security: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z',
+  learner: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  site: 'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3',
+};
+
+function Icon({ name }: { name?: WorkspaceIcon }) {
+  if (!name) return <span className="workspace-nav-icon" aria-hidden="true" />;
+  return <svg className="workspace-nav-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={PATHS[name]} /></svg>;
+}
 
 export function WorkspaceSidebar({ title, eyebrow, description, label, links, children }: {
   title: string;
@@ -25,28 +47,41 @@ export function WorkspaceSidebar({ title, eyebrow, description, label, links, ch
     pathname === item.href || (item.match === 'section' && pathname.startsWith(`${item.href}/`))
   );
   const current = links.find(active)?.label ?? title;
+  const main = links.filter(item => item.group !== 'account');
+  const account = links.filter(item => item.group === 'account');
 
   useEffect(() => {
     if (mobileMenu.current) mobileMenu.current.open = false;
   }, [pathname]);
 
-  const navigation = <nav className="workspace-navigation-menu" aria-label={label}>{links.map(item => (
-    <Link key={item.href} href={item.href} aria-current={active(item) ? 'page' : undefined}>{item.label}</Link>
-  ))}</nav>;
+  // Workspace pages are dynamic and read the staff session; background prefetches
+  // would run those reads (and token refreshes) for every visible menu item.
+  const list = (items: WorkspaceNavItem[]) => items.map(item => (
+    <Link key={item.href} href={item.href} prefetch={false} aria-current={active(item) ? 'page' : undefined}><Icon name={item.icon} /><span>{item.label}</span></Link>
+  ));
+  const body = <>
+    <nav className="workspace-navigation-menu" aria-label={label}>{list(main)}</nav>
+    <div className="workspace-navigation-account">
+      {account.length > 0 && <nav className="workspace-navigation-menu workspace-navigation-secondary" aria-label="الحساب">{list(account)}</nav>}
+      {children}
+    </div>
+  </>;
+  const brand = <Link className="workspace-brand" href="/" prefetch={false} aria-label="مركز راز للتدريب، الموقع العام">
+    <Image src="/raz-logo.png" alt="" width={40} height={40} />
+    <span><strong>{title}</strong><small>{eyebrow}</small></span>
+  </Link>;
 
   return <aside className="workspace-sidebar workspace-navigation" aria-label={eyebrow}>
     <div className="workspace-navigation-desktop">
-      <span className="eyebrow">{eyebrow}</span><h2>{title}</h2>
-      {description && <p className="hint workspace-navigation-description">{description}</p>}
-      {navigation}
-      <div className="workspace-navigation-account">{children}</div>
+      {brand}
+      {description && <p className="workspace-navigation-description">{description}</p>}
+      {body}
     </div>
     <details ref={mobileMenu} className="workspace-navigation-mobile">
-      <summary><span><span className="workspace-navigation-caption">{eyebrow}</span><strong>{current}</strong></span><span className="workspace-navigation-toggle"><span className="workspace-navigation-open-label">عرض الأقسام</span><span className="workspace-navigation-close-label">إغلاق الأقسام</span></span></summary>
+      <summary>{brand}<span className="workspace-navigation-current"><span className="workspace-navigation-caption">{eyebrow}</span><strong>{current}</strong></span><span className="workspace-navigation-toggle"><span className="workspace-navigation-open-label">القائمة</span><span className="workspace-navigation-close-label">إغلاق</span></span></summary>
       <div className="workspace-navigation-mobile-content">
-        {description && <p className="hint workspace-navigation-description">{description}</p>}
-        {navigation}
-        <div className="workspace-navigation-account">{children}</div>
+        {description && <p className="workspace-navigation-description">{description}</p>}
+        {body}
       </div>
     </details>
   </aside>;

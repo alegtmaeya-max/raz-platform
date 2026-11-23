@@ -9,7 +9,7 @@ const text = (form: FormData, name: string) => typeof form.get(name)==='string'?
 const unavailable = (): ProductResult => ({error:'تعذر تنفيذ الطلب. تحقق من الصلاحية والبيانات وفترة الإتاحة وحد المحاولات.'});
 function refresh(offering: string) {
   revalidatePath(`/my-courses/${offering}/learn`);
-  revalidatePath(`/admin/operations/${offering}`);
+  revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`);
   revalidatePath(`/trainer/learning/${offering}`);
 }
 export async function publishAssessment(_: ProductResult, form: FormData): Promise<ProductResult> {

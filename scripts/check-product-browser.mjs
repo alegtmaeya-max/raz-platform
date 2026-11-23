@@ -136,11 +136,18 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
   await caseOf('product-unassigned-trainer-and-unenrolled-account-denied', async () => {
     const denied = await pageFor('unassigned');
     await denied.goto(trainerAssignment());
-    await denied.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
+    try { await denied.getByText('الصفحة غير موجودة', { exact: true }).waitFor(); }
+    catch (error) {
+      // Diagnostic only: page headings are fixed site copy or synthetic fixture titles.
+      console.log(`INFO denied-headings ${JSON.stringify(await denied.locator('h1,h2').allInnerTexts())} path=${new URL(denied.url()).pathname.split('/').slice(0, 3).join('/')}`);
+      throw error;
+    }
     assert.equal((await denied.locator('body').innerText()).includes(answer), false);
     const unenrolled = await pageFor('admin');
     await unenrolled.goto(learnerAssignment());
     await unenrolled.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
     assert.equal((await unenrolled.locator('body').innerText()).includes(answer), false);
   });
+  const { captureScreenshots } = await import('./capture-ui-screenshots.mjs');
+  await captureScreenshots({ appOrigin, pageFor, course, offering });
 }

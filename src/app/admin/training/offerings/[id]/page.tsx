@@ -11,6 +11,15 @@ import { OfferingForm, SessionForm, TrainerAssignmentForm, UnassignTrainerForm, 
 import { InlineTrainer } from '@/components/training/editor-inline-forms';
 import { EditorTabs } from '@/components/training/editor-tabs';
 import { ReadinessList, StatusBadge, TrainingHeading, makkahDate, trainingMoney } from '@/components/training/display';
+import { courseJourney } from '@/lib/training/journey';
+import { CourseJourney } from '@/components/training/journey';
+import { readLearning } from '@/lib/product/server';
+import { AttendancePanel, MaterialsPanel } from '@/components/product/learning-workspace';
+import { Assessments } from '@/components/product/assessments';
+import { Activities } from '@/components/product/activities';
+import { RegistrationRoster } from '@/components/product/registration-roster';
+import { CertificatesAdmin } from '@/components/product/certificates-admin';
+import '@/components/product/product.css';
 
 type TrainingOfferingDetailProps = {
   params: Promise<{ id: string }>;
@@ -48,6 +57,7 @@ export default async function TrainingOfferingDetail({ params, searchParams }: T
   const readiness = publicationSummary(publicationChecks);
   const canPublish = offering.status === 'draft' || offering.status === 'closed';
   const seatSummary = offeringSeatSummary(offering.capacity, offering.occupied_seats);
+  const learning = productModulesEnabled() ? await readLearning(id, 'staff') : null;
   const details = <section className="panel training-editor-card"><div className="training-section-heading"><div><h2>المواعيد والتسجيل</h2><p className="hint">اضبط الموعد والسعر والمقاعد. تبقى جلسات التدريب والمدربون في القسم المجاور.</p></div><span className="training-timezone">توقيت مكة</span></div><OfferingForm key={offering.id} item={offering} courseId={course.id} sessions={sessions} /></section>;
   const schedule = <div className="training-schedule-grid"><section className="panel training-editor-card"><div className="training-section-heading"><div><h2>جدول الجلسات</h2><p className="hint">{activeSessions.length.toLocaleString('ar-SA')} جلسة قائمة · توقيت مكة</p></div></div>
     {archived && <p className="notice">الجدول محفوظ للقراءة لأن الدفعة مؤرشفة.</p>}
@@ -67,11 +77,22 @@ export default async function TrainingOfferingDetail({ params, searchParams }: T
       ? <p className="notice">لهذه الدفعة تسجيلات محفوظة؛ لا يمكن استعادتها كمسودة. أنشئ دفعة جديدة بدلًا من تغيير السجل التاريخي.</p>
       : archived && course.status === 'archived' ? <><p className="notice">استعد الدورة كمسودة أولًا قبل استعادة هذه الدفعة.</p><Link className="button secondary" href={`/admin/training/courses/${course.id}#training-publication`}>استعادة الدورة</Link></> : <TransitionForm key={`transition:${offering.id}`} entity="offering" item={offering} hidePublish />}</details></section></div>;
   return <><TrainingHeading title={`دفعة ${course.title}`} description={`${makkahDate(offering.starts_at)} — ${makkahDate(offering.ends_at)}`} back={{ href: `/admin/training/courses/${course.id}?tab=offerings`, label: course.title }} />
-    {productModulesEnabled()&&<p><Link className="button secondary" href={`/admin/operations/${id}`}>المسجلون والمواد والحضور والاختبارات</Link></p>}
+    <CourseJourney steps={courseJourney({ course, categories: data.categories, offerings: data.offerings, sessions: data.sessions, assignments: data.assignments, focusOfferingId: offering.id })} />
     {canPublish && <PublicationPanel title={offering.status === 'closed' ? 'إعادة فتح التسجيل في هذه الدفعة' : 'نشر هذه الدفعة للمتدربين'} description={course.status === 'archived' ? 'الدورة مؤرشفة. استعدها أولًا، ثم استكمل متطلبات نشر الدفعة.' : course.status === 'published' ? 'صفحة الدورة منشورة. هذه الدفعة لها حالة نشر مستقلة؛ استخدم الزر لإظهار موعدها وتفاصيلها.' : 'ينشر هذا الزر معلومات الدورة وهذه الدفعة معًا بعد استكمال المتطلبات الموضحة.'} checks={publicationChecks}><>{course.status === 'archived' ? <Link className="button" href={`/admin/training/courses/${course.id}#training-publication`}>استعادة الدورة</Link> : <PublishOfferingForm offering={offering} course={course} disabled={!readiness.ready} />}</></PublicationPanel>}
     {offering.status === 'published' && <div className="training-publication-status"><p>{course.status === 'published' ? 'هذه الدفعة منشورة. تظهر للمتدربين في صفحة الدورة ما دامت جارية أو قادمة.' : 'الدفعة منشورة، لكنها لا تظهر للزوار حتى تُنشر صفحة الدورة.'}</p>{course.status === 'published' ? <Link className="button secondary" href={`/courses/${course.slug}`}>عرض الدورة المنشورة</Link> : <Link className="button secondary" href={`/admin/training/courses/${course.id}`}>مراجعة نشر الدورة</Link>}</div>}
     <div className="training-context-bar"><div><span>حالة الدفعة</span><StatusBadge status={offering.status} /><span>حالة الدورة</span><StatusBadge status={course.status} /><span>{offering.delivery_mode === 'online' ? 'عن بُعد' : 'حضوري'}</span><strong>{trainingMoney(offering.price_halalas)}</strong></div><div><span>{activeSessions.length.toLocaleString('ar-SA')} جلسة</span><span>{activeTrainers.length.toLocaleString('ar-SA')} مدرب</span><span>{seatSummary.occupied.toLocaleString('ar-SA')} مشغول من {seatSummary.capacity.toLocaleString('ar-SA')} مقعد</span>{canPublish && <a href="#training-publication">{readiness.ready ? 'متطلبات النشر مكتملة' : `${readiness.missing.length.toLocaleString('ar-SA')} متطلبات للنشر`}</a>}</div></div>
-    <EditorTabs initialTab={query.tab ?? 'schedule'} label="إدارة الدفعة" tabs={[{ id: 'details', label: 'المواعيد والتسجيل', content: details }, { id: 'schedule', label: 'الجلسات والمدربون', content: schedule }, { id: 'publish', label: 'معاينة الدورة', content: publish }]} />
+    <EditorTabs initialTab={query.tab ?? (canPublish ? 'publish' : learning ? 'learners' : 'schedule')} label="إدارة الدفعة" tabs={[
+      { id: 'publish', label: 'نظرة عامة', content: publish },
+      ...(learning ? [
+        { id: 'learners', label: 'المتدربون', count: learning.learners.length, content: <RegistrationRoster offering={id} /> },
+        { id: 'attendance', label: 'الحضور', content: <AttendancePanel offering={id} workspace={learning} /> },
+        { id: 'activities', label: 'الاختبارات والواجبات', content: <div className="product-shell"><Assessments offering={id} portal="staff" learners={learning.learners} /><Activities offering={id} portal="admin" /></div> },
+        { id: 'materials', label: 'المحتوى', content: <MaterialsPanel offering={id} workspace={learning} /> },
+        { id: 'certificates', label: 'الشهادات', content: <CertificatesAdmin offering={id} /> },
+      ] : []),
+      { id: 'schedule', label: 'الجلسات والمدربون', content: schedule },
+      { id: 'details', label: 'المواعيد والتسجيل', content: details },
+    ]} />
   </>;
 }
 

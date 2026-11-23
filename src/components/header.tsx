@@ -5,22 +5,44 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import './header-navigation.css';
 
+// Staff and trainer workspaces render their own application shell with a sidebar.
+export function inWorkspace(pathname: string) {
+  return ['/admin', '/trainer'].some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
+const LINKS = [
+  { href: '/courses', label: 'الدورات' },
+  { href: '/my-courses', label: 'دوراتي' },
+  { href: '/verify', label: 'التحقق من شهادة' },
+];
+
 export function Header() {
   const pathname = usePathname();
+  if (inWorkspace(pathname)) return null;
   const inSection = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const trainer = inSection('/trainer');
-  const workspace = trainer || inSection('/admin');
-  const links = workspace ? [
-    { href: trainer ? '/trainer' : '/admin', label: trainer ? 'مساحة المدرب' : 'مساحة العمل' },
-    { href: '/courses', label: 'الدورات المتاحة' },
-  ] : [{ href: '/courses', label: 'الدورات' }, { href: '/my-courses', label: 'دوراتي' }, { href: '/staff/access', label: 'دخول لوحة التحكم' }];
-  const action = workspace ? { href: '/admin/security', label: 'أمان الحساب' } : { href: '/access', label: 'دخول المتدرب' };
   return <header className="site-header"><div className="container header-inner">
     <Link className="brand" href="/" aria-label="مركز راز للتدريب، الرئيسية">
-      <Image src="/raz-logo.png" alt="" width={62} height={62} priority />
+      <Image src="/raz-logo.png" alt="" width={52} height={52} priority />
       <span><strong>مركز راز</strong><small>للتدريب</small></span>
     </Link>
-    <nav className="header-navigation" aria-label={workspace ? 'التنقل بين مساحة العمل والدورات' : 'القائمة الرئيسية'}>{links.map(link => <Link href={link.href} key={link.href} aria-current={inSection(link.href) ? 'page' : undefined}>{link.label}</Link>)}</nav>
-    <Link className="button secondary header-account-link" href={action.href} aria-current={pathname === action.href ? 'page' : undefined}>{action.label}</Link>
+    <nav className="header-navigation" aria-label="القائمة الرئيسية">{LINKS.map(link => <Link href={link.href} key={link.href} aria-current={inSection(link.href) ? 'page' : undefined}>{link.label}</Link>)}</nav>
+    <div className="header-actions">
+      <Link className="header-staff-link" href="/staff/access" aria-current={pathname === '/staff/access' ? 'page' : undefined}>دخول لوحة التحكم</Link>
+      <Link className="button header-account-link" href="/access" aria-current={pathname === '/access' ? 'page' : undefined}>دخول المتدرب</Link>
+    </div>
   </div></header>;
+}
+
+export function Footer() {
+  const pathname = usePathname();
+  if (inWorkspace(pathname)) return null;
+  return <footer className="site-footer"><div className="container footer-inner">
+    <div><strong>مركز راز للتدريب</strong><p style={{ color: 'inherit', fontSize: '.9rem' }}>تعلم. جرّب. أنجز.</p></div>
+    <nav aria-label="روابط التذييل">
+      <Link href="/courses">الدورات</Link>
+      <Link href="/verify">التحقق من شهادة</Link>
+      <Link href="/help">المساعدة</Link>
+      <Link href="/staff/access">دخول لوحة التحكم</Link>
+    </nav>
+  </div></footer>;
 }

@@ -36,6 +36,7 @@ jobs:
         run: |
           echo "RAZ_AUTH_QA_WORKDIR=$RUNNER_TEMP/raz-auth-qa" >> "$GITHUB_ENV"
           echo "RAZ_AUTH_QA_STATUS_FILE=$RUNNER_TEMP/raz-auth-qa/status.json" >> "$GITHUB_ENV"
+          echo "RAZ_SCREENSHOT_DIR=$RUNNER_TEMP/raz-screenshots" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -92,6 +93,14 @@ jobs:
           echo "$!" > "$RAZ_AUTH_QA_WORKDIR/functions.pid"
       - name: Verify Auth lifecycle and enforce M2 security acceptance
         run: node scripts/check-auth-integration.mjs
+      - name: Upload UI screenshots (synthetic fixtures)
+        if: always() && matrix.scope == 'browser'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-screenshots
+          path: ${{ runner.temp }}/raz-screenshots
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Remove disposable stack and generated credentials
         if: always()
         run: |

@@ -19,23 +19,36 @@ export default async function Enroll({ params }: { params: Promise<{ id: string 
   if (error) throw new Error('Registration could not be loaded');
   if (!data) notFound();
   const context = data as RegistrationContext;
-  return <main id="main" tabIndex={-1} className="container section product-shell">
-    <Link href="/courses">العودة إلى الدورات</Link><h1>مراجعة التسجيل</h1>
-    <section className="panel"><h2>{context.terms.course_title}</h2>
-      <p>{formatMakkahDate(context.terms.starts_at, true)} — {formatMakkahDate(context.terms.ends_at, true)}</p>
-      <p>متطلبات الإتمام: {context.terms.completion_requirements}</p>
-      <p>الحد الأدنى للحضور: {context.terms.attendance_threshold_bps / 100}%</p>
-      {context.enrollment ? <><p>يوجد تسجيل سابق لهذه الدفعة.</p><Link className="button" href="/my-courses">عرض دوراتي</Link></>
-        : !context.enabled || !context.policy ? <p role="status">التسجيل الإلكتروني غير متاح حاليًا.</p>
-        : context.terms.price_halalas !== 0 ? <p role="status">التسجيل المدفوع غير متاح حاليًا.</p>
-        : !context.open || context.remaining < 1 ? <p role="status">التسجيل مغلق أو اكتملت المقاعد.</p>
-        : <><p>الرسوم: مجانًا. المقاعد المتاحة حاليًا: {context.remaining}.</p>
-          <section aria-labelledby="policy-title"><h3 id="policy-title">{context.policy.title}</h3><p className="product-text">{context.policy.body}</p></section>
-          <ActionForm action={enrollFree} label="تأكيد التسجيل المجاني">
-            <input type="hidden" name="offering_id" value={id} /><input type="hidden" name="terms_id" value={context.terms_id} /><input type="hidden" name="policy_id" value={context.policy.id} />
-            <label>اسم المتدرب<input name="full_name" autoComplete="name" required minLength={2} maxLength={160} defaultValue={context.full_name} /></label>
-            <label className="product-check"><input type="checkbox" name="accepted" required />قرأت سياسة التسجيل ومتطلبات هذه الدفعة وأوافق عليها.</label>
-          </ActionForm></>}
+  const { terms } = context;
+  const ready = !context.enrollment && context.enabled && context.policy && terms.price_halalas === 0 && context.open && context.remaining > 0;
+  const steps = [['الموعد', 'done'], ['الحساب', 'done'], ['التأكيد', context.enrollment ? 'done' : 'current'], ['تم', context.enrollment ? 'current' : 'todo']] as const;
+  return <main id="main" tabIndex={-1} className="container section product-shell enroll-shell">
+    <Link href="/courses">← الدورات</Link>
+    <h1 className="enroll-title">التسجيل في الدورة</h1>
+    <ol className="steps" aria-label="خطوات التسجيل">{steps.map(([label, state], i) => <li key={label} data-state={state} aria-current={state === 'current' ? 'step' : undefined}><b aria-hidden="true">{state === 'done' ? '✓' : new Intl.NumberFormat('ar-SA').format(i + 1)}</b>{label}</li>)}</ol>
+    <section className="panel enroll-summary" aria-labelledby="enroll-course">
+      <span className="hint">{context.enrollment ? 'أنت مسجّل في' : 'ستسجّل في'}</span>
+      <h2 id="enroll-course">{terms.course_title}</h2>
+      <dl className="enroll-facts">
+        <div><dt>البداية</dt><dd>{formatMakkahDate(terms.starts_at, true)}</dd></div>
+        <div><dt>النهاية</dt><dd>{formatMakkahDate(terms.ends_at, true)}</dd></div>
+        <div><dt>الرسوم</dt><dd>{terms.price_halalas === 0 ? 'مجانية' : 'مدفوعة'}</dd></div>
+        <div><dt>للحصول على الشهادة</dt><dd>حضور {terms.attendance_threshold_bps / 100}% على الأقل{terms.completion_requirements ? ` — ${terms.completion_requirements}` : ''}</dd></div>
+      </dl>
     </section>
+    {context.enrollment ? <section className="panel enroll-done" role="status"><h2>يوجد تسجيل سابق لهذه الدفعة.</h2><p>تجد الدورة وجلساتها في صفحة «دوراتي».</p><Link className="button large" href="/my-courses">عرض دوراتي</Link></section>
+      : !context.enabled || !context.policy ? <p className="booking-note" role="status">التسجيل الإلكتروني غير متاح حاليًا. تواصل مع المركز.</p>
+      : terms.price_halalas !== 0 ? <p className="booking-note" role="status">التسجيل الإلكتروني في الدورات المدفوعة يُفعّل قريبًا. تواصل مع المركز للتسجيل.</p>
+      : !context.open || context.remaining < 1 ? <p className="booking-note" role="status">التسجيل مغلق أو اكتملت المقاعد لهذا الموعد.</p>
+      : ready && <section className="panel" aria-labelledby="confirm-title">
+        <h2 id="confirm-title" className="enroll-confirm-title">أكّد بياناتك</h2>
+        <p className="hint">المقاعد المتاحة الآن: {new Intl.NumberFormat('ar-SA').format(context.remaining)}</p>
+        <ActionForm action={enrollFree} label="تأكيد التسجيل المجاني">
+          <input type="hidden" name="offering_id" value={id} /><input type="hidden" name="terms_id" value={context.terms_id} /><input type="hidden" name="policy_id" value={context.policy!.id} />
+          <label>اسم المتدرب كما سيظهر في الشهادة<input name="full_name" autoComplete="name" required minLength={2} maxLength={160} defaultValue={context.full_name} /></label>
+          <details className="enroll-policy"><summary>{context.policy!.title}</summary><p className="product-text">{context.policy!.body}</p></details>
+          <label className="product-check"><input type="checkbox" name="accepted" required />قرأت سياسة التسجيل ومتطلبات هذه الدفعة وأوافق عليها.</label>
+        </ActionForm>
+      </section>}
   </main>;
 }
