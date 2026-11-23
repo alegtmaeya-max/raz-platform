@@ -1,7 +1,15 @@
 export const STAFF_ROLES = ['system_admin', 'training_admin', 'trainer', 'finance', 'support'] as const;
 export type StaffRole = typeof STAFF_ROLES[number];
 export const ROLE_LABELS: Record<StaffRole, string> = {
-  system_admin: 'مدير النظام', training_admin: 'إدارة التدريب', trainer: 'المدرب', finance: 'المالية', support: 'الدعم',
+  system_admin: 'مدير النظام', training_admin: 'يدير الدورات', trainer: 'مدرب', finance: 'المالية', support: 'يرد على المتدربين',
+};
+/** Plain-language description of what each role can do, shown when granting it. */
+export const ROLE_DESCRIPTIONS: Record<StaffRole, string> = {
+  system_admin: 'يضيف أعضاء الفريق ويحدد صلاحياتهم، ويراجع سجل الإجراءات.',
+  training_admin: 'يضيف الدورات ومواعيدها وينشرها، ويتابع المتدربين والحضور والواجبات والشهادات.',
+  trainer: 'يرى المواعيد المسندة إليه فقط: يسجل الحضور ويصحح الواجبات.',
+  finance: 'متابعة العمليات المالية عند تفعيل الدفع الإلكتروني.',
+  support: 'يرد على رسائل المتدربين في صندوق الدعم فقط.',
 };
 export type AccessContext = {
   user_id: string; status: 'active' | 'disabled'; session_valid: boolean;

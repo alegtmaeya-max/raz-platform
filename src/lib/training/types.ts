@@ -1,6 +1,6 @@
 export type TrainingEntity = 'category' | 'trainer' | 'course' | 'offering' | 'session';
 export type TrainingStatus = 'draft' | 'published' | 'closed' | 'archived';
-export const STATUS_LABELS: Record<TrainingStatus, string> = { draft: 'مسودة', published: 'منشور', closed: 'التسجيل مغلق', archived: 'مؤرشف' };
+export const STATUS_LABELS: Record<TrainingStatus, string> = { draft: 'غير منشورة', published: 'منشورة', closed: 'التسجيل مغلق', archived: 'مؤرشفة' };
 export type Versioned = { id: string; version: number };
 export type TrainingCategory = Versioned & { name: string; slug: string; description: string; active: boolean };
 export type TrainingTrainer = Versioned & { display_name: string; bio: string; specialty: string; user_id: string | null; active: boolean };

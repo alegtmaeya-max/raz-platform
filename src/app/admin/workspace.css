@@ -106,3 +106,13 @@ a.training-journey-item:hover{border-color:var(--teal);color:var(--ink)}
 .training-journey-complete{display:flex;align-items:center;gap:.5rem;padding:.75rem 1rem;margin-block-end:1.25rem;border-radius:12px;background:var(--success-bg);color:var(--success);font-weight:600}
 @media(max-width:1000px){.training-journey ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.training-journey ol{grid-template-columns:1fr}.training-journey-head .button{width:100%}}
+.team-guide h2{font-size:1.15rem;margin-block-end:.85rem}
+.team-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.team-steps li{display:flex;gap:.7rem;align-items:flex-start;padding:.85rem;border-radius:14px;background:var(--canvas)}
+.team-steps b{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--deep);color:#fff;font-size:.9rem}
+.team-steps strong{display:block}.team-steps small{display:block;color:var(--muted);font-size:.85rem;line-height:1.7}
+.team-roles{margin-block-start:1rem;border-block-start:1px solid var(--line);padding-block-start:.75rem}
+.team-roles summary{cursor:pointer;font-weight:600;color:var(--teal);min-height:44px;display:flex;align-items:center}
+.team-roles dl{margin:.5rem 0 0;display:grid;gap:.5rem}.team-roles dl div{display:grid;grid-template-columns:10rem minmax(0,1fr);gap:.75rem}.team-roles dt{font-weight:600}.team-roles dd{margin:0;color:var(--muted)}
+.account-id summary{cursor:pointer;font-size:.8rem;color:var(--muted);min-height:32px}.account-id bdi{font-size:.8rem;color:var(--muted)}
+@media(max-width:760px){.team-steps{grid-template-columns:1fr}.team-roles dl div{grid-template-columns:1fr;gap:0}}
