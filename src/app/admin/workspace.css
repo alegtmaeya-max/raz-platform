@@ -118,3 +118,9 @@ a.training-journey-item:hover{border-color:var(--teal);color:var(--ink)}
 @media(max-width:760px){.team-steps{grid-template-columns:1fr}.team-roles dl div{grid-template-columns:1fr;gap:0}}
 
 @media(max-width:640px){.training-workspace .training-facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.account-list{gap:.75rem}.account-list>article.panel{padding:1.1rem 1.35rem}
+.account-list>article h2{font-size:1.08rem;margin:0}.account-list>article>p{font-size:.9rem}
+.account-controls{grid-template-columns:repeat(3,minmax(0,1fr));gap:.25rem 1rem;margin-block-start:.5rem}
+.account-controls details{padding-block-start:.5rem}
+.account-controls details[open]{grid-column:1/-1}
+@media(max-width:900px){.account-controls{grid-template-columns:1fr}}

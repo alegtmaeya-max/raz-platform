@@ -68,7 +68,6 @@ export default async function WorkspaceHome() {
   return <div className="home">
     <div className="home-heading">
       <div><span className="eyebrow">مساحة عملك · {today(now)}</span><h1>{greeting(now)}</h1><p>{roles.map(role => ROLE_LABELS[role]).join('، ')}</p></div>
-      {trainingAdmin && <Link className="button large" href="/admin/training/courses/new">＋ دورة جديدة</Link>}
     </div>
 
     {actions.length > 0 && <nav className="home-actions" aria-label="إجراءات سريعة">{actions.map(action => <Link key={action.title} href={action.href}>
