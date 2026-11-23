@@ -37,6 +37,7 @@ jobs:
           echo "RAZ_AUTH_QA_WORKDIR=$RUNNER_TEMP/raz-auth-qa" >> "$GITHUB_ENV"
           echo "RAZ_AUTH_QA_STATUS_FILE=$RUNNER_TEMP/raz-auth-qa/status.json" >> "$GITHUB_ENV"
           echo "RAZ_SCREENSHOT_DIR=$RUNNER_TEMP/raz-screenshots" >> "$GITHUB_ENV"
+          echo "RAZ_SCREENSHOT_LOG=1" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
