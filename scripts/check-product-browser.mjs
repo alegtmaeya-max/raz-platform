@@ -143,4 +143,6 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await unenrolled.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
     assert.equal((await unenrolled.locator('body').innerText()).includes(answer), false);
   });
+  const { captureScreenshots } = await import('./capture-ui-screenshots.mjs');
+  await captureScreenshots({ appOrigin, pageFor, course, offering });
 }
