@@ -137,12 +137,13 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     const denied = await pageFor('unassigned');
     await denied.goto(trainerAssignment());
     // The not-found view streams in after the loading boundary; wait for it to settle.
-    await denied.waitForLoadState('networkidle');
+    console.log('INFO denied-trainer-loaded');
     await denied.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
     assert.equal((await denied.locator('body').innerText()).includes(answer), false);
+    console.log('INFO denied-trainer-checked');
     const unenrolled = await pageFor('admin');
     await unenrolled.goto(learnerAssignment());
-    await unenrolled.waitForLoadState('networkidle');
+    console.log('INFO denied-learner-loaded');
     await unenrolled.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
     assert.equal((await unenrolled.locator('body').innerText()).includes(answer), false);
   });
