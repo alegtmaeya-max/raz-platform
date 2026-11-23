@@ -3,7 +3,8 @@ import type { JourneyStep } from '@/lib/training/journey';
 
 export function CourseJourney({ steps, newCourse = false }: { steps: JourneyStep[]; newCourse?: boolean }) {
   const done = steps.filter(step => step.state === 'done').length;
-  if (done === steps.length) return <p className="training-journey-complete" role="status"><span aria-hidden="true">✓</span> الدورة منشورة وموعدها متاح للتسجيل.</p>;
+  // Once everything is published, the page's own publication status says so.
+  if (done === steps.length) return null;
   const current = steps.find(step => step.state === 'current');
   return <nav className="training-journey" aria-label="خطوات تجهيز الدورة">
     <div className="training-journey-head"><strong>{newCourse ? 'الخطوة الأولى من أربع' : `أنجزت ${done.toLocaleString('ar-SA')} من ${steps.length.toLocaleString('ar-SA')} خطوات`}</strong>{current && !newCourse && <Link className="button" href={current.href}>التالي: {current.label}</Link>}</div>

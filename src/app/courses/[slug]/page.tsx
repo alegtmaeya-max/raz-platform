@@ -32,6 +32,8 @@ export async function generateMetadata({ params, searchParams }: CoursePageProps
 
 const count = (value: number) => new Intl.NumberFormat('ar-SA').format(value);
 
+const priceLabel = (halalas: number) => halalas === 0 ? 'مجانية' : formatHalalas(halalas);
+const sessionsLabel = (n: number, more: boolean) => more ? `${count(n)}+ جلسات` : n === 1 ? 'جلسة واحدة' : n === 2 ? 'جلستان' : `${count(n)} جلسات`;
 const modeLabel = (offering: Offering) => offering.delivery_mode === 'online' ? 'عن بُعد' : 'حضوري';
 const percent = (bps: number) => new Intl.NumberFormat('ar-SA', { style: 'percent', maximumFractionDigits: 2 }).format(bps / 10000);
 
@@ -116,7 +118,7 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
       <nav aria-label="مسار التنقل" className="course-breadcrumbs"><Link href="/courses">الدورات</Link>{course.category && <><span aria-hidden="true">/</span><span>{course.category.name}</span></>}</nav>
       <h1>{course.title}</h1>
       <p className="lead">{course.summary}</p>
-      {selected && <div className="course-hero-tags"><span className="badge on-dark">{modeLabel(selected)}</span><span className="badge on-dark">{formatHalalas(selected.price_halalas)}</span>{result.sessions.length > 0 && <span className="badge on-dark">{count(result.sessions.length)}{result.sessions_has_more ? '+' : ''} جلسات</span>}</div>}
+      {selected && <div className="course-hero-tags"><span className="badge on-dark">{modeLabel(selected)}</span><span className="badge on-dark">{priceLabel(selected.price_halalas)}</span>{result.sessions.length > 0 && <span className="badge on-dark">{sessionsLabel(result.sessions.length, result.sessions_has_more)}</span>}</div>}
     </div></section>
     <div className="container section detail-grid">
       <div className={styles.stack}>
@@ -132,13 +134,13 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
         </section>}
       </div>
       <aside id="course-offerings" className={`panel ${styles.booking}`} aria-labelledby="offerings-heading">
-        {selected && <strong className={styles.price}>{formatHalalas(selected.price_halalas)}</strong>}
+        {selected && <strong className={styles.price}>{priceLabel(selected.price_halalas)}</strong>}
         <h2 id="offerings-heading" className={styles.bookingTitle}>{offerings.length > 1 ? 'اختر الموعد المناسب لك' : 'موعد الدورة'}</h2>
         {offerings.length ? <ul className={styles.offeringChoices}>{offerings.map((offering) => <li key={offering.id}>
           <Link className={styles.offeringChoice} aria-current={selected?.id === offering.id ? 'true' : undefined} href={`${coursePageHref(slug, query, { offeringId: offering.id, sessionCursor: null, trainerCursor: null })}#course-offerings`}>
             <span className={styles.radio} aria-hidden="true" />
             <span><span className={styles.choiceTitle}>يبدأ <time dateTime={offering.starts_at}>{formatMakkahDate(offering.starts_at, true)}</time></span>
-            <span className={styles.choiceMeta}>{modeLabel(offering)} · {formatHalalas(offering.price_halalas)}</span></span>
+            <span className={styles.choiceMeta}>{modeLabel(offering)} · {priceLabel(offering.price_halalas)}</span></span>
           </Link>
         </li>)}</ul> : <p className={styles.resultCount}>{query.offeringCursor ? 'لا توجد مواعيد أخرى في هذه الصفحة.' : 'لا توجد مواعيد قادمة معلنة حاليًا. سيُعلن الموعد القادم هنا.'}</p>}
         {(query.offeringCursor || result.offerings_has_more) && <nav className={styles.pagination} aria-label="صفحات مواعيد الدورة">
