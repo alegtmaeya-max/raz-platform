@@ -1,8 +1,8 @@
 .staff-auth{min-width:0}
 .staff-auth-form,.staff-auth-field{display:grid;gap:.65rem;min-width:0}
 .staff-auth-form{gap:1.25rem}
-.staff-auth-field label{font-weight:700}
-.staff-auth input,.staff-auth select{width:100%;min-width:0;min-height:52px;border:1px solid var(--control-border);border-radius:10px;padding:.65rem 1rem;background:var(--paper);color:var(--ink);font:inherit;font-size:1.05rem}
+.staff-auth-field label{font-weight:600}
+.staff-auth input,.staff-auth select{width:100%;min-width:0;min-height:52px;border:1px solid var(--control-border);border-radius:var(--radius-sm);padding:.65rem 1rem;background:var(--paper);color:var(--ink);font:inherit;font-size:1.05rem}
 .staff-auth select{padding-inline-end:2.25rem}
 .staff-auth input:disabled,.staff-auth select:disabled{background:var(--canvas)}
 .staff-auth input[aria-invalid=true]{border-color:var(--red)}

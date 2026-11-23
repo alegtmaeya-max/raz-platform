@@ -8,7 +8,7 @@ export default async function Courses({ searchParams }: { searchParams: Promise<
   const query = readCatalogPageQuery(await searchParams);
   const result = await getCourses(query);
   return <main id="main" tabIndex={-1} className="container section">
-    <div className="page-heading"><span className="eyebrow">تعلم يناسب عملك</span><h1>الدورات التدريبية</h1><p>تعرّف على المخرجات والمواعيد قبل اختيار دورتك.</p></div>
+    <div className="page-heading"><span className="eyebrow">تعلم يناسب عملك</span><h1>الدورات التدريبية</h1><p>ابحث واختر الدورة المناسبة، ثم سجّل في الموعد الذي يناسبك.</p></div>
     {result.state === 'ready' && <CourseFilters query={query} categories={result.categories} selectedCategory={result.selected_category} hasMore={result.categories_has_more} nextCursor={result.categories_next_cursor} />}
     <CourseList result={result} query={query} />
   </main>;

@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Header } from '@/components/header';
+import { Footer, Header } from '@/components/header';
+import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-600.css';
+import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
+import '@fontsource/ibm-plex-sans-arabic/latin-400.css';
+import '@fontsource/ibm-plex-sans-arabic/latin-600.css';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -11,7 +16,6 @@ export const metadata: Metadata = {
 };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="ar" dir="rtl"><body>
-    <a href="#main" className="skip-link">تجاوز إلى المحتوى</a><Header />{children}
-    <footer className="container site-footer"><strong>مركز راز للتدريب</strong><span>تعلم. جرّب. أنجز.</span><Link href="/staff/access">دخول لوحة التحكم</Link></footer>
+    <a href="#main" className="skip-link">تجاوز إلى المحتوى</a><Header />{children}<Footer />
   </body></html>;
 }

@@ -2,10 +2,43 @@ import Link from 'next/link';
 import { CourseList } from '@/components/course-list';
 import { getCourses } from '@/lib/catalog';
 export const dynamic = 'force-dynamic';
+
+const STEPS = [
+  { title: 'اختر دورة وموعدًا', text: 'تعرّف على ما ستتعلمه والمدرب والمواعيد.' },
+  { title: 'أنشئ حسابك وأكّد التسجيل', text: 'بريدك الإلكتروني وكلمة مرور فقط.' },
+  { title: 'احضر وأنجز واحصل على شهادتك', text: 'تتابع كل شيء من صفحة «دوراتي».' },
+];
+
 export default async function Home() {
   const result = await getCourses();
-  return <main id="main" tabIndex={-1}><section className="hero"><div className="container hero-grid">
-    <div><span className="eyebrow">دورات عملية. خطوات واضحة.</span><h1>تعلّم اليوم.<br /><em>طبّق غدًا.</em></h1><p className="lead">اختر المهارة التي تحتاجها في عملك. من اختيار الدورة إلى إتمامها، كل خطوة واضحة.</p><div className="actions"><Link className="button" href="/courses">اكتشف الدورات</Link><Link className="button secondary" href="/access">لدي تسجيل سابق</Link></div></div>
-    <aside className="journey"><span className="eyebrow">رحلتك مع راز</span><h2>مهارة جديدة.<br />أثر في عملك.</h2><ol><li><span>01</span><div><h3>اختر</h3><p>راجع مخرجات الدورة ومواعيدها.</p></div></li><li><span>02</span><div><h3>تعلّم</h3><p>شارك وطبّق ما تتعلمه.</p></div></li><li><span>03</span><div><h3>أنجز</h3><p>أكمل المتطلبات وتابع تقدمك.</p></div></li></ol></aside>
-  </div></section><section className="container section"><div className="section-heading"><div><span className="eyebrow">فرص التعلم</span><h2>خطوتك القادمة تبدأ هنا</h2></div><Link href="/courses">جميع الدورات</Link></div><CourseList result={result} /></section></main>;
+  return <main id="main" tabIndex={-1}>
+    <section className="hero"><div className="container hero-grid">
+      <div>
+        <span className="badge on-dark">دورات عملية بشهادة إتمام من المركز</span>
+        <h1>طوّر مهارتك في عملك<br />بخطوات واضحة.</h1>
+        <p className="lead">اختر الدورة، سجّل في دقائق، وتابع حضورك وواجباتك وشهادتك من مكان واحد.</p>
+        <form className="hero-search" action="/courses" method="get" role="search" aria-label="البحث عن دورة">
+          <label htmlFor="home-search" className="visually-hidden">ابحث عن دورة</label>
+          <input id="home-search" name="q" type="search" maxLength={160} placeholder="ابحث عن دورة… مثال: إدارة المشاريع" />
+          <button className="button" type="submit">ابحث</button>
+        </form>
+        <div className="hero-links"><Link href="/courses">تصفح كل الدورات</Link><Link href="/my-courses">لدي تسجيل سابق</Link></div>
+      </div>
+      <aside className="journey" id="how" aria-labelledby="journey-heading">
+        <span className="eyebrow" id="journey-heading">التسجيل في ثلاث خطوات</span>
+        <ol>{STEPS.map((step, i) => <li key={step.title}><span aria-hidden="true">{new Intl.NumberFormat('ar-SA').format(i + 1)}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></li>)}</ol>
+      </aside>
+    </div></section>
+    <section className="container section" aria-labelledby="courses-heading">
+      <div className="section-heading"><div><h2 id="courses-heading">الدورات المتاحة</h2><p>اختر دورة لتعرف تفاصيلها ومواعيدها وتسجّل فيها.</p></div><Link href="/courses">عرض كل الدورات ←</Link></div>
+      <CourseList result={result} />
+    </section>
+    <section className="container" aria-label="روابط مساعدة" style={{ paddingBlockEnd: 'var(--space-4)' }}>
+      <div className="help-grid">
+        <div className="help-card"><strong>سجّلت من قبل؟</strong><p>ادخل إلى «دوراتي» لمتابعة جلساتك وواجباتك.</p><Link href="/my-courses">الذهاب إلى دوراتي ←</Link></div>
+        <div className="help-card"><strong>لديك شهادة من راز؟</strong><p>تحقق من صحتها برمز التحقق المطبوع عليها.</p><Link href="/verify">التحقق من شهادة ←</Link></div>
+        <div className="help-card"><strong>تحتاج مساعدة؟</strong><p>فريق المركز يرد على استفسارك من صفحة المساعدة.</p><Link href="/help">تواصل معنا ←</Link></div>
+      </div>
+    </section>
+  </main>;
 }

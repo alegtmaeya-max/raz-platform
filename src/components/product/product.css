@@ -1,1 +1,19 @@
 .product-shell{display:grid;gap:1.5rem;min-width:0}.product-shell h1{margin-block:1rem}.product-shell .panel{min-width:0}.product-form fieldset{border:0;padding:0;margin:1rem 0;display:grid;gap:1rem;min-width:0}.product-form label{display:grid;gap:.5rem;font-weight:600}.product-form input:not([type=checkbox]):not([type=radio]),.product-form textarea,.product-form select{width:100%;max-width:100%;min-width:0;padding:.8rem;border:1px solid #c9d4d8;border-radius:.65rem;background:#fff;color:#172f38;font:inherit}.product-form .product-check{display:flex;align-items:flex-start;gap:.7rem;font-weight:400}.product-check input{margin-top:.4rem;flex-shrink:0}.product-error{color:#9b2333}.product-text{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.9}.product-table-wrap{overflow-x:auto}.product-table{width:100%;border-collapse:collapse;text-align:start}.product-table th,.product-table td{padding:.8rem;border-bottom:1px solid #dde4e6;text-align:start}.product-card{padding:1rem 0;border-bottom:1px solid #dde4e6}.product-shell input:focus-visible,.product-shell textarea:focus-visible,.product-shell select:focus-visible{outline:3px solid #247b84;outline-offset:2px}@media(max-width:480px){.product-shell{gap:1rem}.product-form .button{width:100%}}
+
+/* Nov 2026 refresh: inherit the shared palette and larger touch targets. */
+.product-form input:not([type=checkbox]):not([type=radio]),.product-form textarea,.product-form select{min-height:50px;border-color:var(--control-border);border-radius:var(--radius-sm);color:var(--ink);padding:.7rem .9rem}
+.product-form textarea{min-height:120px}
+.product-form .product-check input{width:22px;height:22px;margin-top:.3rem}
+.product-form fieldset>.button{min-height:52px;font-size:1.05rem}
+.product-error{color:var(--red);background:var(--red-bg);padding:.75rem 1rem;border-radius:var(--radius-sm)}
+.product-form [role=status]{color:var(--success);background:var(--success-bg);padding:.75rem 1rem;border-radius:var(--radius-sm)}
+.product-shell input:focus-visible,.product-shell textarea:focus-visible,.product-shell select:focus-visible{outline-color:var(--teal)}
+.product-table th{background:var(--soft);font-weight:600;color:var(--deep)}
+.enroll-shell{max-width:640px;margin-inline:auto}
+.enroll-shell .enroll-title{margin:0;font-size:clamp(1.6rem,4vw,2.1rem)}
+.enroll-summary h2{margin:.15rem 0 .75rem;font-size:1.3rem}
+.enroll-facts{margin:0;display:grid;gap:.45rem}.enroll-facts>div{display:grid;grid-template-columns:8.5rem minmax(0,1fr);gap:.5rem}.enroll-facts dt{color:var(--muted)}.enroll-facts dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.enroll-confirm-title{margin-block-end:.25rem}
+.enroll-policy{border:1px solid var(--line);border-radius:var(--radius-sm);padding:.5rem 1rem}.enroll-policy summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.enroll-done{text-align:center;display:grid;gap:.75rem;justify-items:center}
+@media(max-width:600px){.enroll-facts>div{grid-template-columns:1fr;gap:0}}
