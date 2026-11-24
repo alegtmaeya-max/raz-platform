@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { browserSupabase } from '@/lib/supabase/browser';
@@ -96,6 +97,7 @@ export function StaffLogin({ enabled = true }: { enabled?: boolean }) {
       <button className="button" type="submit" disabled={busy || Boolean(emailError) || !password || Boolean(captchaSiteKey && !captcha)}>{busy ? 'جارٍ تسجيل الدخول…' : 'تسجيل الدخول'}</button>
     </form>
     <p id="staff-login-feedback" className="staff-auth-feedback" role="status" aria-live="polite" aria-atomic="true">{message}</p>
-    <p className="staff-auth-help">الدخول مخصص لحسابات فريق العمل المعتمدة. إذا نسيت كلمة المرور أو تعذّر الوصول إلى حسابك، تواصل مع مسؤول المنصة.</p>
+    <p className="staff-auth-help"><Link href="/forgot-password?portal=staff">نسيت كلمة المرور؟</Link></p>
+    <p className="staff-auth-help">الدخول مخصص لحسابات فريق العمل المعتمدة. إذا تعذّر الوصول إلى حسابك، تواصل مع مسؤول المنصة.</p>
   </div>;
 }

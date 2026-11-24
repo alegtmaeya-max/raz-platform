@@ -1,5 +1,6 @@
 'use client';
 import { useRef, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Turnstile } from '@marsidev/react-turnstile';
 import { browserSupabase } from '@/lib/supabase/browser';
@@ -120,6 +121,6 @@ export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: st
       <button className="button" type="submit" disabled={busy || Boolean(captchaSiteKey && !captcha)}>{busy ? 'جارٍ المتابعة…' : mode === 'signin' ? 'دخول' : 'إنشاء الحساب'}</button>
     </form>
     <div role="status" aria-live="polite" className="staff-auth-feedback">{error && <p className="form-error">{error}</p>}{message && <p>{message}</p>}</div>
-    {mode === 'signin' && <p className="staff-auth-help">نسيت كلمة المرور؟ تواصل مع مركز راز لاستعادة حسابك.</p>}
+    {mode === 'signin' && <p className="staff-auth-help"><Link href="/forgot-password?portal=learner">نسيت كلمة المرور؟</Link></p>}
   </div>;
 }
