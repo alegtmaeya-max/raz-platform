@@ -1,8 +1,11 @@
 -- Stale notification guard (25 Nov 2026). Forward migration; earlier migrations are unchanged.
 -- Before any row is claimed for sending, rows that are no longer worth sending are marked
 -- 'expired' and never delivered:
---   * a session_reminder whose session has already started;
---   * any queued row older than 6 hours (for example a backlog built up before sending was enabled).
+--   * a session_reminder whose session has already started (reminders expire at session start);
+--   * any other kind still queued after 72 hours, so a provider outage shorter than three days
+--     never silently drops certificate or support notices.
+-- The backlog that exists before sending is first enabled in an environment is handled once, by
+-- supabase/ops/notifications-activation.sql, as part of that environment's activation procedure.
 -- Expired rows are kept for 30 days for diagnosis, then removed by the nightly cleanup.
 begin;
 alter table private.notification_outbox drop constraint notification_outbox_status_check;
@@ -15,8 +18,8 @@ begin
   with stale as (
     select id from private.notification_outbox
     where status in ('pending','sending')
-      and (created_at<clock_timestamp()-interval '6 hours'
-        or (kind='session_reminder' and (payload->>'starts_at')::timestamptz<=clock_timestamp()))
+      and ((kind='session_reminder' and (payload->>'starts_at')::timestamptz<=clock_timestamp())
+        or (kind<>'session_reminder' and created_at<clock_timestamp()-interval '72 hours'))
     for update skip locked),
   gone as (
     update private.notification_outbox o set status='expired',locked_until=null,last_error='expired: no longer relevant'
@@ -64,6 +67,8 @@ begin
     'failed',(select count(*) from private.notification_outbox where status='failed'),
     'expired',(select count(*) from private.notification_outbox where status='expired'),
     'recent_failures',coalesce((select jsonb_agg(jsonb_build_object('id',f.id,'kind',f.kind,'attempts',f.attempts,'error',f.last_error,'created_at',f.created_at) order by f.created_at desc)
-      from (select * from private.notification_outbox where status='failed' order by created_at desc limit 20) f),'[]'));
+      from (select * from private.notification_outbox where status='failed' order by created_at desc limit 20) f),'[]'),
+    'recent_expired',coalesce((select jsonb_agg(jsonb_build_object('id',x.id,'kind',x.kind,'attempts',x.attempts,'reason',x.last_error,'created_at',x.created_at) order by x.created_at desc)
+      from (select * from private.notification_outbox where status='expired' order by created_at desc limit 20) x),'[]'));
 end;$$;
 commit;
