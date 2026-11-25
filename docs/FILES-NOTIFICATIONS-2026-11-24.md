@@ -66,7 +66,7 @@ supabase functions deploy send-notifications --no-verify-jwt --project-ref <ref>
 Migration `20261125100000_notification_staleness.sql` (forward only; not yet applied to any database):
 - New status `expired`. Before each claim, queued rows are expired and never sent when they are
   session reminders whose session has already started, or any row older than 72 hours (non-reminder kinds).
-  This covers a backlog that builds up before sending is enabled in an environment.
+  A backlog built up before sending is enabled is handled separately by the one-time activation step (see revised rules below).
 - The 72-hour limit is a constant inside `private.notification_expire_stale()`; change it in a new migration if needed.
 - Expired rows are kept 30 days then removed by the nightly cleanup; `notification_health()` reports an `expired` count.
 - Tests: `tests/notification-staleness.test.ts` (PGlite).
