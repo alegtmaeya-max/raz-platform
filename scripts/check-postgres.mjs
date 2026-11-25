@@ -160,6 +160,14 @@ try {
     create function auth.uid() returns uuid language sql stable as $$ select nullif(auth.jwt()->>'sub','')::uuid; $$;
     grant usage on schema auth to anon,authenticated;
     grant execute on function auth.uid(),auth.jwt() to anon,authenticated;
+    -- Structural stand-in for Supabase Storage (same shape as tests/helpers/database.ts): tables only.
+    -- The real service, signing and size/type limits are exercised by the disposable Supabase stack.
+    create schema storage;
+    create table storage.buckets (id text primary key, name text not null, public boolean default false, file_size_limit bigint, allowed_mime_types text[]);
+    create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets(id), name text, owner uuid, metadata jsonb, created_at timestamptz default now());
+    alter table storage.objects enable row level security;
+    grant usage on schema storage to anon,authenticated;
+    grant select,insert on storage.objects to authenticated;
   `);
   const migrations = new URL('../supabase/migrations/', import.meta.url);
   for (const filename of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {

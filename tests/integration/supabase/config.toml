@@ -35,8 +35,10 @@ enabled = false
 enabled = true
 port = 54324
 
+# Storage is required: the files migration creates the private bucket and storage.objects policies.
 [storage]
-enabled = false
+enabled = true
+file_size_limit = "10MiB"
 
 [auth]
 enabled = true
@@ -78,6 +80,11 @@ enabled = true
 # Signature and live session checks are performed inside the handler.
 verify_jwt = false
 entrypoint = "./functions/staff-mfa-verify/index.js"
+
+[functions.send-notifications]
+# The function authenticates callers itself with a shared secret header (pg_cron + pg_net sends no JWT).
+verify_jwt = false
+entrypoint = "./functions/send-notifications/index.ts"
 
 [analytics]
 enabled = false
