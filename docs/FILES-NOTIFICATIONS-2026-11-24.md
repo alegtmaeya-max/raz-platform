@@ -60,3 +60,17 @@ supabase functions deploy send-notifications --no-verify-jwt --project-ref <ref>
 ## المتبقي (مضاف)
 1. **تنظيف الملفات المعلقة والمزالة:** مهمة مجدولة تحذف فيزيائيًا كائنات التخزين لملفات `pending` الأقدم من 24 ساعة (رفع لم يُؤكَّد) وملفات المواد `removed` بعد مدة احتفاظ، ثم تنظف صفوف `learning_files` المقابلة. تُنفَّذ من Edge Function لأن حذف الكائنات يحتاج واجهة Storage. ملفات التسليم المرتبطة بمحاولة لا تُحذف.
 2. **حذف بيانات صاحب الطلب:** إجراء مُدار لحذف/إخفاء هوية بيانات متدرب بناءً على طلبه (حسابه، تسجيلاته، ملفاته، إشعاراته) مع الإبقاء على ما يوجبه النظام (سجل التدقيق والشهادات المصدرة وفق السياسة). **لا يُبنى قبل اعتماد نص سياسة الخصوصية** لأن مدد الاحتفاظ والاستثناءات تأتي منه.
+
+## Addendum 25 Nov 2026: stale notifications and enrolled-learner storage test
+
+Migration `20261125100000_notification_staleness.sql` (forward only; not yet applied to any database):
+- New status `expired`. Before each claim, queued rows are expired and never sent when they are
+  session reminders whose session has already started, or any row older than 6 hours.
+  This covers a backlog that builds up before sending is enabled in an environment.
+- The 6-hour limit is a single constant inside `private.notification_expire_stale()`; change it in a new migration if the owner prefers another value.
+- Expired rows are kept 30 days then removed by the nightly cleanup; `notification_health()` reports an `expired` count.
+- Tests: `tests/notification-staleness.test.ts` (PGlite).
+
+Real-Storage integration (`scripts/check-auth-integration.mjs`): the storage case now also covers an enrolled learner
+(fixture enrollment inserted by SQL): signed URL and download succeed with the right size; overwrite and delete are
+refused; after the enrollment is cancelled, signed URL and download are denied. This case runs only in CI (local Supabase stack).
