@@ -464,6 +464,51 @@ async function main() {
     check(publicCourse.course === null && publicCourse.selected_offering === null && publicCourse.sessions.length === 0,
       'single-course-reader-must-hide-draft-program');
   });
+  await caseOf('private-storage-policies-block-other-users-through-real-storage-api', async () => {
+    // Real Storage service + RLS on storage.objects. Material files are visible only to the
+    // uploader, learning editors and enrolled learners; nobody can overwrite or delete.
+    const bucket = 'raz-files';
+    const bytes = new TextEncoder().encode('%PDF-1.4\n% synthetic fixture\n');
+    const trainingToken = await token(people.training);
+    const materialId = expectOk(await rpc(trainingToken, 'learning_material_save', {
+      target_offering: offering.id, material_id: null, title: 'Storage QA material', body: 'Synthetic material.', url: '',
+      published: true, available_from: '2020-01-01T00:00:00Z', available_until: null, expected_version: 0 }));
+    check(typeof materialId === 'string' && /^[0-9a-f-]{36}$/.test(materialId), 'material-id-required');
+    const prepared = expectOk(await rpc(trainingToken, 'file_upload_prepare', {
+      purpose: 'material', parent: materialId, file_name: 'notes.pdf', mime: 'application/pdf', size: bytes.length, submission_request: null }));
+    check(prepared.bucket === bucket && /^[0-9a-f-]{36}$/.test(prepared.path), 'prepared-object-required');
+    // A learner who did not prepare the file cannot obtain an upload URL, upload directly, or confirm it.
+    const stranger = people.learner.client.storage.from(bucket);
+    check(((await stranger.createSignedUploadUrl(prepared.path)).error), 'other-user-upload-url-must-be-denied');
+    check(((await stranger.upload(prepared.path, bytes, { contentType: 'application/pdf', upsert: false })).error), 'other-user-direct-upload-must-be-denied');
+    check(((await client().storage.from(bucket).createSignedUploadUrl(prepared.path)).error), 'anonymous-upload-url-must-be-denied');
+    expectDenied(await rpc(await token(people.learner), 'file_upload_confirm', { target: prepared.id }));
+    // The preparer uploads once through a signed URL created under their own session, then confirms.
+    const owner = people.training.client.storage.from(bucket);
+    const signed = success(await owner.createSignedUploadUrl(prepared.path), 'owner-signed-upload-url');
+    success(await owner.uploadToSignedUrl(prepared.path, signed.token, bytes, { contentType: 'application/pdf', upsert: false }), 'owner-signed-upload');
+    check(expectOk(await rpc(trainingToken, 'file_upload_confirm', { target: prepared.id })).status === 'ready', 'confirmed-file-required');
+    // Reads: the editor gets a signed URL; an unrelated learner, an unassigned trainer and anonymous callers do not.
+    success(await owner.createSignedUrl(prepared.path, 60, { download: 'notes.pdf' }), 'editor-signed-download-url');
+    for (const name of ['learner', 'unassigned']) {
+      const reader = people[name].client.storage.from(bucket);
+      check((await reader.createSignedUrl(prepared.path, 60)).error, `${name}-signed-url-must-be-denied`);
+      check((await reader.download(prepared.path)).error, `${name}-download-must-be-denied`);
+    }
+    check((await client().storage.from(bucket).createSignedUrl(prepared.path, 60)).error, 'anonymous-signed-url-must-be-denied');
+    // No overwrite, no delete: even the uploader cannot replace or remove the stored object.
+    check((await owner.upload(prepared.path, bytes, { contentType: 'application/pdf', upsert: true })).error, 'overwrite-must-be-denied');
+    const removed = await owner.remove([prepared.path]);
+    check(!removed.error && removed.data.length === 0, 'delete-must-remove-nothing');
+    check(await sql(`select count(*) from storage.objects where bucket_id='${bucket}' and name='${prepared.path}'`) === '1', 'object-must-still-exist');
+    success(await owner.createSignedUrl(prepared.path, 60), 'editor-can-still-read');
+    // Service-side bucket limits are enforced by Storage itself.
+    const limits = await sql(`select public::text||':'||file_size_limit||':'||array_length(allowed_mime_types,1) from storage.buckets where id='${bucket}'`);
+    check(limits === 'false:10485760:7', 'private-bucket-limits-required');
+    for (const type of ['text/html', 'image/svg+xml', 'application/javascript']) {
+      check(!(await sql(`select 1 from storage.buckets where id='${bucket}' and '${type}'=any(allowed_mime_types)`)), `bucket-must-exclude-${type.replace(/\W/g, '-')}`);
+    }
+  });
   await caseOf('role-revocation-denies-retained-provider-signed-token', async () => {
     const retained = await token(people.trainer);
     await grant(people.admin, people.trainer, 'trainer', false);

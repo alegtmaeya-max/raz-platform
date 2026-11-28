@@ -3,6 +3,9 @@ import { AttendanceSheet } from './attendance-sheet';
 import { saveMaterial } from '@/lib/product/actions';
 import { toMakkahInput } from '@/lib/training/validation';
 import type { LearningWorkspace,LearningMaterial } from '@/lib/product/types';
+import { serverSupabase } from '@/lib/supabase/server';
+import { listFiles } from '@/lib/product/files';
+import { FileAttachments } from './file-attachments';
 
 function MaterialForm({offering,material}:{offering:string;material?:LearningMaterial}) {
   return <ActionForm action={saveMaterial} label={material?'حفظ نسخة المادة':'إضافة المادة'}>
@@ -17,14 +20,17 @@ function MaterialForm({offering,material}:{offering:string;material?:LearningMat
   </ActionForm>;
 }
 const minutes=(seconds:number)=>Math.round(seconds/60).toLocaleString('ar-SA');
-export function MaterialsPanel({offering,workspace}:{offering:string;workspace:LearningWorkspace}) {
+export async function MaterialsPanel({offering,workspace}:{offering:string;workspace:LearningWorkspace}) {
+  const db=await serverSupabase();
+  const files=db?await Promise.all(workspace.materials.map(m=>listFiles(db,'material',m.id))):workspace.materials.map(()=>[]);
   return <section className="panel"><h2>المواد التعليمية</h2>
-    {workspace.materials.length?workspace.materials.map(material=><article className="product-card" key={material.id}>
+    {workspace.materials.length?workspace.materials.map((material,i)=><article className="product-card" key={material.id}>
       <h3>{material.title}</h3><p className="product-text">{material.body}</p>
       {material.url&&<a className="button secondary" href={material.url} target="_blank" rel="noopener noreferrer">فتح المصدر الخارجي</a>}
+      <FileAttachments purpose="material" parent={material.id} files={files[i]} canUpload={workspace.can_edit} canRemove={workspace.can_edit} limit={10}/>
       {workspace.can_edit&&<details><summary>تعديل المادة — {material.published?'منشورة':'غير منشورة'}</summary><MaterialForm key={material.version} offering={offering} material={material}/></details>}
     </article>):<p>لا توجد مواد متاحة حاليًا.</p>}
-    {workspace.can_edit&&<details className="product-add"><summary>＋ إضافة مادة تعليمية</summary><MaterialForm offering={offering}/></details>}
+    {workspace.can_edit&&<details className="product-add"><summary>＋ إضافة مادة تعليمية</summary><MaterialForm offering={offering}/><p className="hint">احفظ المادة أولًا ثم أرفق ملفاتها من بطاقتها.</p></details>}
   </section>;
 }
 export function AttendancePanel({offering,workspace}:{offering:string;workspace:LearningWorkspace}) {
