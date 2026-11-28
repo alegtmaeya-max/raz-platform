@@ -46,6 +46,13 @@ export const LEGAL_PAGES: Record<LegalSlug, LegalPage> = {
   },
 };
 
+// The contact page shows the details administrators entered under "بيانات الجهة"; no wording is added here.
+export function withOrganizationDetails(page: LegalPage, org: { support_email: string; phone: string; working_hours: string; address: string }): LegalPage {
+  if (page.slug !== 'contact') return page;
+  const values: Record<string, string> = { 'البريد الإلكتروني للدعم': org.support_email, 'الجوال أو واتساب': org.phone, 'ساعات العمل': org.working_hours, 'العنوان': org.address };
+  return { ...page, sections: page.sections.map(section => ({ ...section, body: values[section.heading] ? [values[section.heading]] : section.body })) };
+}
+
 export const LEGAL_SLUGS = Object.keys(LEGAL_PAGES) as LegalSlug[];
 
 // Preview deployments (and the QA database) may show pending pages so the

@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { brandParts, telHref, type Organization } from '@/lib/organization-data';
 import './header-navigation.css';
 
 // Staff and trainer workspaces render their own application shell with a sidebar.
@@ -16,14 +17,14 @@ const LINKS = [
   { href: '/verify', label: 'التحقق من شهادة' },
 ];
 
-export function Header() {
+export function Header({ organization }: { organization: Organization }) {
   const pathname = usePathname();
   if (inWorkspace(pathname)) return null;
   const inSection = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   return <header className="site-header"><div className="container header-inner">
-    <Link className="brand" href="/" aria-label="مركز راز للتدريب، الرئيسية">
+    <Link className="brand" href="/" aria-label={`${organization.name}، الرئيسية`}>
       <Image src="/raz-logo.png" alt="" width={52} height={52} priority />
-      <span><strong>مركز راز</strong><small>للتدريب</small></span>
+      <span><strong>{brandParts(organization.name).main}</strong>{brandParts(organization.name).sub && <small>{brandParts(organization.name).sub}</small>}</span>
     </Link>
     <nav className="header-navigation" aria-label="القائمة الرئيسية">{LINKS.map(link => <Link href={link.href} key={link.href} aria-current={inSection(link.href) ? 'page' : undefined}>{link.label}</Link>)}</nav>
     <div className="header-actions">
@@ -33,11 +34,15 @@ export function Header() {
   </div></header>;
 }
 
-export function Footer({ legalLinks = [] }: { legalLinks?: { href: string; label: string }[] }) {
+export function Footer({ organization, legalLinks = [] }: { organization: Organization; legalLinks?: { href: string; label: string }[] }) {
   const pathname = usePathname();
   if (inWorkspace(pathname)) return null;
   return <footer className="site-footer"><div className="container footer-inner">
-    <div><strong>مركز راز للتدريب</strong><p style={{ color: 'inherit', fontSize: '.9rem' }}>تعلم. جرّب. أنجز.</p></div>
+    <div><strong>{organization.name}</strong>{organization.tagline && <p style={{ color: 'inherit', fontSize: '.9rem' }}>{organization.tagline}</p>}
+      {(organization.support_email || organization.phone) && <p style={{ color: 'inherit', fontSize: '.9rem' }}>
+        {organization.support_email && <a href={`mailto:${organization.support_email}`} dir="ltr">{organization.support_email}</a>}
+        {organization.support_email && organization.phone && ' · '}
+        {organization.phone && <a href={telHref(organization.phone)} dir="ltr">{organization.phone}</a>}</p>}</div>
     <nav aria-label="روابط التذييل">
       <Link href="/courses">الدورات</Link>
       <Link href="/verify">التحقق من شهادة</Link>

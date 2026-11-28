@@ -43,17 +43,17 @@ function draft(kind: NotificationKind, payload: Payload): Draft | null {
   }
 }
 
-export function renderNotification(kind: string, payload: Payload, name: string | null, siteUrl: string): RenderedEmail | null {
+export function renderNotification(kind: string, payload: Payload, name: string | null, siteUrl: string, organization = 'مركز راز للتدريب'): RenderedEmail | null {
   const content = draft(kind as NotificationKind, payload ?? {});
   if (!content) return null;
   const origin = siteUrl.replace(/\/+$/, '');
   const link = `${origin}${content.path}`;
   const greeting = name ? `مرحبًا ${str(name, 80)}،` : 'مرحبًا،';
   const lines = content.lines.filter(Boolean);
-  const text = [greeting, '', ...lines, '', `${content.action}: ${link}`, '', 'مركز راز للتدريب'].join('\n');
+  const text = [greeting, '', ...lines, '', `${content.action}: ${link}`, '', str(organization, 120) || 'مركز راز للتدريب'].join('\n');
   const html = `<!doctype html><html lang="ar" dir="rtl"><body style="margin:0;padding:16px;background:#ffffff;color:#16212b;font-family:Tahoma,Arial,sans-serif;line-height:1.8" dir="rtl">`
     + `<p>${escapeHtml(greeting)}</p>${lines.map(line => `<p>${escapeHtml(line)}</p>`).join('')}`
     + `<p><a href="${escapeHtml(link)}" style="color:#1a6a8e">${escapeHtml(content.action)}</a></p>`
-    + `<p style="color:#5b6b78">مركز راز للتدريب</p></body></html>`;
+    + `<p style="color:#5b6b78">${escapeHtml(str(organization, 120) || 'مركز راز للتدريب')}</p></body></html>`;
   return { subject: content.subject, text, html };
 }
