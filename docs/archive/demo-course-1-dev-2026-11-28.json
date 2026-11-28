@@ -1,0 +1,33 @@
+{
+  "note": "Pre-deletion copy of the demo data on Supabase dev (yyksxbfzjhmkdejnpgeq), read-only inventory taken 2026-11-28. Contains no names, emails or phone numbers. training_assignments.trainer_id is an internal account identifier only.",
+  "approved_by_owner": "2026-11-28 (claude/RAZ-NEXT-PACKAGES.md, package 2)",
+  "dependent_tables_with_zero_rows": [
+    "public.enrollments", "private.certificates", "private.learning_materials", "private.learning_assessments",
+    "private.learning_assignments", "private.learning_feedback_forms", "private.learning_files", "private.learning_attendance",
+    "private.learning_attempts", "private.learning_submissions", "private.learning_feedback_responses", "private.registration_consents",
+    "private.session_meeting_links", "private.offering_trainers"
+  ],
+  "rows": {
+    "private.training_categories": [
+      {"id":"3362c4ad-12fd-4e22-acce-ef70963a8949","name":"تصنيف 1","slug":"c1","active":true,"version":1,"description":""}
+    ],
+    "public.courses": [
+      {"id":"6a43ddd5-f876-4ee7-a482-a7182f5b751f","slug":"co1","title":"دورة 1","status":"published","summary":"وصف تجريبي","version":4,"audience":"الطلاب","outcomes":["1- التعلم","2- التربية"],"created_at":"2026-09-07T16:25:26.313121+00:00","category_id":"3362c4ad-12fd-4e22-acce-ef70963a8949","prerequisites":"تستت"}
+    ],
+    "public.offerings": [
+      {"id":"634aa46e-a0eb-4d43-b5af-af0e86f6a103","status":"published","ends_at":"2026-09-12T16:26:00+00:00","version":8,"capacity":2,"currency":"SAR","location":"مكة المكرمة","course_id":"6a43ddd5-f876-4ee7-a482-a7182f5b751f","starts_at":"2026-09-08T16:26:00+00:00","created_at":"2026-09-07T16:34:36.273369+00:00","delivery_mode":"online","price_halalas":10000,"terms_version_id":"bf17db4b-6777-4a44-8e3f-cdafdffd4ff4","registration_opens_at":"2026-09-05T16:26:00+00:00","registration_closes_at":"2026-09-08T16:26:00+00:00","completion_requirements":"1- متطلب 1","attendance_threshold_bps":5000}
+    ],
+    "private.training_sessions": [
+      {"id":"f990e306-a1d8-496a-bdc8-9cf546cc08b8","title":"الجلسة 1","active":true,"ends_at":"2026-09-10T19:35:00+00:00","version":2,"starts_at":"2026-09-08T16:35:00+00:00","offering_id":"634aa46e-a0eb-4d43-b5af-af0e86f6a103"}
+    ],
+    "private.training_assignments": [
+      {"active":true,"trainer_id":"62a40316-3c2c-4439-8e1c-d9351d9571c8","offering_id":"634aa46e-a0eb-4d43-b5af-af0e86f6a103"}
+    ],
+    "private.offering_terms_versions": [
+      {"id":"a3b0f17b-9d19-4a97-977f-4dd4d61eceb7","created_at":"2026-09-07T16:34:36.309657+00:00","offering_id":"634aa46e-a0eb-4d43-b5af-af0e86f6a103","terms":{"ends_at":"2026-09-12T16:26:00+00:00","currency":"SAR","location":"مكة المكرمة","course_id":"6a43ddd5-f876-4ee7-a482-a7182f5b751f","starts_at":"2026-09-07T16:26:00+00:00","course_title":"دورة 1","delivery_mode":"online","price_halalas":10000,"completion_requirements":"1- متطلب 1","attendance_threshold_bps":5000}},
+      {"id":"51515d5e-010a-4364-bc34-366ddbfa4a09","created_at":"2026-09-08T09:14:29.021875+00:00","offering_id":"634aa46e-a0eb-4d43-b5af-af0e86f6a103","terms":{"ends_at":"2026-09-12T16:26:00+00:00","currency":"SAR","location":"مكة المكرمة","course_id":"6a43ddd5-f876-4ee7-a482-a7182f5b751f","starts_at":"2026-09-08T16:26:00+00:00","course_title":"دورة 1","delivery_mode":"online","price_halalas":10000,"completion_requirements":"1- متطلب 1","attendance_threshold_bps":5000}},
+      {"id":"1f07a1d4-0bff-4eea-b4a8-a45be83a7988","created_at":"2026-09-08T09:41:02.493572+00:00","offering_id":"634aa46e-a0eb-4d43-b5af-af0e86f6a103","terms":{"ends_at":"2026-09-12T16:26:00+00:00","currency":"SAR","location":"مكة المكرمة","course_id":"6a43ddd5-f876-4ee7-a482-a7182f5b751f","starts_at":"2026-09-06T16:26:00+00:00","course_title":"دورة 1","delivery_mode":"online","price_halalas":10000,"completion_requirements":"1- متطلب 1","attendance_threshold_bps":5000}},
+      {"id":"bf17db4b-6777-4a44-8e3f-cdafdffd4ff4","created_at":"2026-09-08T09:41:54.335118+00:00","offering_id":"634aa46e-a0eb-4d43-b5af-af0e86f6a103","terms":{"ends_at":"2026-09-12T16:26:00+00:00","currency":"SAR","location":"مكة المكرمة","course_id":"6a43ddd5-f876-4ee7-a482-a7182f5b751f","starts_at":"2026-09-08T16:26:00+00:00","course_title":"دورة 1","delivery_mode":"online","price_halalas":10000,"completion_requirements":"1- متطلب 1","attendance_threshold_bps":5000}}
+    ]
+  }
+}
