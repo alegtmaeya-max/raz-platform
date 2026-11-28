@@ -18,6 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ...(context.roles.includes('trainer') ? [{ href: '/trainer', label: 'دفعاتي كمدرب', match: 'section' as const, icon: 'trainer' as const }] : []),
     ...(trainingAdmin && product ? [{ href: '/admin/operations', label: 'إعدادات التسجيل', icon: 'settings' as const }] : []),
     ...(trainingAdmin || systemAdmin ? [{ href: '/admin/organization', label: 'بيانات الجهة', icon: 'settings' as const }] : []),
+    ...(trainingAdmin || systemAdmin ? [{ href: '/admin/legal', label: 'النصوص القانونية', icon: 'audit' as const }] : []),
     ...(systemAdmin ? [{ href: '/admin/accounts', label: 'الفريق والصلاحيات', icon: 'team' as const }, { href: '/admin/audit', label: 'سجل الإجراءات', icon: 'audit' as const }] : []),
     { href: '/admin/security', label: 'أمان الحساب', icon: 'security', group: 'account' },
     { href: '/my-courses', label: 'دوراتي كمتدرب', match: 'section', icon: 'learner', group: 'account' },

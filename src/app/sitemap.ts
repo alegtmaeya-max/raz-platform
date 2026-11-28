@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next';
 import { getCourses } from '@/lib/catalog';
 import { indexingEnabled, siteOrigin } from '@/lib/indexing';
+import { publishedLegalLinks } from '@/lib/legal/content';
+import { loadLegalCurrent } from '@/lib/legal/documents';
 
 export const dynamic = 'force-dynamic';
 const MAX_PAGES = 20;
@@ -9,7 +11,10 @@ const MAX_PAGES = 20;
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteOrigin();
   if (!indexingEnabled() || !origin) return [];
-  const entries: MetadataRoute.Sitemap = ['/', '/courses', '/privacy', '/terms', '/contact'].map(path => ({ url: `${origin}${path === '/' ? '' : path}` }));
+  const legal = await loadLegalCurrent();
+  // Only pages that actually exist: privacy and terms once published, contact once approved.
+  const paths = ['/', '/courses', ...(legal.privacy ? ['/privacy'] : []), ...(legal.terms ? ['/terms'] : []), ...publishedLegalLinks().map(link => link.href)];
+  const entries: MetadataRoute.Sitemap = paths.map(path => ({ url: `${origin}${path === '/' ? '' : path}` }));
   let query: Parameters<typeof getCourses>[0];
   for (let i = 0; i < MAX_PAGES; i += 1) {
     const page = await getCourses(query);

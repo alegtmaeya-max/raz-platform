@@ -1,4 +1,4 @@
-import { LegalPageView, legalMetadata } from '@/components/legal/legal-page';
+import { LegalDocumentView, legalDocumentMetadata } from '@/components/legal/legal-page';
 export const dynamic = 'force-dynamic';
-export const metadata = legalMetadata('privacy');
-export default function Page() { return <LegalPageView slug="privacy" />; }
+export const generateMetadata = () => legalDocumentMetadata('privacy');
+export default function Page() { return <LegalDocumentView kind="privacy" />; }

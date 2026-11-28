@@ -1,8 +1,7 @@
-// Single content source for /privacy, /terms and /contact.
-// STRUCTURE ONLY: no legal wording is written here. Each section carries the
-// approved text once the owner supplies it; until then the page is pending
-// and is not shown publicly (see legalPageVisible).
-export type LegalSlug = 'privacy' | 'terms' | 'contact';
+// Structure of /contact. Privacy and terms are no longer defined here: they are edited in /admin/legal,
+// stored in the database and shown only once published (see src/lib/legal/documents.ts).
+// STRUCTURE ONLY: no wording is written here; until the owner approves the page it is not shown publicly.
+export type LegalSlug = 'contact';
 export type LegalSection = { heading: string; body: string[] | null };
 export type LegalPage = {
   slug: LegalSlug; title: string; summary: string;
@@ -14,27 +13,6 @@ export type LegalPage = {
 export const PENDING_LABEL = 'بانتظار النص المعتمد';
 
 export const LEGAL_PAGES: Record<LegalSlug, LegalPage> = {
-  privacy: {
-    slug: 'privacy', title: 'سياسة الخصوصية', summary: 'كيف يتعامل المركز مع بياناتك الشخصية.', approved: false, updatedAt: null,
-    sections: [
-      { heading: 'البيانات التي نجمعها', body: null },
-      { heading: 'الغرض من استخدام البيانات', body: null },
-      { heading: 'مشاركة البيانات', body: null },
-      { heading: 'مدة الاحتفاظ بالبيانات', body: null },
-      { heading: 'حقوقك وكيفية ممارستها', body: null },
-      { heading: 'التواصل بشأن الخصوصية', body: null },
-    ],
-  },
-  terms: {
-    slug: 'terms', title: 'الشروط والأحكام', summary: 'شروط استخدام المنصة والتسجيل في الدورات.', approved: false, updatedAt: null,
-    sections: [
-      { heading: 'استخدام المنصة', body: null },
-      { heading: 'التسجيل والقبول', body: null },
-      { heading: 'الحضور والشهادات', body: null },
-      { heading: 'الإلغاء والاسترداد', body: null },
-      { heading: 'المسؤولية', body: null },
-    ],
-  },
   contact: {
     slug: 'contact', title: 'تواصل معنا', summary: 'قنوات الدعم وساعات العمل.', approved: false, updatedAt: null,
     sections: [
