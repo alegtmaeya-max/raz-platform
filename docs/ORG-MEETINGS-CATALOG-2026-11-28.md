@@ -26,9 +26,12 @@
 
 ## ٤) بقايا التحقق الثنائي (بإذن صاحب المشروع، كود فقط)
 حُذفت: `src/components/staff-mfa.tsx` و`src/lib/staff-mfa.ts` و`src/app/staff/mfa/page.tsx` و`tests/staff-mfa.test.ts`. المسار `/staff/mfa` يعيد الآن 404 (عُدّل `scripts/check-http.mjs`).
-**لم تُحذف** (خارج الإذن، وتنتظر إذنًا منفصلًا): دالة Edge `staff-mfa-verify` وملف `supabase/functions/_shared/staff-mfa-handler.ts` واختباره `tests/staff-mfa-handler.test.ts`، واختبار `tests/staff-mfa-confirmation.test.ts` (يغطي جداول ودوال ما زالت في القاعدة)، وجداول `staff_mfa_*` ودوالها، وأنواع `aal`/`mfa_recent` في `src/lib/access/types.ts` المرتبطة بمخرجات `access_context`. حذف أي منها يحتاج موافقة وفحصًا للقاعدة أولًا.
+**أُزيلت لاحقًا في فرع `codex/remove-staff-mfa-function-20261128` (بموافقة ٢٨ نوفمبر)**: `supabase/functions/_shared/staff-mfa-handler.ts` واختباره `tests/staff-mfa-handler.test.ts` ومدخل الدالة `supabase/functions/staff-mfa-verify/index.js` (commit منفصل)، مع إزالة خطوة تشغيل الدالة من `.github/workflows/auth-integration-qa.yml` وقسمها من `tests/integration/supabase/config.toml`. في `scripts/check-auth-integration.mjs` حُذفت حالة «جاهزية الوسيط» وكل استدعاء للوسيط من الحالات الفعّالة (تسجيل عوامل TOTP والتحقق بها وتفعيل `enable_staff_mfa_confirmation` في مسار المتصفح)، وبقيت حالات TOTP المتقاعدة المتخطاة كما هي كتاريخ فقط.
+**لم تُحذف** (بقرار صاحب المشروع): اختبار `tests/staff-mfa-confirmation.test.ts` (يغطي جداول ودوال ما زالت في القاعدة)، وجداول `staff_mfa_*` ودوالها، وأنواع `aal`/`mfa_recent` في `src/lib/access/types.ts` المرتبطة بمخرجات `access_context`.
+**الدالة المنشورة** `staff-mfa-verify` (dev الإصدار 3، qa الإصدار 2): لا تملك أداة Supabase المتاحة حذف الدوال، فتُحذف من لوحة Supabase يدويًا في المشروعين.
 
 ## المتبقي من هذه الحزمة
-- اعتماد تطبيق الترحيلات الثلاثة على dev بعد الدمج (والتحقق بـmd5 وضبط الإصدار).
+- ~~تطبيق الترحيلات على dev~~ تم في ٢٨ نوفمبر (40 ترحيلًا، md5 مطابق).
+- حذف الدالة المنشورة `staff-mfa-verify` من لوحة Supabase في dev وqa.
 - تجربة بصرية يدوية لصفحة `/admin/organization` ولوحة الروابط على معاينة qa بعد تطبيق الترحيلات على qa.
 - إضافة فهارس المفاتيح الأجنبية التي أشار إليها مستشار الأداء (جداول فارغة) في ترحيل أداء ضمن مرحلة التحصين.
