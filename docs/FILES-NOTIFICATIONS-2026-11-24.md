@@ -60,3 +60,24 @@ supabase functions deploy send-notifications --no-verify-jwt --project-ref <ref>
 ## المتبقي (مضاف)
 1. **تنظيف الملفات المعلقة والمزالة:** مهمة مجدولة تحذف فيزيائيًا كائنات التخزين لملفات `pending` الأقدم من 24 ساعة (رفع لم يُؤكَّد) وملفات المواد `removed` بعد مدة احتفاظ، ثم تنظف صفوف `learning_files` المقابلة. تُنفَّذ من Edge Function لأن حذف الكائنات يحتاج واجهة Storage. ملفات التسليم المرتبطة بمحاولة لا تُحذف.
 2. **حذف بيانات صاحب الطلب:** إجراء مُدار لحذف/إخفاء هوية بيانات متدرب بناءً على طلبه (حسابه، تسجيلاته، ملفاته، إشعاراته) مع الإبقاء على ما يوجبه النظام (سجل التدقيق والشهادات المصدرة وفق السياسة). **لا يُبنى قبل اعتماد نص سياسة الخصوصية** لأن مدد الاحتفاظ والاستثناءات تأتي منه.
+
+## Addendum 25 Nov 2026: stale notifications and enrolled-learner storage test
+
+Migration `20261125100000_notification_staleness.sql` (forward only; not yet applied to any database):
+- New status `expired`. Before each claim, queued rows are expired and never sent when they are
+  session reminders whose session has already started, or any row older than 72 hours (non-reminder kinds).
+  A backlog built up before sending is enabled is handled separately by the one-time activation step (see revised rules below).
+- The 72-hour limit is a constant inside `private.notification_expire_stale()`; change it in a new migration if needed.
+- Expired rows are kept 30 days then removed by the nightly cleanup; `notification_health()` reports an `expired` count.
+- Tests: `tests/notification-staleness.test.ts` (PGlite).
+
+Real-Storage integration (`scripts/check-auth-integration.mjs`): the storage case now also covers an enrolled learner
+(fixture enrollment inserted by SQL): signed URL and download succeed with the right size; overwrite and delete are
+refused; after the enrollment is cancelled, signed URL and download are denied. This case runs only in CI (local Supabase stack).
+
+### Revised expiry rules (25 Nov 2026, owner decision)
+- `session_reminder`: expires when the session starts.
+- All other kinds: expire after **72 hours** (not 6), so a provider outage shorter than three days does not silently drop certificate or support notices.
+- Backlog before sending is first enabled: handled by a one-time step, `supabase/ops/notifications-activation.sql`, which marks everything still queued as `expired`.
+  Activation procedure per environment: (1) migrations applied, (2) secrets entered, (3) run `notifications-activation.sql`, (4) run `notifications-schedule.sql`, (5) end-to-end send test.
+- `notification_health()` now returns `recent_expired` (id, kind, attempts, reason, created_at; no addresses or content) next to `recent_failures`.

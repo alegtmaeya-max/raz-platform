@@ -496,6 +496,19 @@ async function main() {
       check((await reader.download(prepared.path)).error, `${name}-download-must-be-denied`);
     }
     check((await client().storage.from(bucket).createSignedUrl(prepared.path, 60)).error, 'anonymous-signed-url-must-be-denied');
+    // Enrolled learner: reads through the real Storage API, cannot write, and loses access when the enrollment is cancelled.
+    const enrolled = await makePerson('enrolled');
+    await sql(`insert into public.enrollments(learner_id,offering_id,status) values ('${enrolled.id}','${offering.id}','active')`);
+    const enrolledStore = enrolled.client.storage.from(bucket);
+    success(await enrolledStore.createSignedUrl(prepared.path, 60, { download: 'notes.pdf' }), 'enrolled-signed-download-url');
+    const downloaded = success(await enrolledStore.download(prepared.path), 'enrolled-download');
+    check((await downloaded.arrayBuffer()).byteLength === bytes.length, 'enrolled-download-size-required');
+    check((await enrolledStore.upload(prepared.path, bytes, { contentType: 'application/pdf', upsert: true })).error, 'enrolled-overwrite-must-be-denied');
+    const enrolledRemoved = await enrolledStore.remove([prepared.path]);
+    check(!enrolledRemoved.error && enrolledRemoved.data.length === 0, 'enrolled-delete-must-remove-nothing');
+    await sql(`update public.enrollments set status='cancelled' where learner_id='${enrolled.id}' and offering_id='${offering.id}'`);
+    check((await enrolledStore.createSignedUrl(prepared.path, 60)).error, 'cancelled-enrollment-signed-url-must-be-denied');
+    check((await enrolledStore.download(prepared.path)).error, 'cancelled-enrollment-download-must-be-denied');
     // No overwrite, no delete: even the uploader cannot replace or remove the stored object.
     check((await owner.upload(prepared.path, bytes, { contentType: 'application/pdf', upsert: true })).error, 'overwrite-must-be-denied');
     const removed = await owner.remove([prepared.path]);
