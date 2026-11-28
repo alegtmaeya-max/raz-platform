@@ -54,3 +54,10 @@ test('dispatch skips rows without a confirmed email and never throws on unknown 
   assert.deepEqual(sent, ['a@b.sa']);
   assert.deepEqual(out.map(o => [o.id, o.delivered, o.permanent]), [['a', true, false], ['b', false, false], ['c', false, true]]);
 });
+
+test('the organization name replaces the default signature and is escaped', () => {
+  const mail = renderNotification('certificate_issued', { course_title: 'x' }, null, 'https://example.test', 'جهة <تجريبية>')!;
+  assert.ok(mail.text.trimEnd().endsWith('جهة <تجريبية>'));
+  assert.ok(mail.html.includes('جهة &lt;تجريبية&gt;') && !mail.html.includes('<تجريبية>'));
+  assert.ok(renderNotification('certificate_issued', { course_title: 'x' }, null, 'https://example.test')!.text.includes('مركز راز للتدريب'));
+});

@@ -15,6 +15,7 @@ import { courseJourney } from '@/lib/training/journey';
 import { CourseJourney } from '@/components/training/journey';
 import { readLearning } from '@/lib/product/server';
 import { AttendancePanel, MaterialsPanel } from '@/components/product/learning-workspace';
+import { MeetingLinksPanel } from '@/components/product/meeting-links';
 import { Assessments } from '@/components/product/assessments';
 import { Activities } from '@/components/product/activities';
 import { RegistrationRoster } from '@/components/product/registration-roster';
@@ -87,7 +88,7 @@ export default async function TrainingOfferingDetail({ params, searchParams }: T
         { id: 'learners', label: 'المتدربون', count: learning.learners.length, content: <RegistrationRoster offering={id} /> },
         { id: 'attendance', label: 'الحضور', content: <AttendancePanel offering={id} workspace={learning} /> },
         { id: 'activities', label: 'الاختبارات والواجبات', content: <div className="product-shell"><Assessments offering={id} portal="staff" learners={learning.learners} /><Activities offering={id} portal="admin" /></div> },
-        { id: 'materials', label: 'المحتوى', content: <MaterialsPanel offering={id} workspace={learning} /> },
+        { id: 'materials', label: 'المحتوى', content: <div className="product-shell"><MeetingLinksPanel offering={id} workspace={learning} /><MaterialsPanel offering={id} workspace={learning} /></div> },
         { id: 'certificates', label: 'الشهادات', content: <CertificatesAdmin offering={id} /> },
       ] : []),
       { id: 'schedule', label: 'الجلسات والمدربون', content: schedule },

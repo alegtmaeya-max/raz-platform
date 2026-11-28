@@ -6,6 +6,7 @@ import type { LearningWorkspace,LearningMaterial } from '@/lib/product/types';
 import { serverSupabase } from '@/lib/supabase/server';
 import { listFiles } from '@/lib/product/files';
 import { FileAttachments } from './file-attachments';
+import { MeetingLinksPanel } from './meeting-links';
 
 function MaterialForm({offering,material}:{offering:string;material?:LearningMaterial}) {
   return <ActionForm action={saveMaterial} label={material?'حفظ نسخة المادة':'إضافة المادة'}>
@@ -42,5 +43,5 @@ export function AttendancePanel({offering,workspace}:{offering:string;workspace:
   </section>;
 }
 export function LearningPanel({offering,workspace}:{offering:string;workspace:LearningWorkspace}) {
-  return <div className="product-shell"><MaterialsPanel offering={offering} workspace={workspace}/><AttendancePanel offering={offering} workspace={workspace}/></div>;
+  return <div className="product-shell"><MeetingLinksPanel offering={offering} workspace={workspace}/><MaterialsPanel offering={offering} workspace={workspace}/><AttendancePanel offering={offering} workspace={workspace}/></div>;
 }

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { requireLearner, requireStaff } from '@/lib/access/server';
 import { UUID_PATTERN, fromMakkahInput } from '@/lib/training/validation';
 import { productModulesEnabled } from './config';
+import { meetingLinkAllowed } from './meeting-links';
 import type { ProductResult } from './types';
 
 const value = (form: FormData, key: string) => typeof form.get(key) === 'string' ? String(form.get(key)).trim() : '';
@@ -50,6 +51,16 @@ export async function saveMaterial(_: ProductResult, form: FormData): Promise<Pr
   if (error) return failure(error.code);
   revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`);revalidatePath(`/trainer/learning/${offering}`);revalidatePath(`/my-courses/${offering}/learn`);
   return {message:'حُفظت نسخة المادة التعليمية.'};
+}
+export async function saveMeetingLink(_: ProductResult, form: FormData): Promise<ProductResult> {
+  if (!productModulesEnabled()) return failure('55000');
+  const { db } = await requireStaff();
+  const offering = value(form, 'offering_id'), session = value(form, 'session_id'), link = value(form, 'link');
+  if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(session) || (link && !meetingLinkAllowed(link))) return { error: 'الرابط غير مقبول. استخدم رابط https من Zoom أو Microsoft Teams أو Google Meet.' };
+  const { error } = await db.rpc('session_meeting_save', { target_session: session, link });
+  if (error) return failure(error.code);
+  revalidatePath(`/admin/training/offerings/${offering}`); revalidatePath(`/trainer/learning/${offering}`); revalidatePath(`/my-courses/${offering}/learn`);
+  return { message: link ? 'حُفظ رابط اللقاء.' : 'أُزيل رابط اللقاء.' };
 }
 function makkahSeconds(input: string): number | null {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(input)) return null;

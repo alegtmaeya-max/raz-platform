@@ -26,8 +26,11 @@ Deno.serve(async (request) => {
   const { data, error } = await db.rpc('notification_claim', { batch: 20 });
   if (error) return Response.json({ error: 'claim failed' }, { status: 500 });
 
+  // The center's display name comes from the organization settings; the built-in name is the fallback.
+  const { data: org } = await db.rpc('organization_public');
+  const organization = typeof org?.name === 'string' && org.name.trim() ? org.name : undefined;
   const provider = resendProvider(apiKey, from, Deno.env.get('MAIL_REPLY_TO') ?? undefined);
-  const outcomes = await dispatch((data ?? []) as ClaimedRow[], provider, siteUrl);
+  const outcomes = await dispatch((data ?? []) as ClaimedRow[], provider, siteUrl, organization);
   for (const outcome of outcomes) {
     await db.rpc('notification_complete', { target: outcome.id, delivered: outcome.delivered, failure: outcome.error, permanent: outcome.permanent });
   }
