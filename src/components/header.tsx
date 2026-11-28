@@ -33,7 +33,7 @@ export function Header() {
   </div></header>;
 }
 
-export function Footer() {
+export function Footer({ legalLinks = [] }: { legalLinks?: { href: string; label: string }[] }) {
   const pathname = usePathname();
   if (inWorkspace(pathname)) return null;
   return <footer className="site-footer"><div className="container footer-inner">
@@ -42,6 +42,7 @@ export function Footer() {
       <Link href="/courses">الدورات</Link>
       <Link href="/verify">التحقق من شهادة</Link>
       <Link href="/help">المساعدة</Link>
+      {legalLinks.map(link => <Link href={link.href} key={link.href}>{link.label}</Link>)}
       <Link href="/staff/access">دخول لوحة التحكم</Link>
     </nav>
   </div></footer>;
