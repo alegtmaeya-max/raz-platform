@@ -16,7 +16,7 @@
 | الوحدات | `RAZ_PRODUCT_MODULES_ENABLED=true` في بيئة الإنتاج منذ ١٥ نوفمبر |
 | Supabase dev (يخدم الإنتاج) | `yyksxbfzjhmkdejnpgeq`: **40/40 ترحيلًا مطابقًا للمستودع** (آخرها `20261128120000_catalog_next_offering`) بتحقق md5، والإصدارات مطابقة لأسماء الملفات. مستشار الأمان: جداول `private` بلا سياسات (مغلقة عمدًا، معلومة فقط) + حماية كلمات المرور المسربة معطلة (تتطلب Pro) |
 | Supabase qa | `vnfhcqqadwwusesrqjwi`: كان متوقفًا (INACTIVE) في ٢٤ نوفمبر فطُلبت استعادته؛ آخر عدد مؤكد 33 ترحيلًا — الترحيل ٣٤ يُطبَّق على qa قبل اختبارات المعاينة. انحراف قديم موثق في نص ترحيلين من سبتمبر مخزنين (السلوك مطابق) |
-| الاختبارات | 318 (315 ناجحة، 3 متخطاة، 0 فاشلة) محليًا على فرع إزالة دالة MFA، typecheck وbuild ناجحان؛ تحقق CI يُسجَّل في PR |
+| الاختبارات | 320 (317 ناجحة، 3 متخطاة، 0 فاشلة) محليًا على فرع فهارس المفاتيح الأجنبية، typecheck وbuild ناجحان؛ تحقق CI يُسجَّل في PR |
 | PRs السابقة | #1 و#2 و#3 و#4 مغطاة في `main`، و#10 (توثيق) مضمّن في #11؛ **إغلاقها ينتظر إذن صاحب المشروع** |
 | Vercel | `raz-platform-dev` في فريق `alegtmaeya-4150`؛ حماية SSO على المعاينات |
 | **تجديد تجربة الاستخدام** | PR #11 (فرع `codex/ux-redesign-20261123`): هوية جديدة، رحلة متدرب مبسطة، لوحة تحكم بشريط جانبي و«يحتاج انتباهك» وصفحة موعد موحدة وحضور بنقرة. **مدموج في `main` ومنشور؛ ترحيل `staff_attention` مطبّق على dev**. التفاصيل: [UX-REFRESH-2026-11-23.md](UX-REFRESH-2026-11-23.md) |
@@ -27,6 +27,8 @@
 - ملف الجدولة `supabase/ops/notifications-schedule.sql` وسكربت التفعيل `supabase/ops/notifications-activation.sql` **لم يُطبَّقا** على أي بيئة ويحتاجان موافقة منفصلة.
 - إزالة دالة التحقق الثنائي (بموافقة ٢٨ نوفمبر): الفرع `codex/remove-staff-mfa-function-20261128` يحذف `staff-mfa-handler.ts` واختباره ومدخل الدالة `staff-mfa-verify/index.js` (في commit منفصل) ويزيل تشغيلها من CI وإعداد التكامل ويعدّل الحالات الفعّالة في `scripts/check-auth-integration.mjs`. تبقى جداول `staff_mfa_*` ودوالها واختبار `tests/staff-mfa-confirmation.test.ts`. **الدالة المنشورة** `staff-mfa-verify` ما زالت في dev (الإصدار 3) وqa (الإصدار 2) لأن أداة Supabase المتاحة لا تحذف الدوال: تُحذف من لوحة Supabase (Edge Functions) في المشروعين، مع إبقاء `send-notifications` في qa.
 - التفاصيل: [ORG-MEETINGS-CATALOG-2026-11-28.md](ORG-MEETINGS-CATALOG-2026-11-28.md).
+- دُمج PR #16 (`main` عند `0bbb821`) وحُذفت دالة `staff-mfa-verify` المنشورة من dev وqa عبر لوحة Supabase (تحقق: dev بلا دوال، qa فيها `send-notifications` فقط).
+- التقوية: فرع `codex/fk-indexes-20261128` — ترحيل `20261128130000_foreign_key_indexes.sql` (23 فهرسًا) واختبار حارس؛ **غير مطبّق على dev** وينتظر موافقة. التفاصيل: [HARDENING-2026-11-28.md](HARDENING-2026-11-28.md).
 
 ### تنبيهات تشغيلية بعد النشر
 - **تسجيل المتدربين**: إن كان «Confirm email» مفعلًا في Supabase dev دون SMTP خاص، فرسائل التأكيد محدودة جدًا (خادم Supabase الافتراضي). للتشغيل الآن: تعطيله من Authentication → Providers → Email، أو ربط SMTP.
