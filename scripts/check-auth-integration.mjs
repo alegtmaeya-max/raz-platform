@@ -29,7 +29,8 @@ function success(result, label) {
 }
 // Owner decision 2026-11-15: staff sign in with email and password only. These cases
 // characterized the retired TOTP gate (every one asserts that a valid password session
-// is denied), so they are skipped rather than deleted; the broker code stays untouched.
+// is denied), so they are skipped rather than deleted. The Edge broker (staff-mfa-verify) was
+// removed on 2026-11-28; the retired bodies below stay only as history and never run.
 const RETIRED_MFA_CASES = new Set([
   'aal1-invalid-totp-and-consumed-challenge-replay-are-rejected',
   'fresh-challenge-totp-reuse-provider-behavior-is-characterized',
@@ -208,7 +209,6 @@ async function main() {
     for (const name of names) {
       const person = { ...people[name], client: client() };
       await fixtureSignIn(person, 'browser-fixture-signin');
-      if (person.factor) await verify(person, person.factor);
       fresh[name] = success(await person.client.auth.getSession(), 'browser-fixture-session').session;
     }
     return fresh;
@@ -216,26 +216,6 @@ async function main() {
   const providerLimitations = [];
   let expiryToken;
   let expiringMfaChallenge;
-  await caseOf('edge-broker-readiness-and-unauthenticated-denial', async () => {
-    let ready = false;
-    let lastStatus = 0;
-    for (let attempt = 0; attempt < 30; attempt++) {
-      try {
-        const reply = await localFetch(`${origin}/functions/v1/staff-mfa-verify`, { method: 'OPTIONS' });
-        if (reply.status === 204) {
-          // OPTIONS can be ready before the Edge worker/Auth verifier is ready.
-          // Require the protected POST path too; only transport/5xx may retry.
-          const rejected = await broker(null, '11111111-1111-4111-8111-111111111111', '000000');
-          lastStatus = rejected.status;
-          check(!rejected.data?.access_token && !rejected.data?.refresh_token, 'unauthenticated-broker-must-not-issue-tokens');
-          if (rejected.status === 401) { ready = true; break; }
-          check([500, 502, 503, 504].includes(rejected.status), `unauthenticated-broker-must-deny-http-${rejected.status}`);
-        }
-      } catch (error) { if (error instanceof SafeFailure) throw error; /* Bounded local startup retry only. */ }
-      await pause(1000);
-    }
-    check(ready, `edge-broker-must-start-http-${lastStatus}`);
-  });
   await caseOf('fresh-local-stack-and-provider-created-fixtures', async () => {
     check(await sql('select count(*) from auth.users') === '0', 'empty-auth-fixture-required');
     for (const name of ['admin', 'training', 'trainer', 'unassigned', 'learner', 'lifecycle']) people[name] = await makePerson(name);
@@ -244,18 +224,11 @@ async function main() {
     await sql(`select private.bootstrap_first_admin(${literalUuid(people.admin.id)},'Disposable local Auth integration bootstrap')`);
     check((await sql('select count(*) from public.profiles')) === '6', 'auth-trigger-profiles-required');
   });
-  // Both matrix jobs are required. Browser QA gets its own real Auth/MFA stack
+  // Both matrix jobs are required. Browser QA gets its own real Auth stack
   // so UI failures are reported without waiting for the expiry probes. The
   // separate security job continues to run every lifecycle/negative case below.
   if (scope === 'browser') {
-    people.admin.factor = await enroll(people.admin);
-    await verify(people.admin, people.admin.factor);
-    for (const [name, role] of [['training', 'training_admin'], ['trainer', 'trainer'], ['unassigned', 'trainer']]) {
-      await grant(people.admin, people[name], role);
-      people[name].factor = await enroll(people[name]);
-      await verify(people[name], people[name].factor);
-    }
-    await sql("select private.enable_staff_mfa_confirmation('Activate broker for disposable browser fixtures')");
+    for (const [name, role] of [['training', 'training_admin'], ['trainer', 'trainer'], ['unassigned', 'trainer']]) await grant(people.admin, people[name], role);
     const sessions = [];
     for (const [name, path, expected] of [['admin', '/admin', 'مساحة عملك'], ['training', '/admin/training', 'مساحة التدريب'], ['lifecycle', '/my-courses', 'دوراتي']]) {
       sessions.push([path, expected, success(await people[name].client.auth.getSession(), 'browser-load-session').session]);
@@ -264,7 +237,6 @@ async function main() {
     catch (error) {
       throw new SafeFailure(error instanceof Error && error.message.startsWith('Disposable HTTP') ? error.message : 'isolated-browser-qa-failed');
     }
-    check(await sql('select enforced from private.staff_mfa_policy') === 't', 'browser-must-keep-mfa-enforced');
     console.log('PASS m2-isolated-browser-acceptance');
     return;
   }
@@ -416,8 +388,6 @@ async function main() {
   await caseOf('provider-metadata-cannot-grant-roles-and-role-matrix-is-enforced', async () => {
     for (const [name, role] of [['training', 'training_admin'], ['trainer', 'trainer'], ['unassigned', 'trainer']]) {
       await grant(people.admin, people[name], role);
-      people[name].factor = await enroll(people[name]);
-      await verify(people[name], people[name].factor);
     }
     success(await people.learner.client.auth.updateUser({ data: { roles: ['system_admin', 'training_admin'], is_admin: true } }), 'fixture-metadata-update');
     success(await people.learner.client.auth.refreshSession(), 'fixture-metadata-refresh');
@@ -536,7 +506,6 @@ async function main() {
     expectDenied(await rpc(retained, 'training_offering_context', { offering_id: offering.id }));
     check(expectOk(await rpc(retained, 'access_context')).session_valid === false, 'revoked-session-must-fail');
     success(await people.trainer.client.auth.signInWithPassword({ email: people.trainer.email, password: people.trainer.password }), 'fixture-new-sign-in');
-    await verify(people.trainer, people.trainer.factor);
     const current = await token(people.trainer);
     check(payload(current).session_id !== payload(retained).session_id, 'new-provider-session-required');
     expectOk(await rpc(current, 'training_offering_context', { offering_id: offering.id }));
@@ -553,7 +522,6 @@ async function main() {
     check(restored.status === 'active' && !restored.session_valid, 'reenable-must-not-restore-old-session');
     expectDenied(await rpc(retained, 'training_offering_context', { offering_id: offering.id }));
     success(await trainer.client.auth.signInWithPassword({ email: trainer.email, password: trainer.password }), 'fixture-enabled-sign-in');
-    await verify(trainer, trainer.factor);
     expectOk(await rpc(await token(trainer), 'training_offering_context', { offering_id: offering.id }));
   });
   await caseOf('refresh-rotation-and-signout-invalidate-old-private-access', async () => {

@@ -76,11 +76,6 @@ verify_enabled = false
 [edge_runtime]
 enabled = true
 
-[functions.staff-mfa-verify]
-# Signature and live session checks are performed inside the handler.
-verify_jwt = false
-entrypoint = "./functions/staff-mfa-verify/index.js"
-
 [functions.send-notifications]
 # The function authenticates callers itself with a shared secret header (pg_cron + pg_net sends no JWT).
 verify_jwt = false
