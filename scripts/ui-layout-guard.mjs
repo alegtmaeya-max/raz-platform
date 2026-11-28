@@ -21,9 +21,11 @@ export function measureLayout() {
     const style = getComputedStyle(el), rect = el.getBoundingClientRect();
     if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0) return false;
     if (rect.width < 3 || rect.height < 3) return false; // visually hidden helpers
-    // Hidden by an overflow container or a closed <details> is not painted.
-    const closed = el.closest('details:not([open])');
-    if (closed && !(el.tagName === 'SUMMARY' && el.parentElement === closed)) return false;
+    // Anything inside a closed <details> (at any depth) is not painted; only its own <summary> is.
+    for (let node = el.parentElement; node; node = node.parentElement) {
+      if (node.tagName === 'DETAILS' && !node.open && !(el.tagName === 'SUMMARY' && el.parentElement === node)) return false;
+    }
+    if (typeof el.checkVisibility === 'function' && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false;
     return true;
   });
   const boxes = visible.map(el => ({ el, rect: el.getBoundingClientRect(), fixed: isFixedOrSticky(el) }));

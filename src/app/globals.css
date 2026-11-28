@@ -159,3 +159,5 @@ p{color:var(--muted)}
 /* Stand-alone links are controls: at least 44px tall, in the footer, hero and cards alike. */
 .site-footer nav a,.hero-links a,.help-card a,.section-heading a{display:inline-flex;align-items:center;min-height:44px}
 @media(max-width:600px){.form-stack .button{width:100%;justify-self:stretch}}
+.course-breadcrumbs a,main>a:first-child,.product-shell>a:first-child{display:inline-flex;align-items:center;min-height:44px}
+.training-stats a,.training-section-heading>a,.training-text-link{display:inline-flex;align-items:center;min-height:44px}
