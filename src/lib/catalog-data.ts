@@ -1,9 +1,11 @@
 export type Category = { id: string; slug: string; name: string };
 export type PublicTrainer = { id: string; display_name: string; bio: string; specialty?: string };
 export type PublicSession = { id: string; title: string; starts_at: string; ends_at: string };
+export type NextOffering = { id: string; starts_at: string; price_halalas: number; delivery_mode: 'online' | 'in_person' };
 export type Course = {
   id: string; slug: string; title: string; summary: string; outcomes: string[];
   audience?: string; prerequisites?: string; category?: Category | null;
+  next_offering?: NextOffering | null; // nearest upcoming published offering, shown on catalog cards
 };
 export type Offering = {
   id: string; starts_at: string; ends_at: string; price_halalas: number; delivery_mode: string;

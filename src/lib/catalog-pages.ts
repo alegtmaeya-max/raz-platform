@@ -1,4 +1,4 @@
-import type { Category, Course, Offering, PublicSession, PublicTrainer } from './catalog-data';
+import type { Category, Course, NextOffering, Offering, PublicSession, PublicTrainer } from './catalog-data';
 
 export type Cursor = { at: string; id: string };
 export type CatalogPageQuery = { q: string; category: string; cursor: Cursor | null; categoryCursor: string };
@@ -78,8 +78,16 @@ function course(value: unknown): Course | null {
     || !text(value.audience, 2000) || !text(value.prerequisites, 2000)) return null;
   const courseCategory = value.category === null ? null : category(value.category);
   if (value.category !== null && !courseCategory) return null;
+  // Older database versions omit next_offering; a present value must be well formed or the page is rejected.
+  let next: NextOffering | null = null;
+  if (value.next_offering !== undefined && value.next_offering !== null) {
+    const o = value.next_offering;
+    if (!record(o) || !id(o.id) || !date(o.starts_at) || !Number.isSafeInteger(o.price_halalas) || (o.price_halalas as number) < 0
+      || !['online', 'in_person'].includes(String(o.delivery_mode))) return null;
+    next = { id: o.id, starts_at: o.starts_at, price_halalas: o.price_halalas as number, delivery_mode: o.delivery_mode as 'online' | 'in_person' };
+  }
   return { id: value.id, slug: value.slug, title: value.title, summary: value.summary, outcomes: value.outcomes,
-    audience: value.audience, prerequisites: value.prerequisites, category: courseCategory };
+    audience: value.audience, prerequisites: value.prerequisites, category: courseCategory, next_offering: next };
 }
 function offering(value: unknown): Offering | null {
   if (!record(value) || !id(value.id) || !date(value.starts_at) || !date(value.ends_at)

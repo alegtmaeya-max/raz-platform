@@ -94,6 +94,7 @@ p{color:var(--muted)}
 .card-body h2{font-size:1.2rem;line-height:1.55}
 .card-body h2 a{text-decoration:none;color:var(--ink)}.card-body h2 a:hover{text-decoration:underline}
 .card-body p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:.95rem}
+.card-body .course-next{display:flex;flex-direction:column;gap:.2rem;-webkit-line-clamp:unset;font-size:.9rem;color:var(--muted,#5b6b78);border-block-start:1px solid var(--line);padding-block-start:.7rem}.card-body .course-next strong{color:var(--ink)}
 .card-body .button{margin-block-start:auto}
 
 /* Help cards */
