@@ -393,7 +393,9 @@ async function main() {
     success(await people.learner.client.auth.refreshSession(), 'fixture-metadata-refresh');
     const access = expectOk(await rpc(await token(people.learner), 'access_context'));
     check(access.roles.length === 0, 'metadata-must-not-grant-roles');
-    for (const name of ['admin', 'trainer', 'unassigned', 'learner']) expectDenied(await rpc(await token(people[name]), 'training_workspace'));
+    for (const name of ['trainer', 'unassigned', 'learner']) expectDenied(await rpc(await token(people[name]), 'training_workspace'));
+    // Package 8 part 1: the system administrator sees every area.
+    expectOk(await rpc(await token(people.admin), 'training_workspace'));
     for (const name of ['training', 'trainer', 'unassigned', 'learner']) expectDenied(await rpc(await token(people[name]), 'admin_search_accounts'));
     expectOk(await rpc(await token(people.training), 'training_workspace'));
   });
@@ -425,7 +427,8 @@ async function main() {
     const own = expectOk(await rpc(await token(people.trainer), 'training_offering_context', { offering_id: offering.id }));
     check(own.offering.id === offering.id && own.enrollment === null, 'assigned-trainer-context-required');
     check(own.trainers.every(row => !('user_id' in row) && !('email' in row)), 'trainer-account-fields-must-stay-private');
-    for (const name of ['unassigned', 'learner', 'admin']) expectDenied(await rpc(await token(people[name]), 'training_offering_context', { offering_id: offering.id }));
+    for (const name of ['unassigned', 'learner']) expectDenied(await rpc(await token(people[name]), 'training_offering_context', { offering_id: offering.id }));
+    expectOk(await rpc(await token(people.admin), 'training_offering_context', { offering_id: offering.id }));
     const catalog = expectOk(await rpc(null, 'training_catalog'));
     check(catalog.courses.length === 0 && catalog.offerings.length === 0, 'drafts-must-remain-private');
     const boundedCatalog = expectOk(await rpc(null, 'training_catalog_page'));

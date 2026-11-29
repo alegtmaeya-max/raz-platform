@@ -55,7 +55,7 @@ test('submission ownership remains private even between learners enrolled in the
     await assert.rejects(rpc(db,'assignment_write($1,$2,$3,0,true)',[assignment,id,'Learner four private answer']),{code:'40001'});
     await assert.rejects(rpc(db,'assignment_review($1,0,$2,99,$3,$4)',[id,'graded','Self grading attempt','Unauthorized review']),{code:'42501'});
     await assert.rejects(db.query('select * from private.learning_submissions'),{code:'42501'});
-    await asUser(db,1,{aal:'aal2'});await assert.rejects(rpc(db,'assignment_queue($1)',[assignment]),{code:'42501'});
+    await asUser(db,1,{aal:'aal2'});assert.ok(Array.isArray(await rpc(db,'assignment_queue($1)',[assignment]))); // 2026-11-29: a system administrator now passes every role check.
     await asAnon(db);await assert.rejects(rpc(db,'assignment_detail($1,true)',[assignment]),{code:'42501'});
     await db.exec('reset role');await db.query('delete from auth.sessions where id=$1',[sessionId(4)]);await asUser(db,4);await assert.rejects(rpc(db,'assignment_detail($1,true)',[assignment]),{code:'42501'});
   }finally{await db.close();}

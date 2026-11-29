@@ -131,7 +131,7 @@ test('offering workspace keeps the target editor complete while excluding unrela
     for (const value of Object.values(missing)) assert.deepEqual(value, []);
 
     await asUser(db, 1, { aal: 'aal2' });
-    await assert.rejects(rpc(db, 'training_offering_workspace($1)', [targetOffering.id]), /Training administration access denied/);
+    assert.ok(await rpc(db, 'training_offering_workspace($1)', [targetOffering.id])); // 2026-11-29: a system administrator now passes every role check.
     await asAnon(db);
     await assert.rejects(rpc(db, 'training_offering_workspace($1)', [targetOffering.id]), /permission denied/);
   } finally {

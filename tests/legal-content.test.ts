@@ -1,18 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { LEGAL_PAGES, LEGAL_SLUGS, legalPageVisible, publishedLegalLinks } from '../src/lib/legal/content';
+import { contactLinks, contactSections, contactVisible } from '../src/lib/legal/content';
 
-test('the contact page invents no text: every section is pending until approved', () => {
-  assert.deepEqual(LEGAL_SLUGS, ['contact']);
-  const page = LEGAL_PAGES.contact;
-  assert.equal(page.approved, false);
-  assert.ok(page.sections.length > 0);
-  for (const section of page.sections) assert.equal(section.body, null, section.heading);
+const none = { support_email: '', phone: '', working_hours: '', address: '' };
+
+test('/contact appears automatically once an email or a phone is entered, with no publishing step', () => {
+  assert.equal(contactVisible(none), false);
+  assert.equal(contactVisible({ ...none, working_hours: 'الأحد–الخميس', address: 'مكة' }), false, 'hours or address alone are not contact channels');
+  assert.equal(contactVisible({ ...none, support_email: ' ' }), false);
+  assert.equal(contactVisible({ ...none, support_email: 'info@example.test' }), true);
+  assert.equal(contactVisible({ ...none, phone: '+966500000000' }), true);
+  assert.deepEqual(contactLinks(none), []);
+  assert.deepEqual(contactLinks({ ...none, phone: '+966500000000' }), [{ href: '/contact', label: 'تواصل معنا' }]);
 });
 
-test('the pending contact page is hidden publicly and visible only in explicit preview', () => {
-  assert.equal(publishedLegalLinks({}).length, 0);
-  assert.equal(legalPageVisible(LEGAL_PAGES.contact, {}), false);
-  assert.equal(legalPageVisible(LEGAL_PAGES.contact, { RAZ_LEGAL_PREVIEW: 'true' }), true);
-  assert.equal(publishedLegalLinks({ RAZ_LEGAL_PREVIEW: 'true' }).length, 1);
+test('the contact page lists only the details that were filled in, in a fixed order, and invents no text', () => {
+  assert.deepEqual(contactSections(none), []);
+  const sections = contactSections({ support_email: ' info@example.test ', phone: '', working_hours: 'الأحد–الخميس', address: '' });
+  assert.deepEqual(sections, [{ heading: 'البريد الإلكتروني للدعم', text: 'info@example.test' }, { heading: 'ساعات العمل', text: 'الأحد–الخميس' }]);
 });

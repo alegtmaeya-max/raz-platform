@@ -177,7 +177,7 @@ try {
     await observer.ok('\\set ON_ERROR_STOP on\n' + sql);
     evidence.migrations.push({ filename, sha256: createHash('sha256').update(sql).digest('hex') });
   }
-  for (let n = 1; n <= 3; n++) {
+  for (let n = 1; n <= 4; n++) {
     await observer.ok(`insert into auth.users(id,email,email_confirmed_at) values(${literal(userId(n))},'fixture${n}@example.test',now());
       insert into auth.mfa_factors(id,user_id,factor_type,status) values(${literal(factorId(n))},${literal(userId(n))},'totp','verified');
       insert into auth.sessions(id,user_id,aal,factor_id) values(${literal(sessionId(n))},${literal(userId(n))},'aal2',${literal(factorId(n))});`);
@@ -274,7 +274,7 @@ try {
     ['admin wrong role', 3, {}, roleChange(3, 'support', true), '42501'],
     // 'admin AAL1', 'admin stale MFA' and 'training AAL1' were removed: since 2026-11-15
     // staff sign in with email and password only, so those sessions are authorized.
-    ['training wrong role', 1, {}, saveCategory('Unauthorized category'), '42501'],
+    ['training wrong role', 4, {}, saveCategory('Unauthorized category'), '42501'],
     ['logout missing session', 3, { session_id: null }, 'select public.revoke_current_session();', '42501'],
     ['logout foreign session', 3, { session_id: sessionId(1) }, 'select public.revoke_current_session();', '00000'],
     ['logout deleted session', 3, { session_id: sessionId(99) }, 'select public.revoke_current_session();', '00000'],

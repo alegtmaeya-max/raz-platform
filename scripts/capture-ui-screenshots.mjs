@@ -1,22 +1,29 @@
-// Captures full-page screenshots of the main screens from the disposable browser
-// QA stack (synthetic fixtures only) for visual review of the UX refresh.
-// Failures are logged and never fail the acceptance run.
+// Visits the main screens of the disposable browser QA stack (synthetic fixtures only) at 360, 768 and 1280px.
+// 1. Layout guard (permanent): fails the run on horizontal scrolling, overlapping controls, or controls in one
+//    form that touch (see scripts/ui-layout-guard.mjs). Controls under 44px are reported as WARN only.
+// 2. Screenshots (artifact `ui-screenshots`, when RAZ_SCREENSHOT_DIR is set): never fail the run.
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { GUARD_WIDTHS, layoutProblems } from './ui-layout-guard.mjs';
 
 export async function captureScreenshots({ appOrigin, pageFor, course, offering }) {
+  if (process.env.GITHUB_ACTIONS !== 'true') return;
   const dir = process.env.RAZ_SCREENSHOT_DIR;
-  if (!dir || process.env.GITHUB_ACTIONS !== 'true') return;
-  await mkdir(dir, { recursive: true });
+  if (dir) await mkdir(dir, { recursive: true });
   const shots = [
     [null, '01-home', '/'],
     [null, '02-courses', '/courses'],
     [null, '03-course', `/courses/${course.slug}`],
     [null, '04-access-enroll', `/access?next=${encodeURIComponent(`/enroll/${offering.id}`)}`],
     [null, '05-staff-access', '/staff/access'],
+    [null, '05b-verify', '/verify'],
+    [null, '05c-verify-result', '/verify?code=AAAA-AAAA-AAAA'],
+    [null, '05d-forgot-password', '/forgot-password'],
+    [null, '05e-help-anonymous', '/help'],
     ['lifecycle', '06-my-courses', '/my-courses'],
     ['lifecycle', '07-enroll-done', `/enroll/${offering.id}`],
     ['lifecycle', '08-learn', `/my-courses/${offering.id}/learn`],
+    ['lifecycle', '09-help', '/help'],
     ['training', '10-admin-home', '/admin'],
     ['training', '11-admin-training', '/admin/training'],
     ['training', '12-admin-course', `/admin/training/courses/${course.id}`],
@@ -26,22 +33,33 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering 
     ['training', '16-offering-attendance', `/admin/training/offerings/${offering.id}?tab=attendance`],
     ['training', '17-offering-activities', `/admin/training/offerings/${offering.id}?tab=activities`],
     ['training', '18-registration-settings', '/admin/operations'],
+    ['training', '18b-organization', '/admin/organization'],
     ['admin', '19-team', '/admin/accounts'],
+    ['admin', '19b-audit', '/admin/audit'],
+    ['admin', '19c-security', '/admin/security'],
     ['trainer', '20-trainer', '/trainer'],
   ];
-  for (const width of [1280, 390]) {
+  const failures = [];
+  for (const width of GUARD_WIDTHS) {
     const pages = new Map();
     for (const [role, name, path] of shots) {
       try {
         const key = role ?? 'anonymous';
         if (!pages.has(key)) pages.set(key, await pageFor(role, width));
         const page = pages.get(key);
+        await page.setViewportSize({ width, height: 900 });
         await page.goto(appOrigin + path, { waitUntil: 'networkidle' });
-        await page.screenshot({ path: join(dir, `${width === 1280 ? 'desktop' : 'mobile'}-${name}.png`), fullPage: true });
-        console.log(`SHOT ${width}-${name}`);
+        const { errors, warnings } = await layoutProblems(page);
+        for (const warning of warnings) console.log(`WARN layout ${width}-${name}: ${warning}`);
+        for (const error of errors) { failures.push(`${width}-${name}: ${error}`); console.log(`FAIL layout ${width}-${name}: ${error}`); }
+        if (dir) {
+          await page.screenshot({ path: join(dir, `${width}-${name}.png`), fullPage: true });
+          console.log(`SHOT ${width}-${name}`);
+        }
       } catch (error) {
-        console.log(`SKIP screenshot ${width}-${name}: ${error instanceof Error ? error.name : 'Error'}`);
+        console.log(`SKIP ${width}-${name}: ${error instanceof Error ? error.name : 'Error'}`);
       }
     }
   }
+  if (failures.length) throw new Error(`layout-guard:${failures.length}`);
 }
