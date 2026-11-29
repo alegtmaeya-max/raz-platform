@@ -424,7 +424,7 @@ async function main() {
     check(await sql(`select count(*) from auth.users where email='${email}'`) === '0', 'edge-denied-create-must-not-create');
     // Create: temporary password shown once, account locked until it is changed.
     const created = await asAdmin({ action: 'create', email, full_name: 'حساب تجريبي مؤقت', roles: [] });
-    check(created.status === 200 && created.data?.ok === true, 'edge-create-succeeds');
+    check(created.status === 200 && created.data?.ok === true, `edge-create-succeeds (status ${created.status}, ${typeof created.data?.error === 'string' ? created.data.error : 'no-error-token'})`);
     const temporary = created.data.temporary_password;
     check(/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/.test(temporary), 'edge-temporary-password-format');
     const duplicate = await asAdmin({ action: 'create', email: email.toUpperCase(), full_name: 'حساب تجريبي مؤقت', roles: [] });
@@ -442,7 +442,7 @@ async function main() {
     check(expectOk(await rpc(await token(newcomer), 'access_context')).must_change_password === false, 'password-flag-clears-after-change');
     // Reset: the old password stops working, sessions end, the new temporary password locks the account again.
     const reset = await asAdmin({ action: 'set_password', user_id: newcomer.id });
-    check(reset.status === 200 && /^[A-Za-z2-9]{4}-/.test(reset.data?.temporary_password), 'edge-set-password-succeeds');
+    check(reset.status === 200 && /^[A-Za-z2-9]{4}-/.test(reset.data?.temporary_password), `edge-set-password-succeeds (status ${reset.status}, ${typeof reset.data?.error === 'string' ? reset.data.error : 'no-error-token'})`);
     check((await client().auth.signInWithPassword({ email, password: `Changed-${unique}-9x` })).error, 'old-password-must-stop-working');
     check(expectOk(await rpc(await token(newcomer), 'access_context')).session_valid === false, 'reset-must-end-existing-sessions');
     const second = { ...newcomer, password: reset.data.temporary_password, client: client() };
