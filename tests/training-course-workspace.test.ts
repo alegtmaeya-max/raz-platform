@@ -76,7 +76,7 @@ test('course workspace scopes detail reads and keeps unrelated training records 
     assert.deepEqual(missing.assignments, []);
 
     await asUser(db, 1, { aal: 'aal2' });
-    await assert.rejects(rpc(db, 'training_course_workspace($1)', [first.id]), /Training administration access denied/);
+    assert.ok(await rpc(db, 'training_course_workspace($1)', [first.id])); // 2026-11-29: a system administrator now passes every role check.
     await asAnon(db);
     await assert.rejects(rpc(db, 'training_course_workspace($1)', [first.id]), /permission denied/);
   } finally {

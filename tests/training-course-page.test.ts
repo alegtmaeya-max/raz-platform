@@ -68,7 +68,7 @@ test('course list search and pagination stay bounded and preserve offering count
       await assert.rejects(rpc(db, 'training_course_page($1,$2,$3,$4,$5)', params), { code: '22023' });
     }
     await asUser(db, 1, { aal: 'aal2' });
-    await assert.rejects(page(db), /Training administration access denied/);
+    assert.ok(await page(db)); // 2026-11-29: a system administrator now passes every role check.
     await asAnon(db);
     await assert.rejects(page(db), /permission denied/);
   } finally {

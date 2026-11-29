@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireStaff } from '@/lib/access/server';
-import { ROLE_LABELS } from '@/lib/access/types';
+import { ROLE_LABELS, hasStaffRole } from '@/lib/access/types';
 import { productModulesEnabled } from '@/lib/product/config';
 import { readTrainingOverview } from '@/lib/training/server';
 import { makkahDate } from '@/components/training/display';
@@ -37,8 +37,8 @@ function sessionTime(value: string) {
 export default async function WorkspaceHome() {
   const { db, context } = await requireStaff();
   const roles = context.roles;
-  const trainingAdmin = roles.includes('training_admin');
-  const trainer = roles.includes('trainer');
+  const trainingAdmin = hasStaffRole(context, 'training_admin');
+  const trainer = hasStaffRole(context, 'trainer');
   const product = productModulesEnabled();
   const [overview, attentionResult] = await Promise.all([
     trainingAdmin ? readTrainingOverview() : Promise.resolve(null),
@@ -54,14 +54,13 @@ export default async function WorkspaceHome() {
   for (const item of attention?.certificates ?? []) todos.push({ key: `c-${item.offering_id}`, count: item.ready, tone: 'success', title: 'شهادات جاهزة للإصدار', hint: `${item.course_title} · انتهت الدورة وحقق المتدربون متطلبات الإتمام`, href: `/admin/training/offerings/${item.offering_id}?tab=certificates`, cta: 'أصدر الشهادات' });
   if (attention?.support && attention.support.waiting > 0) todos.push({ key: 'support', count: attention.support.waiting, tone: 'info', title: 'رسائل متدربين بانتظار الرد', hint: attention.support.oldest ? `أقدمها منذ ${makkahDate(attention.support.oldest)}` : 'في صندوق رسائل المتدربين', href: '/admin/support', cta: 'افتح الرسائل' });
   if (overview && overview.draft_count > 0) todos.push({ key: 'drafts', count: overview.draft_count, tone: 'warning', title: overview.draft_count === 1 ? 'دورة لم تُنشر بعد' : 'دورات لم تُنشر بعد', hint: 'أكمل خطواتها لتظهر للمتدربين', href: '/admin/training/courses?status=draft', cta: 'أكمل التجهيز' });
-  if (roles.includes('system_admin') && !trainingAdmin) todos.push({ key: 'activate', count: 1, tone: 'warning', title: 'إدارة الدورات غير مفعّلة لحسابك', hint: 'امنح حسابك دور «إدارة التدريب» لتبدأ بإضافة الدورات', href: '/admin/accounts#training-access', cta: 'تفعيل الآن' });
 
   const sessions = attention?.sessions ?? [];
   const actions = [
     ...(trainingAdmin ? [{ href: '/admin/training/courses/new', title: 'إضافة دورة جديدة', hint: 'خطوات موجّهة حتى النشر' }] : []),
     ...(trainingAdmin ? [{ href: '/admin/training/courses', title: 'إضافة موعد لدورة', hint: 'اختر الدورة ثم أضف الموعد' }] : []),
     ...(sessions.length ? [{ href: offeringHref(sessions[0].offering_id, 'attendance'), title: 'تسجيل الحضور', hint: `${sessions[0].course_title} · ${sessionDay(sessions[0].starts_at, now)}` }] : trainer && !trainingAdmin ? [{ href: '/trainer', title: 'دفعاتي كمدرب', hint: 'الحضور والتصحيح' }] : []),
-    ...(roles.includes('support') && product ? [{ href: '/admin/support', title: 'رسائل المتدربين', hint: 'الرد على الاستفسارات' }] : []),
+    ...(hasStaffRole(context, 'support') && product ? [{ href: '/admin/support', title: 'رسائل المتدربين', hint: 'الرد على الاستفسارات' }] : []),
     ...(roles.includes('system_admin') ? [{ href: '/admin/accounts', title: 'إضافة عضو للفريق', hint: 'الحسابات والصلاحيات' }] : []),
   ].slice(0, 3);
 

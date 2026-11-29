@@ -40,7 +40,7 @@ test('M2 independent review: internal helpers stay inaccessible and forbidden wr
       ['private.training_assert_schedule($1)', [offering.id]],
       ['private.lock_training_mutation()', []],
     ] as const;
-    for (const identity of ['anon', 1, 3, 5] as const) {
+    for (const identity of ['anon', 3, 5] as const) {
       if (identity === 'anon') await asAnon(db); else await asUser(db, identity, { aal: 'aal2', metadata: { role: 'training_admin' } });
       for (const [call, params] of helperCalls) await assert.rejects(db.query(`select ${call}`, [...params]), /permission denied/);
       await assert.rejects(save(db, 'category', { name: 'Forged category', slug: 'forged', description: '', active: true }), /permission denied|Training administration access denied/);
