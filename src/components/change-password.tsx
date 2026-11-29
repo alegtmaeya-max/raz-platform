@@ -33,7 +33,7 @@ export function ChangePassword() {
     } catch { setError('تعذر الاتصال بخدمة الحسابات. تحقق من اتصالك ثم أعد المحاولة.'); }
     finally { busyRef.current = false; setBusy(false); }
   }
-  return <form className="staff-auth-form" onSubmit={submit} aria-busy={busy}>
+  return <div className="staff-auth"><form className="staff-auth-form" onSubmit={submit} aria-busy={busy}>
     <div className="staff-auth-field"><label htmlFor="new-password">كلمة المرور الجديدة</label>
       <input id="new-password" type="password" autoComplete="new-password" dir="ltr" required minLength={10} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} /></div>
     <div className="staff-auth-field"><label htmlFor="confirm-password">تأكيد كلمة المرور</label>
@@ -41,5 +41,5 @@ export function ChangePassword() {
     <p className="hint">10 أحرف على الأقل، وتتضمن حرفًا ورقمًا.</p>
     <button className="button" type="submit" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'تغيير كلمة المرور'}</button>
     <div role="status" aria-live="polite">{error && <p className="form-error">{error}</p>}{message && <p>{message}</p>}</div>
-  </form>;
+  </form></div>;
 }

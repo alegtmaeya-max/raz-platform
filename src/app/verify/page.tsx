@@ -12,9 +12,9 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
   const result = input ? await verifyCertificate(input) : null;
   return <main id="main" tabIndex={-1} className="container section">
     <div className="page-heading"><span className="eyebrow">مركز راز للتدريب</span><h1>التحقق من شهادة</h1><p>أدخل رمز التحقق المطبوع على الشهادة أو امسح رمز QR.</p></div>
-    <form method="get" action="/verify" className="panel product-form">
+    <form method="get" action="/verify" className="panel form-stack">
       <label htmlFor="code">رمز التحقق</label>
-      <input id="code" name="code" dir="ltr" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} required defaultValue={input} placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" />
+      <input id="code" name="code" dir="ltr" inputMode="text" autoComplete="off" spellCheck={false} maxLength={80} required defaultValue={input} placeholder="الرمز المطبوع على الشهادة" />
       <button className="button" type="submit">تحقق</button>
     </form>
     <div aria-live="polite">

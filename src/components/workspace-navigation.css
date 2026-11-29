@@ -12,7 +12,7 @@
 .workspace-navigation .workspace-navigation-menu a[aria-current=page]{background:#ffffff1f;color:#fff;font-weight:600}
 .workspace-nav-icon{flex:none;width:20px;height:20px}
 .workspace-navigation-account{margin-block-start:auto;display:grid;gap:.6rem;border-block-start:1px solid #ffffff1f;padding-block-start:.9rem}
-.workspace-navigation-secondary a{font-size:.88rem!important;min-height:42px!important}
+.workspace-navigation-secondary a{font-size:.88rem!important;min-height:44px!important}
 .workspace-navigation-account .button{width:100%;font-size:.9rem;background:transparent;color:#fff;border-color:#ffffff40}
 .workspace-navigation-account .button:hover{background:#ffffff14;border-color:#ffffff66;color:#fff}
 .workspace-navigation-mobile{display:none}
