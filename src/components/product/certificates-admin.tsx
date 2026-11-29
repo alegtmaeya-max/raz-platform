@@ -33,7 +33,7 @@ export async function CertificatesAdmin({ offering }: { offering: string }) {
           <td>{row.eligibility.eligible ? 'مستوفٍ' : <ul>{reasons.map(r => <li key={r}>{r}</li>)}</ul>}</td>
           <td>
             {issued ? <>
-              <p>صادرة {formatMakkahDate(issued.issued_at, true)}<br /><code dir="ltr">{formatCertificateCode(issued.verification_code)}</code></p>
+              <p>صادرة {formatMakkahDate(issued.issued_at, true)}<br />{issued.certificate_number && <><code dir="ltr">{issued.certificate_number}</code><br /></>}<code dir="ltr">{formatCertificateCode(issued.verification_code)}</code></p>
               <details><summary>إلغاء الشهادة</summary>
                 <ActionForm action={revokeCertificate} label="إلغاء الشهادة">
                   <input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="certificate_id" value={issued.id} />

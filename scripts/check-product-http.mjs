@@ -35,7 +35,7 @@ for(const enabled of [false,true]){
     }
     if(enabled){
       // Public verification works anonymously and never leaks a lookup result without a database.
-      for(const [query,text] of [['code=not-a-code','صيغة الرمز غير صحيحة'],[`code=${'A'.repeat(32)}`,'تعذر التحقق الآن']]){
+      for(const [query,text] of [['code=not-a-code','صيغة الرمز غير صحيحة'],[`code=${'A'.repeat(32)}`,'تعذر التحقق الآن'],['code=7M3K-Q9T2-V8ZA','تعذر التحقق الآن']]){
         const response=await fetch(`http://127.0.0.1:4181/verify?${query}`,{redirect:'manual',signal:AbortSignal.timeout(10000)});const body=await response.text();
         assert.equal(response.status,200);assert.match(response.headers.get('cache-control')??'',/no-store/);assert.ok(body.includes(text),query);
         assert.match(body,/<meta[^>]*name="robots"[^>]*content="noindex/);
