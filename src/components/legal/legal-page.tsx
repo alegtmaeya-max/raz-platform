@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { LEGAL_PAGES, legalPageVisible, PENDING_LABEL, withOrganizationDetails } from '@/lib/legal/content';
+import { CONTACT_SUMMARY, CONTACT_TITLE, contactSections, contactVisible } from '@/lib/legal/content';
 import { loadPublishedLegal } from '@/lib/legal/documents';
 import { LEGAL_DOC_LABELS, type LegalDocType } from '@/lib/legal/documents-data';
 import { loadOrganization } from '@/lib/organization';
@@ -26,25 +26,19 @@ export async function LegalDocumentView({ kind }: { kind: LegalDocType }) {
   </main>;
 }
 
-export function legalMetadata(slug: 'contact') {
-  const page = LEGAL_PAGES[slug];
-  return { title: page.title, description: page.summary, robots: page.approved ? undefined : { index: false, follow: false } };
+export async function contactMetadata() {
+  const organization = await loadOrganization();
+  return { title: CONTACT_TITLE, description: CONTACT_SUMMARY, robots: contactVisible(organization) ? undefined : { index: false, follow: false } };
 }
 
-// The contact page still shows the structure with the details entered under "بيانات الجهة".
-export async function LegalPageView({ slug }: { slug: 'contact' }) {
+// Shown as soon as an email or phone is entered under "بيانات الجهة"; 404 until then.
+export async function ContactPageView() {
   const organization = await loadOrganization();
-  const page = withOrganizationDetails(LEGAL_PAGES[slug], organization);
-  if (!legalPageVisible(page)) notFound();
+  if (!contactVisible(organization)) notFound();
   return <main id="main" tabIndex={-1} className="container section">
-    <div className="page-heading"><span className="eyebrow">{organization.name}</span><h1>{page.title}</h1><p>{page.summary}</p></div>
-    {!page.approved && <div className="notice" role="status"><strong>{PENDING_LABEL}</strong><br />هذه الصفحة تعرض الهيكل فقط ولم يُعتمد نصها بعد.</div>}
+    <div className="page-heading"><span className="eyebrow">{organization.name}</span><h1>{CONTACT_TITLE}</h1><p>{CONTACT_SUMMARY}</p></div>
     <article className="panel">
-      {page.sections.map(section => <section key={section.heading}>
-        <h2>{section.heading}</h2>
-        {section.body ? section.body.map((paragraph, i) => <p key={i}>{paragraph}</p>) : <p className="hint">{PENDING_LABEL}</p>}
-      </section>)}
-      {page.approved && page.updatedAt && <p className="hint">آخر تحديث: {page.updatedAt}</p>}
+      {contactSections(organization).map(section => <section key={section.heading}><h2>{section.heading}</h2><p>{section.text}</p></section>)}
     </article>
   </main>;
 }
