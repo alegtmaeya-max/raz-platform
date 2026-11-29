@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Footer, Header } from '@/components/header';
 import { indexingEnabled } from '@/lib/indexing';
 import { publishedLegalLinks } from '@/lib/legal/content';
+import { loadLegalCurrent } from '@/lib/legal/documents';
 import { loadOrganization } from '@/lib/organization';
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
@@ -21,8 +22,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const organization = await loadOrganization();
+  const [organization, legal] = await Promise.all([loadOrganization(), loadLegalCurrent()]);
+  const legalLinks = [...(legal.privacy ? [{ href: '/privacy', label: legal.privacy.title }] : []), ...(legal.terms ? [{ href: '/terms', label: legal.terms.title }] : []), ...publishedLegalLinks()];
   return <html lang="ar" dir="rtl"><body>
-    <a href="#main" className="skip-link">تجاوز إلى المحتوى</a><Header organization={organization} />{children}<Footer organization={organization} legalLinks={publishedLegalLinks()} />
+    <a href="#main" className="skip-link">تجاوز إلى المحتوى</a><Header organization={organization} />{children}<Footer organization={organization} legalLinks={legalLinks} />
   </body></html>;
 }

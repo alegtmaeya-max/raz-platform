@@ -18,5 +18,4 @@ test('the contact page fills only the sections the administrators completed, oth
   assert.deepEqual(page.sections.find(s => s.heading === 'البريد الإلكتروني للدعم')?.body, ['info@example.test']);
   assert.equal(page.sections.find(s => s.heading === 'ساعات العمل')?.body, null);
   assert.equal(page.approved, false, 'visibility still needs the owner approval flag');
-  assert.equal(withOrganizationDetails(LEGAL_PAGES.privacy, { support_email: 'a@b.c', phone: '', working_hours: '', address: '' }), LEGAL_PAGES.privacy);
 });

@@ -19,10 +19,12 @@ function failure(code?: string): ProductResult {
 export async function enrollFree(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return failure('55000');
   const offering = value(form, 'offering_id'), terms = value(form, 'terms_id'), policy = value(form, 'policy_id');
+  const privacy = value(form, 'privacy_id'), legalTerms = value(form, 'legal_terms_id');
   const name = value(form, 'full_name');
-  if (![offering, terms, policy].every(id => UUID_PATTERN.test(id)) || name.length < 2 || name.length > 160 || form.get('accepted') !== 'on') return failure();
+  if (![offering, terms, policy, privacy, legalTerms].every(id => UUID_PATTERN.test(id)) || name.length < 2 || name.length > 160 || form.get('accepted') !== 'on') return failure();
   const { db } = await requireLearner();
-  const { data, error } = await db.rpc('registration_enroll_free', { target_offering: offering, expected_terms: terms, expected_policy: policy, full_name: name, accepted: true });
+  const { data, error } = await db.rpc('registration_enroll_free', { target_offering: offering, expected_terms: terms, expected_policy: policy, full_name: name, accepted: true,
+    expected_privacy: privacy, expected_legal_terms: legalTerms });
   if (error || typeof data !== 'string' || !UUID_PATTERN.test(data)) return failure(error?.code);
   revalidatePath('/my-courses');
   redirect(`/my-courses/${offering}`);
@@ -34,7 +36,7 @@ export async function configureRegistration(_: ProductResult, form: FormData): P
   const title = value(form, 'title'), body = value(form, 'body'), reason = value(form, 'reason');
   if (!Number.isSafeInteger(version) || version < 1 || title.length < 3 || title.length > 180 || body.length < 20 || body.length > 20000 || reason.length < 3 || reason.length > 500) return failure();
   const { error } = await db.rpc('registration_configure', { title, body, reason, expected_version: version, enabled: form.get('enabled') === 'on' });
-  if (error) return failure(error.code);
+  if (error) return /Placeholders remain/i.test(error.message) ? { error: 'لا يمكن تفعيل التسجيل: ما زالت في السياسة أقواس مربعة [ ] لم تُملأ. املأها أو احفظ السياسة دون تفعيل التسجيل.' } : failure(error.code);
   revalidatePath('/admin/operations');
   return { message: 'حُفظت نسخة السياسة وإعداد التسجيل.' };
 }
