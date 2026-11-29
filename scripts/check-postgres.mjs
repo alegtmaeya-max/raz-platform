@@ -313,16 +313,20 @@ try {
   assert.equal(await observer.ok(`select name from private.training_categories where id=${literal(category.id)};`), 'Winning edit');
   assert.equal(Number(await observer.ok("select count(*) from private.audit_events where action='training.category.update';")), auditBefore + 1);
 
-  // 4–5. Two administrators cannot concurrently remove or disable themselves.
+  // 4–5. Two administrators cannot concurrently leave the system without an administrator.
+  // Role mode: an administrator cannot remove their own role, so each removes the other. The
+  // second request waits on the first, finds its own administrator role gone, and is denied.
+  // Account mode: each disables themselves; the last eligible administrator survives (23514).
   for (const mode of ['role', 'account']) {
     await asUser(a, 1); await asUser(b, 2);
     const mutation = n => mode === 'role' ? roleChange(n, 'system_admin', false)
       : `select public.admin_set_account_status(${literal(userId(n))},false,${reason});`;
-    await a.ok('begin;'); await a.ok(mutation(1)); await b.ok('begin;');
-    await race(`last eligible administrator survives concurrent ${mode} removal`, first, () => b.query(mutation(2)), observer, '23514');
+    const [heldTarget, waitingTarget, expected] = mode === 'role' ? [2, 1, '42501'] : [1, 2, '23514'];
+    await a.ok('begin;'); await a.ok(mutation(heldTarget)); await b.ok('begin;');
+    await race(`last eligible administrator survives concurrent ${mode} removal`, first, () => b.query(mutation(waitingTarget)), observer, expected);
     await b.ok('rollback;');
     assert.equal(await observer.ok('select count(*) from private.eligible_system_administrators();'), '1');
-    if (mode === 'role') await b.ok(roleChange(1, 'system_admin', true));
+    if (mode === 'role') await a.ok(roleChange(2, 'system_admin', true));
     else await b.ok(`select public.admin_set_account_status(${literal(userId(1))},true,${reason});`);
   }
 
