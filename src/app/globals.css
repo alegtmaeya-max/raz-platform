@@ -106,7 +106,8 @@ p{color:var(--muted)}
 .access-shell{max-width:560px;margin-inline:auto}
 .form-stack{display:grid;gap:var(--space-2)}
 .form-stack label{font-weight:600}
-.form-stack input{width:100%;min-height:52px;border:1px solid var(--control-border);border-radius:var(--radius-sm);padding:.5rem 1rem;font-size:1.05rem;color:var(--ink);background:var(--paper)}
+.form-stack .button{justify-self:start;margin-block-start:var(--space-1)}
+.form-stack input{width:100%;max-width:100%;min-width:0;min-height:52px;border:1px solid var(--control-border);border-radius:var(--radius-sm);padding:.5rem 1rem;font-size:1.05rem;color:var(--ink);background:var(--paper)}
 
 /* Course detail */
 .detail-grid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);gap:var(--space-3);align-items:start}
@@ -135,7 +136,7 @@ p{color:var(--muted)}
 .site-footer a{color:var(--lime-ink);text-decoration:none}.site-footer a:hover{color:#fff;text-decoration:underline}
 .skip-link{position:absolute;inset-block-start:-100px;inset-inline-start:1rem;background:var(--deep);color:white;padding:1rem;z-index:20}.skip-link:focus{inset-block-start:1rem}
 
-@media(max-width:900px){.hero-grid,.detail-grid{grid-template-columns:1fr}.hero-grid{gap:var(--space-4)}.hero{padding-block:var(--space-5)}.course-grid,.help-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.journey{padding:var(--space-3)}}
+@media(max-width:900px){.hero-grid,.detail-grid{grid-template-columns:minmax(0,1fr)}.hero-grid{gap:var(--space-4)}.hero{padding-block:var(--space-5)}.course-grid,.help-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.journey{padding:var(--space-3)}}
 @media(max-width:600px){.container{padding-inline:var(--space-2)}.course-grid,.help-grid,.outcomes{grid-template-columns:1fr}.empty,.panel{padding:var(--space-3)}.section-heading{align-items:flex-start;flex-direction:column;gap:.5rem}.section-heading h2{font-size:1.35rem}.hero h1{font-size:clamp(2rem,9vw,2.6rem)}.lead{font-size:1.02rem}.section{padding-block:2rem}.hero-search{flex-direction:column}.hero-search .button{width:100%}.site-footer .footer-inner{flex-direction:column;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
 
@@ -156,3 +157,8 @@ p{color:var(--muted)}
 .booking-center{text-align:center}
 .legal-text{max-width:48rem}.legal-text h2{margin-block:1.5rem .5rem;font-size:1.25rem}.legal-text h3{margin-block:1.25rem .5rem;font-size:1.1rem}
 .legal-text p,.legal-text li{line-height:1.95}.legal-text p{margin-block:.5rem}.legal-text ul,.legal-text ol{margin-block:.5rem;padding-inline-start:1.5rem}.legal-text li+li{margin-block-start:.35rem}
+/* Stand-alone links are controls: at least 44px tall, in the footer, hero and cards alike. */
+.site-footer nav a,.hero-links a,.help-card a,.section-heading a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:600px){.form-stack .button{width:100%;justify-self:stretch}}
+.course-breadcrumbs a,main>a:first-child,.product-shell>a:first-child{display:inline-flex;align-items:center;min-height:44px}
+.training-stats a,.training-section-heading>a,.training-text-link{display:inline-flex;align-items:center;min-height:44px}
