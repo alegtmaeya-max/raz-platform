@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { hasPermission } from '@/lib/access/types';
 import { requireStaff } from '@/lib/access/server';
 import { LEGAL_DOC_LABELS, LEGAL_DOC_TYPES, parseLegalAdmin, type LegalAdminDocument } from '@/lib/legal/documents-data';
 import { placeholderCount } from '@/lib/legal/format';
@@ -15,7 +16,7 @@ const number = (n: number) => new Intl.NumberFormat('ar-SA').format(n);
 
 export default async function LegalAdmin() {
   const { db, context } = await requireStaff();
-  if (!context.roles.includes('system_admin') && !context.roles.includes('training_admin')) redirect('/access-denied?portal=staff');
+  if (!hasPermission(context, 'legal.manage')) redirect('/access-denied?portal=staff');
   const { data, error } = await db.rpc('legal_admin_overview');
   const overview = data && typeof data === 'object' ? data as Record<string, unknown> : null;
   const documents = LEGAL_DOC_TYPES.map(kind => overview ? parseLegalAdmin(overview[kind]) : null);

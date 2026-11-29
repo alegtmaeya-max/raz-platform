@@ -46,8 +46,8 @@ test('a password-only administrator stays eligible and an expired provider ban i
   try {
     await db.exec('reset role;');
     await db.query("update auth.users set banned_until=now()-interval '1 minute' where id=$1", [userId(2)]);
-    await asUser(db, 1, { aal: 'aal2' });
-    await db.query('select public.admin_set_role($1,$2,false,$3)', [userId(1), 'system_admin', reason]);
+    await asUser(db, 2, { aal: 'aal2' });
+    await db.query('select public.admin_set_role($1,$2,false,$3)', [userId(1), 'system_admin', reason]); // an administrator cannot remove their own role (2026-11-29)
     await db.exec('reset role;');
     assert.deepEqual((await db.query<{ id: string }>('select private.eligible_system_administrators() as id')).rows.map(row => row.id), [userId(2)]);
     assert.equal((await db.query("select id from private.audit_events where action='roles.revoke'")).rows.length, 1);

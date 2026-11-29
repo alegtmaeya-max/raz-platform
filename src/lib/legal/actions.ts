@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { requireStaff } from '@/lib/access/server';
+import { hasPermission } from '@/lib/access/types';
 import type { ProductResult } from '@/lib/product/types';
 import { LEGAL_TAG } from './documents';
 import { LEGAL_DOC_TYPES, type LegalDocType } from './documents-data';
@@ -21,7 +22,7 @@ function documentType(form: FormData): LegalDocType | null {
 }
 async function administrator() {
   const access = await requireStaff();
-  if (!access.context.roles.includes('system_admin') && !access.context.roles.includes('training_admin')) throw new Error('Administrator access required');
+  if (!hasPermission(access.context, 'legal.manage')) throw new Error('Administrator access required');
   return access.db;
 }
 function refresh(kind: LegalDocType) {

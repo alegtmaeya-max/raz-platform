@@ -50,7 +50,7 @@ test('other roles and learners keep their previous reach; a disabled administrat
 });
 
 test('client helper mirrors the database rule',()=>{
-  const base:AccessContext={user_id:'u',status:'active',session_valid:true,roles:['system_admin'],aal:'aal1',staff_verified:true,mfa_recent:false};
+  const base:AccessContext={user_id:'u',status:'active',session_valid:true,roles:['system_admin'],role_labels:{},permissions:[],aal:'aal1',staff_verified:true,mfa_recent:false};
   for(const role of ['system_admin','training_admin','trainer','finance','support'] as const){
     assert.equal(hasStaffRole(base,role),true);
     assert.equal(staffAccessDecision(base,role),'allow');

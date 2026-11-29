@@ -15,7 +15,7 @@ function blockers(row: CertificateCandidate): string[] {
 }
 
 export async function CertificatesAdmin({ offering }: { offering: string }) {
-  const { db } = await requireStaff('training_admin');
+  const { db } = await requireStaff('certificates.issue');
   const { data, error } = await db.rpc('certificate_candidates', { target_offering: offering });
   if (error || !isCandidateList(data)) throw new Error('Certificate candidates unavailable');
   return <section className="panel" aria-labelledby="certificates-heading">

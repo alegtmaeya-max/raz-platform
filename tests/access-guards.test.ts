@@ -4,7 +4,7 @@ import { isDefinitivelyInvalidSession, parseAccessContext, staffAccessDecision, 
 
 const admin: AccessContext = {
   user_id: '00000000-0000-4000-8000-000000000001', status: 'active', session_valid: true,
-  roles: ['system_admin'], aal: 'aal2', staff_verified: true, mfa_recent: true,
+  role_labels: {}, permissions: [], roles: ['system_admin'], aal: 'aal2', staff_verified: true, mfa_recent: true,
 };
 
 test('only definitive session rejection permits local cleanup; provider outages and bans do not imply revocation', () => {
@@ -35,7 +35,7 @@ test('a staff role or MFA alone never gives system administrator access', () => 
 
 test('malformed or expanded authorization responses fail closed', () => {
   assert.deepEqual(parseAccessContext(admin), admin);
-  for (const value of [null, [], {}, { ...admin, roles: ['owner'] }, { ...admin, roles: 'system_admin' },
+  for (const value of [null, [], {}, { ...admin, roles: ['Owner Role'] }, { ...admin, roles: 'system_admin' },
     { ...admin, session_valid: 'true' }, { ...admin, mfa_recent: undefined }, { ...admin, user_id: null }]) {
     assert.equal(parseAccessContext(value), null);
   }

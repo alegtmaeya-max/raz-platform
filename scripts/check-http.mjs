@@ -19,7 +19,7 @@ try {
   });
   const cases = [
     ['/', 200, null], ['/courses', 200, null], ['/staff/access', 200, null], ['/admin', 307, '/staff/access'],
-    ['/admin/accounts', 307, '/staff/access'], ['/admin/audit', 307, '/staff/access'],
+    ['/admin/accounts', 307, '/staff/access'], ['/admin/roles', 307, '/staff/access'], ['/admin/audit', 307, '/staff/access'],
     ['/admin/security', 307, '/staff/access'],
     ['/admin/training', 307, '/staff/access'], ['/admin/training/courses', 307, '/staff/access'],
     ['/admin/training/courses/new', 307, '/staff/access'],

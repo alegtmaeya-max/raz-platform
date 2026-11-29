@@ -65,7 +65,7 @@ test('M1 role matrix denies private tables and admin RPCs; metadata never grants
     await assert.rejects(db.query('select private.lock_admin_mutation()'), /permission denied/);
     await assert.rejects(grant(db, 8, 'support'), /verified employee/);
     await assert.rejects(grant(db, 7, 'owner'), /Invalid role/);
-    await assert.rejects(grant(db, 7, 'support', true, ' '), /Reason/);
+    await assert.rejects(grant(db, 7, 'support', true, 'ab'), /Note must contain/); // the note is optional since 2026-11-29, but not a 1-2 character one
     const accounts = await db.query<{ user_id: string; email: string; roles: string[] }>('select * from public.admin_list_accounts()');
     assert.equal(accounts.rows.length, 9);
     assert.equal(accounts.rows.find((row) => row.user_id === userId(3))?.roles[0], 'trainer');

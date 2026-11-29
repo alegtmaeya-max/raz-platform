@@ -17,7 +17,7 @@ function Reviews({reviews,maximum,passing,staff=false}:{reviews:AssignmentReview
 }
 export async function AssignmentPage({offering,assignment,portal,before,submission}:{offering:string;assignment:string;portal:ActivityPortal;before?:string;submission?:string}){
   if(!productModulesEnabled()||![offering,assignment,...(before?[before]:[]),...(submission?[submission]:[])].every(id=>UUID_PATTERN.test(id)))notFound();
-  const access=portal==='learner'?await requireLearner():await requireStaff(portal==='admin'?'training_admin':'trainer');
+  const access=portal==='learner'?await requireLearner():await requireStaff(portal==='admin'?'learning.manage':'trainer.portal');
   const {db}=access;
   const {data,error}=await db.rpc('assignment_detail',{target_assignment:assignment,learner_only:portal==='learner'});
   if(error?.code==='42501'||error?.code==='22023')notFound();

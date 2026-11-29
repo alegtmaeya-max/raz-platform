@@ -27,6 +27,7 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering 
     ['training', '17-offering-activities', `/admin/training/offerings/${offering.id}?tab=activities`],
     ['training', '18-registration-settings', '/admin/operations'],
     ['admin', '19-team', '/admin/accounts'],
+    ['admin', '21-roles', '/admin/roles'],
     ['trainer', '20-trainer', '/trainer'],
   ];
   for (const width of [1280, 390]) {
