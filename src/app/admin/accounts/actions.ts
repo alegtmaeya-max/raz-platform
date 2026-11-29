@@ -27,7 +27,7 @@ async function changeAccount(form: FormData, change: Change): Promise<ActionResu
     result = await access.db.rpc('admin_revoke_sessions', params);
   }
   if (result.error) return accountChangeFailure(result.error);
-  revalidatePath('/admin/accounts'); revalidatePath('/admin/audit'); revalidatePath('/admin', 'layout');
+  revalidatePath('/admin/accounts'); revalidatePath('/admin/users', 'layout'); revalidatePath('/admin/audit'); revalidatePath('/admin', 'layout');
   return { message: change === 'sessions' ? 'تم سحب وصول الجلسات الحالية. يستطيع صاحب الحساب تسجيل الدخول من جديد إذا كان مفعّلًا.' : 'تم حفظ التغيير وتسجيل الإجراء.' };
 }
 export async function changeRole(_previous: ActionResult, form: FormData): Promise<ActionResult> { return changeAccount(form, 'role'); }

@@ -16,6 +16,9 @@ function unavailable(stage: 'auth' | 'context' | 'contract' | 'transport', error
   return { kind: 'unavailable' };
 }
 
+/** Everything except this page and signing out is refused while an administrator-set password is pending. */
+export const PASSWORD_CHANGE_PATH = '/account/password';
+
 export async function readAccess(): Promise<AccessResult> {
   const db = await serverSupabase();
   if (!db) return { kind: 'unconfigured' };
@@ -36,6 +39,7 @@ export async function requireStaff(requirement?: StaffRole | Permission) {
   const access = await readAccess();
   if (access.kind === 'unavailable') throw new Error('Staff access could not be verified');
   if (access.kind !== 'session') redirect('/staff/access');
+  if (access.context.must_change_password) redirect(PASSWORD_CHANGE_PATH);
   const decision = staffAccessDecision(access.context, requirement);
   if (decision === 'login') redirect('/staff/access?session=expired');
   if (decision === 'disabled') redirect('/access-denied?reason=disabled&portal=staff');
@@ -50,6 +54,7 @@ export async function requireLearner(next?: string) {
   // Keep the learner's destination (for example a chosen offering) through sign-in.
   if (access.kind !== 'session') redirect(next ? `/access?next=${encodeURIComponent(next)}` : '/access');
   if (access.context.status === 'disabled') redirect('/access-denied?reason=disabled&portal=learner');
+  if (access.context.must_change_password) redirect(PASSWORD_CHANGE_PATH);
   if (!access.context.session_valid) redirect('/access?session=expired');
   return access;
 }

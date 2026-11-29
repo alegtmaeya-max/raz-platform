@@ -19,6 +19,8 @@ export type AccessContext = {
   /** Effective permissions; a system administrator has every key. */
   permissions: string[];
   aal: string; staff_verified: boolean; mfa_recent: boolean;
+  /** Set after an administrator gave a temporary password: nothing else is allowed until it is changed. */
+  must_change_password?: boolean;
 };
 /** Display name of a held role: the label stored with the role, else the built-in label, else the name. */
 export function roleLabel(context: Pick<AccessContext, 'role_labels'>, role: string): string {
@@ -49,7 +51,8 @@ export function parseAccessContext(value: unknown): AccessContext | null {
   const permissions = Array.isArray(v.permissions) ? v.permissions.filter((p): p is string => typeof p === 'string') : [];
   const labels = v.role_labels && typeof v.role_labels === 'object' && !Array.isArray(v.role_labels) ? v.role_labels as Record<string, unknown> : {};
   const role_labels = Object.fromEntries(Object.entries(labels).filter((entry): entry is [string, string] => typeof entry[1] === 'string'));
-  return { ...(v as unknown as AccessContext), permissions, role_labels };
+  const must_change_password = v.must_change_password === true;
+  return { ...(v as unknown as AccessContext), permissions, role_labels, must_change_password };
 }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const ROLE_NAME_PATTERN = /^[a-z][a-z0-9_]{2,40}$/;

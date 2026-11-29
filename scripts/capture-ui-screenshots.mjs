@@ -28,6 +28,8 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering 
     ['training', '18-registration-settings', '/admin/operations'],
     ['admin', '19-team', '/admin/accounts'],
     ['admin', '21-roles', '/admin/roles'],
+    ['admin', '22-users', '/admin/users'],
+    ['admin', '23-users-new', '/admin/users/new'],
     ['trainer', '20-trainer', '/trainer'],
   ];
   for (const width of [1280, 390]) {

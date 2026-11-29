@@ -9,6 +9,7 @@ export default async function StaffAccess({ searchParams }: { searchParams: Prom
   const { reset } = await searchParams;
   const access = await readAccess();
   if (access.kind === 'unavailable') throw new Error('Staff authentication is temporarily unavailable');
+  if (access.kind === 'session' && access.context.session_valid && access.context.must_change_password) redirect('/account/password');
   if (access.kind === 'session' && access.context.session_valid && access.context.status === 'active' && access.context.roles.length) {
     redirect(access.context.staff_verified ? '/admin' : '/access-denied?portal=staff');
   }

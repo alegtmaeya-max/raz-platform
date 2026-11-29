@@ -22,12 +22,12 @@ test('authorization preflight migration preserves function privileges and accoun
     if (!filename.endsWith('_authorization_preflight.sql')) return;
     await createUser(database, 1, { mfa: true });
     beforePermissions = await permissions(database);
-    beforeSubjects = (await database.query('select * from private.access_subjects order by user_id')).rows;
+    beforeSubjects = (await database.query('select user_id,status,authz_version,created_at,updated_at,status_reason from private.access_subjects order by user_id')).rows;
   } });
   try {
     assert.ok(beforePermissions, 'Migration must be present and reached');
     assert.deepEqual(await permissions(db), beforePermissions);
-    assert.deepEqual((await db.query('select * from private.access_subjects order by user_id')).rows, beforeSubjects);
+    assert.deepEqual((await db.query('select user_id,status,authz_version,created_at,updated_at,status_reason from private.access_subjects order by user_id')).rows, beforeSubjects);
     await asUser(db, 1, { aal: 'aal2' });
     for (const call of ['lock_admin_mutation', 'lock_training_mutation']) {
       await assert.rejects(db.query(`select private.${call}()`), { code: '42501' });

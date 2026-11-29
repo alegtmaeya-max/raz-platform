@@ -81,5 +81,10 @@ enabled = true
 verify_jwt = false
 entrypoint = "./functions/send-notifications/index.ts"
 
+[functions.admin-users]
+# Called by the web application on behalf of a signed-in administrator; the platform verifies the JWT and the database authorizes it.
+verify_jwt = true
+entrypoint = "./functions/admin-users/index.ts"
+
 [analytics]
 enabled = false

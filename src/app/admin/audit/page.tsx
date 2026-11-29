@@ -5,7 +5,7 @@ import { trainingAuditDetails } from '@/lib/access/audit-presentation';
 export const metadata = { title: 'سجل الإجراءات' };
 type AuditEvent = { id: string; actor_id: string | null; action: string; target_user_id: string | null; reason: string; created_at: string; details: Record<string, unknown> };
 const actionNames: Record<string, string> = {
-  'roles.grant': 'منح دور', 'roles.revoke': 'سحب دور', 'roles.create': 'إنشاء دور', 'roles.update': 'تعديل دور', 'accounts.disable': 'إيقاف حساب', 'accounts.enable': 'تفعيل حساب',
+  'roles.grant': 'منح دور', 'roles.revoke': 'سحب دور', 'users.create': 'إنشاء حساب', 'users.password_set': 'تعيين كلمة مرور مؤقتة', 'users.email_change': 'تعديل بريد حساب', 'users.name_change': 'تعديل اسم حساب', 'users.export': 'تصدير قائمة المتدربين', 'account.password_changed': 'تغيير كلمة المرور المؤقتة', 'roles.create': 'إنشاء دور', 'roles.update': 'تعديل دور', 'accounts.disable': 'إيقاف حساب', 'accounts.enable': 'تفعيل حساب',
   'sessions.revoke_all': 'سحب جلسات', 'sessions.revoke_current': 'تسجيل خروج', 'roles.bootstrap': 'تهيئة المدير الأول', 'audit.read': 'مراجعة سجل الإجراءات',
   ...Object.fromEntries(Object.entries({ category: 'تصنيف', trainer: 'ملف مدرب', course: 'دورة', offering: 'دفعة', session: 'جلسة' }).flatMap(([entity, label]) => [[`training.${entity}.create`, `إنشاء ${label}`], [`training.${entity}.update`, `تعديل ${label}`]])),
   'training.course.transition': 'تغيير حالة دورة', 'training.offering.transition': 'تغيير حالة دفعة',
