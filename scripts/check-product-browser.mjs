@@ -25,6 +25,12 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
       expected_version: offering.version, new_status: 'published', reason });
     await rpc('registration_configure', { title: 'سياسة اختبار اصطناعية',
       body: 'هذه سياسة اختبار محلي معزول وليست سياسة تشغيل معتمدة.', enabled: true, expected_version: 1, reason });
+    // Enrollment needs published privacy and terms (the learner accepts their exact versions).
+    for (const [kind, title] of [['privacy', 'سياسة خصوصية اختبارية'], ['terms', 'شروط اختبارية']]) {
+      const draft = await rpc('legal_save_draft', { kind, new_title: title,
+        new_body: 'نص اختبار محلي معزول وليس نصًا معتمدًا لأي جهة.', expected_revision: 0, reason });
+      await rpc('legal_publish', { kind, expected_revision: draft.draft.revision, reason });
+    }
   });
   const learner = await pageFor('lifecycle', 360);
   const staff = await pageFor('training');

@@ -6,12 +6,13 @@ import { Turnstile } from '@marsidev/react-turnstile';
 import { browserSupabase } from '@/lib/supabase/browser';
 import { staffEmailError } from '@/lib/auth-field-validation';
 import { passwordProblem } from '@/lib/password-policy';
+import type { LegalCurrent } from '@/lib/legal/documents-data';
 import './field-validation.css';
 import './staff-auth.css';
 
 type Mode = 'signin' | 'signup';
 
-export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: string }) {
+export function LearnerEmailAuth({ enabled, next, legal }: { enabled: boolean; next: string; legal: LegalCurrent }) {
   const router = useRouter();
   const submitting = useRef(false);
   const [mode, setMode] = useState<Mode>('signin');
@@ -20,6 +21,7 @@ export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: st
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -31,6 +33,8 @@ export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: st
   const nameError = mode === 'signup' && fullName.trim().length < 2 ? 'اكتب اسمك الكامل كما تريده في الشهادة.' : null;
   const pwError = mode === 'signup' ? passwordProblem(password) : (password ? null : 'أدخل كلمة المرور.');
   const confirmError = mode === 'signup' && confirm !== password ? 'كلمتا المرور غير متطابقتين.' : null;
+  const legalReady = Boolean(legal.privacy && legal.terms);
+  const agreeError = mode === 'signup' && legalReady && !agreed ? 'وافق على الشروط والأحكام وسياسة الخصوصية للمتابعة.' : null;
 
   function switchMode(target: Mode) {
     setMode(target); setError(''); setMessage(''); setTouched(false); setConfirm('');
@@ -40,7 +44,7 @@ export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: st
     event.preventDefault();
     if (!enabled || submitting.current) return;
     setTouched(true); setError(''); setMessage('');
-    if (emailError || nameError || pwError || confirmError) return;
+    if (emailError || nameError || pwError || confirmError || (mode === 'signup' && (!legalReady || agreeError))) return;
     if (captchaSiteKey && !captcha) { setError('أكمل خطوة التحقق أولًا.'); return; }
     submitting.current = true; setBusy(true);
     let navigating = false;
@@ -58,7 +62,7 @@ export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: st
       } else {
         const { data, error: signUpError } = await auth.signUp({
           email: email.trim(), password,
-          options: { ...(captchaSiteKey ? { captchaToken: captcha } : {}), data: { full_name: fullName.trim() }, emailRedirectTo: `${window.location.origin}/access?next=${encodeURIComponent(next)}` },
+          options: { ...(captchaSiteKey ? { captchaToken: captcha } : {}), data: { full_name: fullName.trim(), accepted_legal_privacy: legal.privacy?.id, accepted_legal_terms: legal.terms?.id }, emailRedirectTo: `${window.location.origin}/access?next=${encodeURIComponent(next)}` },
         });
         if (signUpError) {
           setError(signUpError.status === 429 ? 'محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.'
@@ -115,10 +119,16 @@ export function LearnerEmailAuth({ enabled, next }: { enabled: boolean; next: st
         <input id="learner-confirm" type={showPassword ? 'text' : 'password'} autoComplete="new-password" dir="ltr" required maxLength={128} value={confirm} onChange={e => setConfirm(e.target.value)} aria-invalid={Boolean(show(confirmError))} aria-describedby="learner-confirm-error" />
         <p id="learner-confirm-error" className="field-validation-error" aria-live="polite">{show(confirmError)}</p>
         <p className="hint">10 أحرف على الأقل، وتتضمن حرفًا ورقمًا.</p></div>}
+      {mode === 'signup' && (legalReady
+        ? <div className="staff-auth-field"><label className="staff-auth-consent" htmlFor="learner-agree">
+            <input id="learner-agree" type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} aria-invalid={Boolean(show(agreeError))} aria-describedby="learner-agree-error" />
+            <span>قرأت <Link href="/terms" target="_blank">الشروط والأحكام</Link> و<Link href="/privacy" target="_blank">سياسة الخصوصية</Link> وأوافق عليهما.</span></label>
+          <p id="learner-agree-error" className="field-validation-error" aria-live="polite">{show(agreeError)}</p></div>
+        : <div className="notice" role="status">إنشاء الحسابات الجديدة غير متاح حاليًا حتى تُعتمد سياسة الخصوصية والشروط والأحكام. إن كان لديك حساب فسجّل الدخول.</div>)}
       {captchaSiteKey && <div className="staff-auth-captcha">
         <Turnstile key={captchaKey} siteKey={captchaSiteKey} onSuccess={setCaptcha} onExpire={() => setCaptcha('')} onError={() => { setCaptcha(''); setError('تعذر تحميل خطوة التحقق. أعد تحميل الصفحة للمحاولة مجددًا.'); }} options={{ language: 'ar', size: 'compact' }} />
       </div>}
-      <button className="button" type="submit" disabled={busy || Boolean(captchaSiteKey && !captcha)}>{busy ? 'جارٍ المتابعة…' : mode === 'signin' ? 'دخول' : 'إنشاء الحساب'}</button>
+      <button className="button" type="submit" disabled={busy || Boolean(captchaSiteKey && !captcha) || (mode === 'signup' && !legalReady)}>{busy ? 'جارٍ المتابعة…' : mode === 'signin' ? 'دخول' : 'إنشاء الحساب'}</button>
     </form>
     <div role="status" aria-live="polite" className="staff-auth-feedback">{error && <p className="form-error">{error}</p>}{message && <p>{message}</p>}</div>
     {mode === 'signin' && <p className="staff-auth-help"><Link href="/forgot-password?portal=learner">نسيت كلمة المرور؟</Link></p>}

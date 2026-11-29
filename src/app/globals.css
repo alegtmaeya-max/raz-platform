@@ -154,3 +154,5 @@ p{color:var(--muted)}
 .course-hero-tags{display:flex;flex-wrap:wrap;gap:.5rem;margin-block-start:1rem}
 .booking-note{padding:.85rem 1rem;border-radius:var(--radius-sm);background:var(--soft);color:var(--deep);font-size:.95rem}
 .booking-center{text-align:center}
+.legal-text{max-width:48rem}.legal-text h2{margin-block:1.5rem .5rem;font-size:1.25rem}.legal-text h3{margin-block:1.25rem .5rem;font-size:1.1rem}
+.legal-text p,.legal-text li{line-height:1.95}.legal-text p{margin-block:.5rem}.legal-text ul,.legal-text ol{margin-block:.5rem;padding-inline-start:1.5rem}.legal-text li+li{margin-block-start:.35rem}
