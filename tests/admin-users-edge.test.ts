@@ -55,7 +55,7 @@ test('create: a denied caller never reaches Auth; database errors become fixed t
 test('create: when the database cannot finish, the password is withheld and the account id is reported',async()=>{
   const {deps}=harness({rpc:(name)=>name==='admin_users_finish_create'?{data:null,error:{code:'22023'}}:undefined});
   const res=await json(await handleAdminUsers(post({action:'create',email:'a@example.test',full_name:'سارة محمد',roles:[]}),deps));
-  assert.equal(res.status,502);assert.deepEqual(res.body,{error:'finish_failed',user_id:ID});
+  assert.equal(res.status,502);assert.deepEqual(res.body,{error:'finish_failed',user_id:ID,reason:'22023'});
   assert.equal('temporary_password' in res.body,false);
 });
 

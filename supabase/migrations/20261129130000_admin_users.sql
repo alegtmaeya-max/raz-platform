@@ -40,6 +40,28 @@ begin
 end;
 $$;
 
+-- Auth may write app metadata after the row exists, so the flag is applied on insert (above) and on metadata update.
+-- It only ever applies to a brand-new account with no roles, and it re-captures the password fingerprint so that the
+-- temporary password is the one the account must replace.
+create function private.flag_temporary_password(target uuid) returns void
+language sql volatile security definer set search_path='' as $$
+  update private.access_subjects s set must_change_password=true,password_marker=private.password_fingerprint(target),updated_at=now()
+  where s.user_id=target and s.created_at>now()-interval '5 minutes'
+    and coalesce((select u.raw_app_meta_data->>'raz_temp_password' from auth.users u where u.id=target),'')='true'
+    and not exists(select 1 from private.staff_role_grants g where g.user_id=target)
+    and not exists(select 1 from private.audit_events a where a.target_user_id=target and a.action='users.create');
+$$;
+create function private.handle_user_app_metadata() returns trigger
+language plpgsql security definer set search_path='' as $$
+begin
+  perform private.flag_temporary_password(new.id);
+  return new;
+end;
+$$;
+create trigger on_auth_user_app_metadata after update of raw_app_meta_data,encrypted_password on auth.users
+  for each row when (new.raw_app_meta_data->>'raz_temp_password' is not distinct from 'true')
+  execute function private.handle_user_app_metadata();
+
 -- While the flag is set the account is not "active" for any purpose.
 create or replace function private.subject_active() returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -187,6 +209,7 @@ declare clean_name text; picked text; subject private.access_subjects%rowtype;
 begin
   perform private.lock_admin_mutation('users.manage');
   clean_name:=private.users_clean_name(full_name);
+  perform private.flag_temporary_password(new_user);
   select * into subject from private.access_subjects s where s.user_id=new_user;
   if not found or not subject.must_change_password or subject.created_at<now()-interval '5 minutes'
     or exists(select 1 from private.staff_role_grants g where g.user_id=new_user)
@@ -430,7 +453,7 @@ create function public.admin_trainees_export(search_text text default '',status_
   returns table(full_name text,email text,phone text,status text,created_at timestamptz,last_sign_in_at timestamptz,enrollments integer)
   language sql volatile set search_path='' as $$ select * from private.admin_trainees_export(search_text,status_filter); $$;
 
-revoke all on function private.password_fingerprint(uuid),private.account_password_changed(),private.users_rate_limit(),
+revoke all on function private.flag_temporary_password(uuid),private.handle_user_app_metadata(),private.password_fingerprint(uuid),private.account_password_changed(),private.users_rate_limit(),
   private.users_guard_target(uuid,boolean),private.users_clean_email(text),private.users_clean_name(text),
   private.admin_users_check_create(text,text,text[]),private.admin_users_finish_create(uuid,text,text[]),
   private.admin_users_prepare_password(uuid),private.admin_users_check_email(uuid,text),private.admin_users_finish_email(uuid,text),

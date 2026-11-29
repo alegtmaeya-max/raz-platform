@@ -123,6 +123,21 @@ test('creating an account checks the email, the name and the roles, then finishe
     assert.equal((await db.query<any>('select full_name from public.profiles where id=$1',[created])).rows[0].full_name,'سارة محمد');
     assert.deepEqual((await db.query<any>('select role_name,grant_reason from private.staff_role_grants where user_id=$1',[created])).rows,[{role_name:'trainer',grant_reason:null}]);
     assert.equal((await audit(db,'users.create')).length,1);
+    // Auth may write the app metadata after the row exists: the account is flagged then, and finish still works.
+    const late='44444444-4444-4444-8444-444444444444';
+    await db.exec('reset role');
+    await db.query(`insert into auth.users(id,email,email_confirmed_at,encrypted_password) values($1,'late.person@example.test',now(),'hash-late')`,[late]);
+    assert.equal((await db.query<any>('select must_change_password from private.access_subjects where user_id=$1',[late])).rows[0].must_change_password,false);
+    await db.query(`update auth.users set raw_app_meta_data='{"raz_temp_password":"true"}' where id=$1`,[late]);
+    const flagged=(await db.query<any>('select must_change_password,password_marker from private.access_subjects where user_id=$1',[late])).rows[0];
+    assert.equal(flagged.must_change_password,true);assert.ok(flagged.password_marker);
+    await asUser(db,1,ADMIN);
+    await rpc(db,'admin_users_finish_create($1,$2,$3)',[late,'حساب متأخر',[]]);
+    // An established account (older than the creation window) can never be flagged this way.
+    await db.exec('reset role');
+    await db.query(`update private.access_subjects set created_at=now()-interval '1 hour',must_change_password=false where user_id=$1`,[userId(3)]);
+    await db.query(`update auth.users set raw_app_meta_data='{"raz_temp_password":"true"}' where id=$1`,[userId(3)]);
+    assert.equal((await db.query<any>('select must_change_password from private.access_subjects where user_id=$1',[userId(3)])).rows[0].must_change_password,false);
     // Not repeatable, and not usable on an existing account.
     await asUser(db,1,ADMIN);
     await assert.rejects(rpc(db,'admin_users_finish_create($1,$2,$3)',[created,'اسم آخر',[]]),/Account unavailable/);

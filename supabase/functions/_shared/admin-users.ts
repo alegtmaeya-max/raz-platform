@@ -80,7 +80,7 @@ export async function handleAdminUsers(request: Request, deps: AdminUsersDeps): 
     const userId = created.data.user.id;
     const finished = await deps.caller.rpc('admin_users_finish_create', { new_user: userId, full_name: name, role_names: roles });
     // The account exists and is locked behind its temporary password; the password is withheld because roles are not in place.
-    if (finished.error) return Response.json({ error: 'finish_failed', user_id: userId }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
+    if (finished.error) return Response.json({ error: 'finish_failed', user_id: userId, reason: /^[0-9A-Z]{5}$/.test(String(finished.error.code)) ? finished.error.code : 'unknown' }, { status: 502, headers: { 'Cache-Control': 'no-store' } });
     return ok({ user_id: userId, email: cleanEmail, temporary_password: password });
   }
 

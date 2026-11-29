@@ -424,7 +424,7 @@ async function main() {
     check(await sql(`select count(*) from auth.users where email='${email}'`) === '0', 'edge-denied-create-must-not-create');
     // Create: temporary password shown once, account locked until it is changed.
     const created = await asAdmin({ action: 'create', email, full_name: 'حساب تجريبي مؤقت', roles: [] });
-    check(created.status === 200 && created.data?.ok === true, `edge-create-succeeds (status ${created.status}, ${typeof created.data?.error === 'string' ? created.data.error : 'no-error-token'})`);
+    check(created.status === 200 && created.data?.ok === true, `edge-create-succeeds (status ${created.status}, ${typeof created.data?.error === 'string' ? created.data.error : 'no-error-token'}${typeof created.data?.reason === 'string' ? ` ${created.data.reason}` : ''})`);
     const temporary = created.data.temporary_password;
     check(/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/.test(temporary), 'edge-temporary-password-format');
     const duplicate = await asAdmin({ action: 'create', email: email.toUpperCase(), full_name: 'حساب تجريبي مؤقت', roles: [] });
