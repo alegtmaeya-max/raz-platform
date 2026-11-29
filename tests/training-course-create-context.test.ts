@@ -38,7 +38,7 @@ test('course create context returns only categories and enforces training admini
     assert.equal(JSON.stringify(context).includes('Unrelated course title'), false);
 
     await asUser(db, 1, { aal: 'aal2' });
-    await assert.rejects(rpc(db, 'training_course_create_context()'), /Training administration access denied/);
+    assert.ok(await rpc(db, 'training_course_create_context()')); // 2026-11-29: a system administrator now passes every role check.
     await asAnon(db);
     await assert.rejects(rpc(db, 'training_course_create_context()'), /permission denied/);
   } finally {

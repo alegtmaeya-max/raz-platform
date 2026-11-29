@@ -70,7 +70,7 @@ test('training overview returns only bounded dashboard data with accurate totals
     assert.equal('assignments' in overview, false);
 
     await asUser(db, 1, { aal: 'aal2' });
-    await assert.rejects(rpc(db, 'training_overview()'), /Training administration access denied/);
+    assert.ok(await rpc(db, 'training_overview()')); // 2026-11-29: a system administrator now passes every role check.
     await asAnon(db);
     await assert.rejects(rpc(db, 'training_overview()'), /permission denied/);
   } finally {

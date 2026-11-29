@@ -15,6 +15,12 @@
 - **اختبار:** مدير النظام يستدعي كل RPC إداري ويصل لكل صفحة؛ غير المدير لا تتغير حقوقه (مصفوفة).
 - هذا الجزء مؤقت بنيويًا: الجزء ٣ يحلّ محله بـ`has_permission` ومدير النظام يبقى «كل الصلاحيات ضمنيًا».
 
+### نتيجة التنفيذ (PR الجزء ١)
+- ترحيل `20261129110000_system_admin_all_access.sql` (غير مطبّق على dev/qa): `has_staff_role` و`is_assigned_trainer`.
+- الواجهة: `hasStaffRole` في `src/lib/access/types.ts` تُستعمل في `staffAccessDecision` والشريط الجانبي واللوحة والتدقيق؛ أُزيل تنبيه «إدارة الدورات غير مفعّلة لحسابك» لأنه لم يعد صحيحًا.
+- **اختبارات قديمة عُدّلت عمدًا** لأنها كانت تفترض رفض مدير النظام من أقسام التدريب (10 اختبارات في: m2-review، product-activities، product-report، training-audit-defaults، training-course-create-context، training-course-page، training-course-workspace، training-database، training-offering-workspace، training-overview): صار المدير مسموحًا، وبقي الرفض للمدرب والمتدرب والدعم والزائر. اختبار جديد `system-admin-access.test.ts` يثبت الوصول لكل الأقسام وبقاء حدود بقية الأدوار وأن الحساب المعطّل لا يستفيد.
+- **أثر يحتاج علمك:** المدير يستطيع الآن تنفيذ إجراءات المدرب (تسجيل الحضور وتصحيح الواجبات) على أي دفعة، وإصدار الشهادات (مع بقاء منع الإصدار لنفسه).
+
 ## الجزء ٣ — أدوار وصلاحيات مرنة
 - **جداول:** `private.permission_catalog(key, group_key, label_ar)` (مرآة لقائمة الكود، واختبار يثبت التطابق)، `private.roles(name, label_ar, description, is_system, active)`، `private.role_permissions(role_name, permission_key)`؛ و`staff_role_grants.role_name` تصبح مفتاحًا أجنبيًا إلى `roles` بدل القيد الثابت. أدوار النظام الخمسة تُزرع بنفس صلاحياتها الحالية تمامًا ولا تُحذف.
 - **الدالة:** `private.has_permission(key)` = موثّق ونشط وإما `system_admin` أو دور فعّال يحمل المفتاح. `access_context` تعيد `permissions[]` الفعلية. يُستبدل كل `has_staff_role` بفحص صلاحية وفق **مصفوفة مكافئة** يثبتها اختبار على الأدوار الخمسة.

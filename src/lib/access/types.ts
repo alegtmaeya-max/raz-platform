@@ -19,6 +19,10 @@ export type ActionResult = { error?: string; message?: string; mfa?: boolean };
 export function isDefinitivelyInvalidSession(error: { name?: string; code?: string } | null): boolean {
   return Boolean(error && (error.name === 'AuthSessionMissingError' || error.code === 'bad_jwt' || error.code === 'user_not_found'));
 }
+/** System administrators pass every role check (owner decision 2026-11-29); mirrors private.has_staff_role in the database. */
+export function hasStaffRole(context: Pick<AccessContext, 'roles'>, role: StaffRole): boolean {
+  return context.roles.includes('system_admin') || context.roles.includes(role);
+}
 export function isStaffRole(value: string): value is StaffRole {
   return (STAFF_ROLES as readonly string[]).includes(value);
 }
@@ -45,7 +49,7 @@ export function staffAccessDecision(context: AccessContext | null, role?: StaffR
   if (!context.roles.length) return 'forbidden';
   // Email and password only (owner decision 2026-11-15); staff_verified = active session + confirmed work email.
   if (!context.staff_verified) return 'forbidden';
-  if (role && !context.roles.includes(role)) return 'forbidden';
+  if (role && !hasStaffRole(context, role)) return 'forbidden';
   if (recent && !context.mfa_recent) return 'reauth';
   return 'allow';
 }

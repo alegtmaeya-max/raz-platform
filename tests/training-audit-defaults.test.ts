@@ -110,7 +110,7 @@ test('automatic reasons and one-step publishing do not bypass real staff roles o
   try {
     const data = await drafts(db);
     const count = (await audit(db)).length;
-    for (const n of [1, 3]) {
+    for (const n of [3]) {
       await asUser(db, n, { aal: 'aal2', metadata: { role: 'training_admin' } });
       await assert.rejects(save(db, 'category', { name: 'Denied', slug: 'denied' }), /Training administration access denied/);
       await assert.rejects(publish(db, data.offering, data.course), /Training administration access denied/);

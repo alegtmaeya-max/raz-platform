@@ -59,7 +59,7 @@ async function publishable(db: PGlite) {
 test('M2 denies non-training roles, forged metadata, stale/revoked sessions and all direct private access', async () => {
   const db = await fixture();
   try {
-    for (const n of [1, 3, 4, 5, 7]) {
+    for (const n of [3, 4, 5, 7]) {
       await asUser(db, n, { aal: 'aal2', metadata: { role: 'training_admin' } });
       await assert.rejects(workspace(db), /Training administration access denied/);
       await assert.rejects(save(db, 'category', { name: 'Blocked', slug: 'blocked' }), /Training administration access denied/);
