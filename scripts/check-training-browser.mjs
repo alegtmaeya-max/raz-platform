@@ -231,7 +231,8 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       await visitor.goto(appOrigin + '/courses/browser-qa-course');
       await visitor.getByRole('heading', { name: 'النسخة الأحدث المحفوظة', exact: true }).waitFor();
     });
-    for (const role of ['admin', 'trainer', 'unassigned', 'lifecycle']) {
+    // A system administrator sees everything since package 8 (part 1), so only non-administrators are denied.
+    for (const role of ['trainer', 'unassigned', 'lifecycle']) {
       await caseOf(`${role}-cannot-administer-training`, async () => {
         const denied = await pageFor(role);
         await denied.goto(appOrigin + '/admin/training');
