@@ -31,7 +31,7 @@ export default async function CertificatePage({ params }: { params: Promise<{ id
         <p>المنعقدة من {formatMakkahDate(s.offering_starts_at)} إلى {formatMakkahDate(s.offering_ends_at)}</p>
       </div>
       <footer>
-        <div><p>تاريخ الإصدار: {formatMakkahDate(certificate.issued_at)}</p><p>رمز التحقق: <code dir="ltr">{formatCertificateCode(certificate.verification_code)}</code></p><p>للتحقق امسح الرمز أو افتح صفحة التحقق في موقع المركز.</p></div>
+        <div><p>تاريخ الإصدار: {formatMakkahDate(certificate.issued_at)}</p>{certificate.certificate_number && <p>رقم الشهادة: <code dir="ltr">{certificate.certificate_number}</code></p>}<p>رمز التحقق: <code dir="ltr">{formatCertificateCode(certificate.verification_code)}</code></p><p>للتحقق امسح الرمز أو افتح صفحة التحقق في موقع المركز.</p></div>
         <div className="certificate-qr" role="img" aria-label="رمز QR لصفحة التحقق من الشهادة" dangerouslySetInnerHTML={{ __html: qr }} />
       </footer>
     </article>
