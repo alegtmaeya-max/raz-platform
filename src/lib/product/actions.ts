@@ -31,7 +31,7 @@ export async function enrollFree(_: ProductResult, form: FormData): Promise<Prod
 }
 export async function configureRegistration(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return failure('55000');
-  const { db } = await requireStaff('training_admin');
+  const { db } = await requireStaff('registrations.manage');
   const version = Number(value(form, 'version'));
   const title = value(form, 'title'), body = value(form, 'body'), reason = value(form, 'reason');
   if (!Number.isSafeInteger(version) || version < 1 || title.length < 3 || title.length > 180 || body.length < 20 || body.length > 20000 || reason.length < 3 || reason.length > 500) return failure();

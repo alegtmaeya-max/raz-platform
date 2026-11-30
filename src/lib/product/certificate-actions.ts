@@ -19,7 +19,7 @@ export async function issueCertificate(_: ProductResult, form: FormData): Promis
   if (!productModulesEnabled()) return failure('55000');
   const offering = value(form, 'offering_id'), enrollment = value(form, 'enrollment_id'), reason = value(form, 'reason');
   if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(enrollment) || !validReason(reason)) return { error: 'اكتب سببًا واضحًا للإصدار من 3 إلى 500 حرف.' };
-  const { db } = await requireStaff('training_admin');
+  const { db } = await requireStaff('certificates.issue');
   const { data, error } = await db.rpc('certificate_issue', { target_enrollment: enrollment, reason });
   if (error || !data || typeof data.verification_code !== 'string') return failure(error?.code);
   revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`); revalidatePath('/my-courses/certificates');
@@ -31,7 +31,7 @@ export async function revokeCertificate(_: ProductResult, form: FormData): Promi
   const offering = value(form, 'offering_id'), certificate = value(form, 'certificate_id'), reason = value(form, 'reason');
   if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(certificate) || !validReason(reason)) return { error: 'اكتب سبب الإلغاء من 3 إلى 500 حرف.' };
   if (form.get('confirm') !== 'on') return { error: 'أكد أن الإلغاء سيظهر في صفحة التحقق العامة.' };
-  const { db } = await requireStaff('training_admin');
+  const { db } = await requireStaff('certificates.issue');
   const { error } = await db.rpc('certificate_revoke', { target_certificate: certificate, reason });
   if (error) return failure(error.code);
   revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`); revalidatePath('/my-courses/certificates');

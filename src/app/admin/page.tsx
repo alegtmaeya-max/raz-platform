@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireStaff } from '@/lib/access/server';
-import { ROLE_LABELS, hasStaffRole } from '@/lib/access/types';
+import { hasPermission, roleLabel } from '@/lib/access/types';
 import { productModulesEnabled } from '@/lib/product/config';
 import { readTrainingOverview } from '@/lib/training/server';
 import { makkahDate } from '@/components/training/display';
@@ -37,8 +37,8 @@ function sessionTime(value: string) {
 export default async function WorkspaceHome() {
   const { db, context } = await requireStaff();
   const roles = context.roles;
-  const trainingAdmin = hasStaffRole(context, 'training_admin');
-  const trainer = hasStaffRole(context, 'trainer');
+  const trainingAdmin = hasPermission(context, 'training.manage');
+  const trainer = hasPermission(context, 'trainer.portal');
   const product = productModulesEnabled();
   const [overview, attentionResult] = await Promise.all([
     trainingAdmin ? readTrainingOverview() : Promise.resolve(null),
@@ -60,13 +60,13 @@ export default async function WorkspaceHome() {
     ...(trainingAdmin ? [{ href: '/admin/training/courses/new', title: 'إضافة دورة جديدة', hint: 'خطوات موجّهة حتى النشر' }] : []),
     ...(trainingAdmin ? [{ href: '/admin/training/courses', title: 'إضافة موعد لدورة', hint: 'اختر الدورة ثم أضف الموعد' }] : []),
     ...(sessions.length ? [{ href: offeringHref(sessions[0].offering_id, 'attendance'), title: 'تسجيل الحضور', hint: `${sessions[0].course_title} · ${sessionDay(sessions[0].starts_at, now)}` }] : trainer && !trainingAdmin ? [{ href: '/trainer', title: 'دفعاتي كمدرب', hint: 'الحضور والتصحيح' }] : []),
-    ...(hasStaffRole(context, 'support') && product ? [{ href: '/admin/support', title: 'رسائل المتدربين', hint: 'الرد على الاستفسارات' }] : []),
-    ...(roles.includes('system_admin') ? [{ href: '/admin/accounts', title: 'إضافة عضو للفريق', hint: 'الحسابات والصلاحيات' }] : []),
+    ...(hasPermission(context, 'support.reply') && product ? [{ href: '/admin/support', title: 'رسائل المتدربين', hint: 'الرد على الاستفسارات' }] : []),
+    ...(hasPermission(context, 'users.view') ? [{ href: '/admin/accounts', title: 'إضافة عضو للفريق', hint: 'الحسابات والصلاحيات' }] : []),
   ].slice(0, 3);
 
   return <div className="home">
     <div className="home-heading">
-      <div><span className="eyebrow">مساحة عملك · {today(now)}</span><h1>{greeting(now)}</h1><p>{roles.map(role => ROLE_LABELS[role]).join('، ')}</p></div>
+      <div><span className="eyebrow">مساحة عملك · {today(now)}</span><h1>{greeting(now)}</h1><p>{roles.map(role => roleLabel(context, role)).join('، ')}</p></div>
     </div>
 
     {actions.length > 0 && <nav className="home-actions" aria-label="إجراءات سريعة">{actions.map(action => <Link key={action.title} href={action.href}>

@@ -2,6 +2,7 @@ import 'server-only';
 import { redirect } from 'next/navigation';
 import { serverSupabase } from '@/lib/supabase/server';
 import { isDefinitivelyInvalidSession, parseAccessContext, staffAccessDecision, type AccessContext, type StaffRole } from './types';
+import type { Permission } from './permissions';
 
 type Database = NonNullable<Awaited<ReturnType<typeof serverSupabase>>>;
 export type AccessResult = { kind: 'session'; db: Database; context: AccessContext }
@@ -30,11 +31,12 @@ export async function readAccess(): Promise<AccessResult> {
   } catch { return unavailable('transport'); }
 }
 
-export async function requireStaff(role?: StaffRole) {
+/** `requirement` is a permission key (preferred) or a legacy role name; a system administrator passes both. */
+export async function requireStaff(requirement?: StaffRole | Permission) {
   const access = await readAccess();
   if (access.kind === 'unavailable') throw new Error('Staff access could not be verified');
   if (access.kind !== 'session') redirect('/staff/access');
-  const decision = staffAccessDecision(access.context, role);
+  const decision = staffAccessDecision(access.context, requirement);
   if (decision === 'login') redirect('/staff/access?session=expired');
   if (decision === 'disabled') redirect('/access-denied?reason=disabled&portal=staff');
   if (decision === 'forbidden') redirect('/access-denied?portal=staff');

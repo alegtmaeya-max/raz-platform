@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
+import { hasPermission } from '@/lib/access/types';
 import { requireStaff } from '@/lib/access/server';
 import { LEGAL_DOC_LABELS, LEGAL_DOC_TYPES, parseLegalDocument, type LegalDocType } from '@/lib/legal/documents-data';
 import { LegalText } from '@/components/legal/legal-text';
@@ -14,7 +15,7 @@ export default async function LegalVersion({ params }: { params: Promise<{ kind:
   const wanted = Number(version);
   if (!(LEGAL_DOC_TYPES as readonly string[]).includes(kind) || !Number.isSafeInteger(wanted) || wanted < 1) notFound();
   const { db, context } = await requireStaff();
-  if (!context.roles.includes('system_admin') && !context.roles.includes('training_admin')) redirect('/access-denied?portal=staff');
+  if (!hasPermission(context, 'legal.manage')) redirect('/access-denied?portal=staff');
   const { data, error } = await db.rpc('legal_admin_version', { kind, wanted });
   if (error) throw new Error('Legal version unavailable');
   const document = parseLegalDocument(data);

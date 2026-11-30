@@ -9,7 +9,7 @@ import '@/components/product/product.css';
 export const dynamic = 'force-dynamic';
 export default async function Operations() {
   if (!productModulesEnabled()) notFound();
-  const { db } = await requireStaff('training_admin');
+  const { db } = await requireStaff('registrations.manage');
   const [{ data, error }, overview] = await Promise.all([db.rpc('registration_settings_read'), readTrainingOverview()]);
   if (error || !data) throw new Error('Registration settings unavailable');
   const settings = data as { version: number; enabled: boolean; policy: { title: string; body: string } | null };

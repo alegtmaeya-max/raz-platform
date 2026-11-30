@@ -89,7 +89,7 @@ test('training accepts null and blank reasons, preserves explicit legacy reasons
     assert.equal(logs.filter((event) => event.reason.startsWith('سجل تلقائي: ')).length, 3);
     assert.equal(logs.filter((event) => event.reason === 'Legacy approved catalog adjustment').length, 1);
     await asUser(db, 1, { aal: 'aal2' });
-    await assert.rejects(db.query('select public.admin_set_role($1,$2,true,$3)', [userId(3), 'support', '']), /reason/i);
+    await assert.rejects(db.query('select public.admin_set_account_status($1,false,$2)', [userId(3), '']), /reason/i); // security-action reasons stay required; role grants take an optional note since 2026-11-29
     await db.exec('reset role;');
     const wrappers = (await db.query<{ proname: string; pronargdefaults: number; prosecdef: boolean; anonymous: boolean }>(`
       select p.proname,p.pronargdefaults,p.prosecdef,has_function_privilege('anon',p.oid,'execute') as anonymous

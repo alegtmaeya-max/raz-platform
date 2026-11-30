@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { hasPermission } from '@/lib/access/types';
 import { requireStaff } from '@/lib/access/server';
 import { parseOrganization } from '@/lib/organization-data';
 import { saveOrganization } from '@/lib/organization-actions';
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function OrganizationSettings() {
   const { db, context } = await requireStaff();
-  if (!context.roles.includes('system_admin') && !context.roles.includes('training_admin')) redirect('/access-denied?portal=staff');
+  if (!hasPermission(context, 'settings.manage')) redirect('/access-denied?portal=staff');
   const { data, error } = await db.rpc('organization_public');
   const org = parseOrganization(data);
   if (error || !org) throw new Error('Organization settings unavailable');

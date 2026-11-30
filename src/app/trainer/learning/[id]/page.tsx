@@ -7,6 +7,6 @@ import { Activities } from '@/components/product/activities';
 import '@/components/product/product.css';
 export const dynamic='force-dynamic';
 export default async function TrainerLearning({params}:{params:Promise<{id:string}>}) {
-  await requireStaff('trainer');const {id}=await params;const workspace=await readLearning(id,'staff');
+  await requireStaff('trainer.portal');const {id}=await params;const workspace=await readLearning(id,'staff');
   return <div className="product-shell"><Link href="/trainer">دفعاتي</Link><h1>مساحة تعلم الدفعة</h1><LearningPanel offering={id} workspace={workspace}/><Assessments offering={id} portal="staff" learners={workspace.learners}/><Activities offering={id} portal="trainer"/></div>;
 }

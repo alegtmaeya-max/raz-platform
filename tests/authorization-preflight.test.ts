@@ -10,7 +10,7 @@ async function permissions(db: PGlite) {
     has_function_privilege('authenticated',p.oid,'EXECUTE') as authenticated,
     has_function_privilege('service_role',p.oid,'EXECUTE') as service_role
     from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-    where n.nspname='private' and p.proname in
+    where n.nspname='private' and p.pronargs=0 and p.proname in
       ('lock_admin_mutation','lock_training_mutation','revoke_current_session')
     order by p.proname`)).rows;
 }

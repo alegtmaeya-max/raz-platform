@@ -12,7 +12,7 @@ type Detail=Ticket&{messages:{id:string;staff_reply:boolean;body:string;created_
 const status={open:'مفتوحة',waiting:'بانتظار رد صاحب التذكرة',closed:'مغلقة'};
 export async function SupportList({staff=false,before}:{staff?:boolean;before?:string}) {
   if(!productModulesEnabled()||(before&&!UUID_PATTERN.test(before)))notFound();
-  const {db}=staff?await requireStaff('support'):await requireLearner();
+  const {db}=staff?await requireStaff('support.reply'):await requireLearner();
   const {data,error}=await db.rpc('support_list',{staff_view:staff,before_id:before??null});
   if(error||!Array.isArray(data))throw new Error('Support list unavailable');
   const items=data.slice(0,50) as Ticket[],root=staff?'/admin/support':'/help';
@@ -23,7 +23,7 @@ export async function SupportList({staff=false,before}:{staff?:boolean;before?:s
   </div>;
 }
 export async function SupportDetail({id,staff=false}:{id:string;staff?:boolean}) {
-  if(!productModulesEnabled()||!UUID_PATTERN.test(id))notFound();const {db}=staff?await requireStaff('support'):await requireLearner();
+  if(!productModulesEnabled()||!UUID_PATTERN.test(id))notFound();const {db}=staff?await requireStaff('support.reply'):await requireLearner();
   const {data,error}=await db.rpc('support_read',{target_ticket:id,staff_view:staff});
   if(error?.code==='42501'||!data)notFound();if(error||!Array.isArray(data.messages))throw new Error('Support ticket unavailable');
   const t=data as Detail;

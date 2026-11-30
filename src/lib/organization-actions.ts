@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { hasPermission } from '@/lib/access/types';
 import { requireStaff } from '@/lib/access/server';
 import { ORGANIZATION_TAG } from '@/lib/organization';
 import type { ProductResult } from '@/lib/product/types';
@@ -9,7 +10,7 @@ const value = (form: FormData, key: string) => typeof form.get(key) === 'string'
 
 export async function saveOrganization(_: ProductResult, form: FormData): Promise<ProductResult> {
   const { db, context } = await requireStaff();
-  if (!context.roles.includes('system_admin') && !context.roles.includes('training_admin')) redirect('/access-denied?portal=staff');
+  if (!hasPermission(context, 'settings.manage')) redirect('/access-denied?portal=staff');
   const version = Number(value(form, 'version'));
   const name = value(form, 'name'), tagline = value(form, 'tagline'), email = value(form, 'support_email'), phone = value(form, 'phone');
   const address = value(form, 'address'), hours = value(form, 'working_hours'), reason = value(form, 'reason');
