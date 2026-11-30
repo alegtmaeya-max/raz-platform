@@ -36,9 +36,9 @@ test('the permission list in the code mirrors the database catalog and every key
       for(const m of text.matchAll(/(?:has_permission|lock_admin_mutation|lock_training_mutation)\('([a-z]+\.[a-z_]+)'\)/g))literals.add(m[1]);
     }
     for(const key of literals)assert.ok((PERMISSION_KEYS as readonly string[]).includes(key),`unknown permission ${key}`);
-    // Role-name checks remain only where the rule is about the system_admin role itself (granting it, and the trainer scope shortcut).
+    // Role-name checks remain only where the rule is about the system_admin role itself (granting or managing it, and the trainer scope shortcut).
     const left=(await db.query<any>("select p.proname from pg_proc p join pg_namespace s on s.oid=p.pronamespace where s.nspname in ('private','public') and p.prosrc like '%has_staff_role(''%' order by 1")).rows.map((r:any)=>r.proname);
-    assert.deepEqual(left,['admin_set_role','is_assigned_trainer']);
+    assert.deepEqual(left,['admin_set_role','admin_users_check_create','admin_users_check_status','admin_users_finish_create','is_assigned_trainer','users_guard_target']);
   }finally{await db.close();}
 });
 

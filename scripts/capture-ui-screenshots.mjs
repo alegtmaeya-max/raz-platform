@@ -36,6 +36,8 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering 
     ['training', '18b-organization', '/admin/organization'],
     ['admin', '19-team', '/admin/accounts'],
     ['admin', '21-roles', '/admin/roles'],
+    ['admin', '22-users', '/admin/users'],
+    ['admin', '23-users-new', '/admin/users/new'],
     ['admin', '19b-audit', '/admin/audit'],
     ['admin', '19c-security', '/admin/security'],
     ['trainer', '20-trainer', '/trainer'],

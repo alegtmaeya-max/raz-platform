@@ -409,6 +409,69 @@ async function main() {
     expectDenied(await rpc(session.access_token, 'admin_search_accounts'));
     expectDenied(await rpc(await token(people.learner), 'training_workspace'));
   });
+  await caseOf('admin-users-edge-function-lifecycle-through-real-auth', async () => {
+    const edge = (accessToken, body) => request('/functions/v1/admin-users', accessToken, body);
+    const asAdmin = async (body) => edge(await token(people.admin), body); // the 60 s test tokens expire mid-case
+    const unique = randomBytes(5).toString('hex');
+    const email = `edge-created-${unique}@example.test`;
+    // Only an administrator with users.manage may call it; nobody else reaches Auth.
+    for (const name of ['learner', 'training']) {
+      const denied = await edge(await token(people[name]), { action: 'create', email, full_name: 'حساب تجريبي', roles: [] });
+      check(denied.status === 403 && denied.data?.error === 'db_42501', 'edge-create-requires-users-manage');
+    }
+    const anonymous = await edge(publicKey, { action: 'create', email, full_name: 'حساب تجريبي', roles: [] });
+    check(anonymous.status === 401 || anonymous.status === 403, 'edge-rejects-anon-key');
+    check(await sql(`select count(*) from auth.users where email='${email}'`) === '0', 'edge-denied-create-must-not-create');
+    // Create: temporary password shown once, account locked until it is changed.
+    const created = await asAdmin({ action: 'create', email, full_name: 'حساب تجريبي مؤقت', roles: [] });
+    check(created.status === 200 && created.data?.ok === true, `edge-create-succeeds (status ${created.status}, ${typeof created.data?.error === 'string' ? created.data.error : 'no-error-token'}${typeof created.data?.reason === 'string' ? ` ${created.data.reason}` : ''})`);
+    const temporary = created.data.temporary_password;
+    check(/^[A-Za-z2-9]{4}-[A-Za-z2-9]{4}-[A-Za-z2-9]{4}$/.test(temporary), 'edge-temporary-password-format');
+    const duplicate = await asAdmin({ action: 'create', email: email.toUpperCase(), full_name: 'حساب تجريبي مؤقت', roles: [] });
+    check(duplicate.status === 409, 'edge-duplicate-email-conflict');
+    const newcomer = { id: created.data.user_id, email, password: temporary, client: client() };
+    await fixtureSignIn(newcomer, 'edge-created-account-signin');
+    const lockedToken = await token(newcomer);
+    const lockedContext = expectOk(await rpc(lockedToken, 'access_context'));
+    check(lockedContext.must_change_password === true && lockedContext.roles.length === 0 && lockedContext.permissions.length === 0, 'temporary-password-locks-context');
+    expectDenied(await rpc(lockedToken, 'training_workspace'));
+    check((await rpc(lockedToken, 'account_password_changed')).status >= 400, 'password-flag-needs-real-change');
+    const own = await newcomer.client.auth.updateUser({ password: `Changed-${unique}-9x` });
+    success(own, 'edge-created-account-password-change');
+    expectOk(await rpc(await token(newcomer), 'account_password_changed'));
+    check(expectOk(await rpc(await token(newcomer), 'access_context')).must_change_password === false, 'password-flag-clears-after-change');
+    // Reset: the old password stops working, sessions end, the new temporary password locks the account again.
+    const reset = await asAdmin({ action: 'set_password', user_id: newcomer.id });
+    check(reset.status === 200 && /^[A-Za-z2-9]{4}-/.test(reset.data?.temporary_password), `edge-set-password-succeeds (status ${reset.status}, ${typeof reset.data?.error === 'string' ? reset.data.error : 'no-error-token'})`);
+    check((await client().auth.signInWithPassword({ email, password: `Changed-${unique}-9x` })).error, 'old-password-must-stop-working');
+    check(expectOk(await rpc(await token(newcomer), 'access_context')).session_valid === false, 'reset-must-end-existing-sessions');
+    const second = { ...newcomer, password: reset.data.temporary_password, client: client() };
+    await fixtureSignIn(second, 'edge-reset-account-signin');
+    check(expectOk(await rpc(await token(second), 'access_context')).must_change_password === true, 'reset-must-lock-again');
+    // Disable ends sign-in at Auth; enable restores it.
+    const disabled = await asAdmin({ action: 'set_status', user_id: newcomer.id, enabled: false, reason: 'Disposable lifecycle check' });
+    check(disabled.status === 200, 'edge-disable-succeeds');
+    check((await client().auth.signInWithPassword({ email, password: reset.data.temporary_password })).error, 'disabled-account-must-not-sign-in');
+    check(expectOk(await rpc(await token(second), 'access_context')).session_valid === false, 'disable-must-end-sessions');
+    const enabled = await asAdmin({ action: 'set_status', user_id: newcomer.id, enabled: true, reason: 'Disposable lifecycle check' });
+    check(enabled.status === 200, 'edge-enable-succeeds');
+    await fixtureSignIn({ ...newcomer, password: reset.data.temporary_password, client: client() }, 'enabled-account-signin');
+    // Email change.
+    const moved = `edge-moved-${unique}@example.test`;
+    const emailChange = await asAdmin({ action: 'set_email', user_id: newcomer.id, email: moved });
+    check(emailChange.status === 200 && emailChange.data?.email === moved, 'edge-set-email-succeeds');
+    await fixtureSignIn({ ...newcomer, email: moved, password: reset.data.temporary_password, client: client() }, 'moved-email-signin');
+    // Protections: no self-service, and the other administrator-only rules hold.
+    const adminSelf = people.admin.id;
+    check((await asAdmin({ action: 'set_password', user_id: adminSelf })).status === 409, 'edge-no-self-password-reset');
+    check((await asAdmin({ action: 'set_status', user_id: adminSelf, enabled: false, reason: 'Disposable lifecycle check' })).status === 409, 'edge-no-self-disable');
+    check((await edge(await token(people.training), { action: 'set_password', user_id: newcomer.id })).status === 403, 'edge-password-reset-requires-users-manage');
+    // Audit holds the actions but never a password.
+    check(Number(await sql(`select count(*) from private.audit_events where target_user_id=${literalUuid(newcomer.id)} and action in ('users.create','users.password_set','users.email_change','accounts.disable','accounts.enable','account.password_changed')`)) >= 6, 'edge-actions-must-be-audited');
+    for (const secret of [temporary, reset.data.temporary_password]) {
+      check(await sql(`select count(*) from private.audit_events where details::text like '%${secret}%' or reason like '%${secret}%'`) === '0', 'audit-must-not-hold-passwords');
+    }
+  });
   let offering;
   await caseOf('trainer-assignment-is-scoped-through-real-postgrest', async () => {
     const save = async (entity, values) => expectOk(await rpc(await token(people.training), 'training_save', {

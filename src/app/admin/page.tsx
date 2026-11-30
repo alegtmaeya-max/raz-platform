@@ -61,7 +61,7 @@ export default async function WorkspaceHome() {
     ...(trainingAdmin ? [{ href: '/admin/training/courses', title: 'إضافة موعد لدورة', hint: 'اختر الدورة ثم أضف الموعد' }] : []),
     ...(sessions.length ? [{ href: offeringHref(sessions[0].offering_id, 'attendance'), title: 'تسجيل الحضور', hint: `${sessions[0].course_title} · ${sessionDay(sessions[0].starts_at, now)}` }] : trainer && !trainingAdmin ? [{ href: '/trainer', title: 'دفعاتي كمدرب', hint: 'الحضور والتصحيح' }] : []),
     ...(hasPermission(context, 'support.reply') && product ? [{ href: '/admin/support', title: 'رسائل المتدربين', hint: 'الرد على الاستفسارات' }] : []),
-    ...(hasPermission(context, 'users.view') ? [{ href: '/admin/accounts', title: 'إضافة عضو للفريق', hint: 'الحسابات والصلاحيات' }] : []),
+    ...(hasPermission(context, 'users.view') ? [{ href: '/admin/users', title: 'المستخدمون', hint: 'الحسابات والأدوار وكلمات المرور' }] : []),
   ].slice(0, 3);
 
   return <div className="home">

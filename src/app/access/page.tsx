@@ -11,6 +11,7 @@ export default async function Access({ searchParams }: { searchParams: Promise<{
   const { next: raw, reset } = await searchParams;
   const next = safeLearnerNext(typeof raw === 'string' ? raw : undefined);
   const access = await readAccess();
+  if (access.kind === 'session' && access.context.session_valid && access.context.must_change_password) redirect('/account/password');
   if (access.kind === 'session' && access.context.session_valid && access.context.status === 'active') redirect(next);
   const enrolling = next.startsWith('/enroll/');
   const legal = await loadLegalCurrent();

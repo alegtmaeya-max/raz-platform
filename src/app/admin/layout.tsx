@@ -19,7 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     ...(can('registrations.manage') && product ? [{ href: '/admin/operations', label: 'إعدادات التسجيل', icon: 'settings' as const }] : []),
     ...(can('settings.manage') ? [{ href: '/admin/organization', label: 'بيانات الجهة', icon: 'settings' as const }] : []),
     ...(can('legal.manage') ? [{ href: '/admin/legal', label: 'النصوص القانونية', icon: 'audit' as const }] : []),
-    ...(can('users.view') ? [{ href: '/admin/accounts', label: 'الفريق والصلاحيات', icon: 'team' as const }] : []),
+    ...(can('users.view') ? [{ href: '/admin/users', label: 'المستخدمون', match: 'section' as const, icon: 'team' as const }] : []),
     ...(can('roles.manage') ? [{ href: '/admin/roles', label: 'الأدوار والصلاحيات', icon: 'security' as const }] : []),
     ...(can('audit.view') ? [{ href: '/admin/audit', label: 'سجل الإجراءات', icon: 'audit' as const }] : []),
     { href: '/admin/security', label: 'أمان الحساب', icon: 'security', group: 'account' },

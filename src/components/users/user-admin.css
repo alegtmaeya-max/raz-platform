@@ -1,0 +1,22 @@
+.user-filters { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); align-items: end; }
+.user-filters label { display: block; margin-block-end: 0.25rem; font-weight: 600; }
+.user-filters input, .user-filters select { width: 100%; min-height: 44px; }
+.user-filters .button { min-height: 44px; }
+.user-row { display: grid; gap: 0.5rem; padding: 1rem; }
+.user-row h2 { margin: 0; font-size: 1.1rem; }
+.user-row a.user-link { display: inline-flex; align-items: center; min-height: 44px; }
+.user-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.user-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-block: 1rem; }
+.user-tabs a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 1rem; border: 1px solid var(--line, #d0d5dd); border-radius: 999px; text-decoration: none; }
+.user-tabs a[aria-current="page"] { background: var(--ink, #14213d); color: #fff; }
+.user-roles { border: 1px solid var(--line, #d0d5dd); border-radius: 0.75rem; padding: 0.75rem 1rem; }
+.user-role-option { display: flex; gap: 0.75rem; align-items: flex-start; min-height: 44px; padding-block: 0.4rem; }
+.user-role-option input { inline-size: 1.4rem; block-size: 1.4rem; flex: none; margin-block-start: 0.15rem; }
+.user-role-option small { display: block; color: var(--muted, #475467); }
+.user-controls { display: grid; gap: 1rem; }
+.user-password { border: 2px dashed var(--line, #98a2b3); border-radius: 0.75rem; padding: 1rem; display: grid; gap: 0.75rem; }
+.user-password-value { font-size: 1.4rem; letter-spacing: 0.08em; padding: 0.75rem; background: var(--surface, #f2f4f7); border-radius: 0.5rem; overflow-wrap: anywhere; text-align: center; user-select: all; }
+.user-detail-grid { display: grid; gap: 1rem; }
+@media (min-width: 900px) { .user-detail-grid { grid-template-columns: 1fr 1fr; align-items: start; } }
+.user-table { display: grid; gap: 0.5rem; }
+.user-table article { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; justify-content: space-between; padding: 0.75rem; border: 1px solid var(--line, #e4e7ec); border-radius: 0.5rem; }

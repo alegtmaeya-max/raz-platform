@@ -148,7 +148,8 @@ try {
     create type auth.factor_status as enum ('unverified','verified');
     create table auth.users (id uuid primary key,email varchar(255),email_confirmed_at timestamptz,
       deleted_at timestamptz,banned_until timestamptz,is_anonymous boolean default false,
-      raw_user_meta_data jsonb default '{}',raw_app_meta_data jsonb default '{}');
+      raw_user_meta_data jsonb default '{}',raw_app_meta_data jsonb default '{}',
+      encrypted_password text,last_sign_in_at timestamptz,phone text);
     create table auth.mfa_factors (id uuid primary key,user_id uuid not null references auth.users(id),
       factor_type auth.factor_type not null,status auth.factor_status not null,
       created_at timestamptz not null default now(),updated_at timestamptz not null default now());

@@ -32,8 +32,8 @@ function ChangeForm({ userId, kind, active, roles }: { userId: string; kind: Acc
     <div role="status" aria-live="polite">{state.error && <><p className="form-error">{state.error}</p>{state.mfa && <Link href="/staff/access">تسجيل الدخول مجددًا</Link>}</>}{state.message && <p>{state.message}</p>}</div>
   </form>;
 }
-export function AccountControls({ userId, active, roles }: { userId: string; active: boolean; roles: RoleOption[] }) {
+export function AccountControls({ userId, active, roles, hideStatus = false }: { userId: string; active: boolean; roles: RoleOption[]; hideStatus?: boolean }) {
   return <div className="account-controls"><details><summary>تعديل الصلاحيات</summary><ChangeForm userId={userId} kind="role" active={active} roles={roles} /></details>
-    <details><summary>{active ? 'إيقاف الحساب' : 'تفعيل الحساب'}</summary><ChangeForm userId={userId} kind="status" active={active} roles={roles} /></details>
+    {!hideStatus && <details><summary>{active ? 'إيقاف الحساب' : 'تفعيل الحساب'}</summary><ChangeForm userId={userId} kind="status" active={active} roles={roles} /></details>}
     <details><summary>سحب الجلسات الحالية</summary><p className="hint">لا يحذف الحساب أو الأدوار. يلزم تسجيل الدخول مجددًا.</p><ChangeForm userId={userId} kind="sessions" active={active} roles={roles} /></details></div>;
 }

@@ -34,7 +34,7 @@ test('a staff role or MFA alone never gives system administrator access', () => 
 });
 
 test('malformed or expanded authorization responses fail closed', () => {
-  assert.deepEqual(parseAccessContext(admin), admin);
+  assert.deepEqual(parseAccessContext(admin), { ...admin, must_change_password: false });
   for (const value of [null, [], {}, { ...admin, roles: ['Owner Role'] }, { ...admin, roles: 'system_admin' },
     { ...admin, session_valid: 'true' }, { ...admin, mfa_recent: undefined }, { ...admin, user_id: null }]) {
     assert.equal(parseAccessContext(value), null);

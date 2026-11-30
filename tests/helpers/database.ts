@@ -26,7 +26,8 @@ export async function createDatabase(options: { beforeMigration?: (db: PGlite, f
     create table auth.users (
       id uuid primary key, email varchar(255), email_confirmed_at timestamptz,
       deleted_at timestamptz, banned_until timestamptz, is_anonymous boolean default false,
-      raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}'
+      raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}',
+      encrypted_password text default 'hash-initial', last_sign_in_at timestamptz, phone varchar(15)
     );
     create table auth.mfa_factors (
       id uuid primary key, user_id uuid not null references auth.users(id),

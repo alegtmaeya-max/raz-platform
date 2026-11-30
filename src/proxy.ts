@@ -21,5 +21,5 @@ export async function proxy(request: NextRequest) {
   response.headers.set('Cache-Control', 'private, no-store');
   return response;
 }
-export const config = { matcher: ['/access', '/my-courses/:path*', '/staff/:path*', '/admin/:path*', '/trainer/:path*', '/access-denied', '/enroll/:path*', '/help/:path*'] };
+export const config = { matcher: ['/access', '/account/:path*', '/my-courses/:path*', '/staff/:path*', '/admin/:path*', '/trainer/:path*', '/access-denied', '/enroll/:path*', '/help/:path*'] };
 
