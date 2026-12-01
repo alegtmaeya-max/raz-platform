@@ -63,6 +63,6 @@ test('trainer profile form: bounds, version and angle brackets',()=>{
   const form=(o:Record<string,string>)=>{const f=new FormData();for(const [k,v] of Object.entries({user_id:id,expected_version:'3',bio:'نبذة',specialty:'القيادة',...o}))f.set(k,v);return f;};
   assert.deepEqual(parseTrainerProfileForm(form({})),{value:{userId:id,bio:'نبذة',specialty:'القيادة',version:3}});
   assert.deepEqual(parseTrainerProfileForm(form({bio:'',specialty:'  '})),{value:{userId:id,bio:'',specialty:'',version:3}});
-  for(const bad of [{user_id:'x'},{expected_version:'-1'},{expected_version:'abc'},{bio:'x'.repeat(4001)},{specialty:'x'.repeat(301)},{bio:'<b>'}])assert.ok('error' in parseTrainerProfileForm(form(bad)),JSON.stringify(bad).slice(0,40));
+  for(const bad of ([{user_id:'x'},{expected_version:'-1'},{expected_version:'abc'},{bio:'x'.repeat(4001)},{specialty:'x'.repeat(301)},{bio:'<b>'}] as Record<string,string>[]))assert.ok('error' in parseTrainerProfileForm(form(bad)),JSON.stringify(bad).slice(0,40));
   assert.ok('value' in parseTrainerProfileForm(form({bio:'x'.repeat(4000),specialty:'x'.repeat(300)})));
 });
