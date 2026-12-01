@@ -17,6 +17,6 @@ export default async function CertificatePage({ params }: { params: Promise<{ id
   const s = certificate.snapshot;
   return <main id="main" tabIndex={-1} className="container section">
     <div className="certificate-actions no-print"><Link href="/my-courses/certificates">العودة إلى شهاداتي</Link><PrintButton /></div>
-    <CertificateSheet data={{ learnerName: s.learner_name, courseTitle: s.course_title, startsAt: s.offering_starts_at, endsAt: s.offering_ends_at, issuedAt: certificate.issued_at, number: certificate.certificate_number, code: certificate.verification_code, revoked: certificate.status === 'revoked', qr }} />
+    <CertificateSheet data={{ learnerName: s.learner_name, courseTitle: s.course_title, startsAt: s.offering_starts_at, endsAt: s.offering_ends_at, issuedAt: certificate.issued_at, number: certificate.certificate_number, code: certificate.verification_code, revoked: certificate.status === 'revoked', qr, hours: s.hours, template: s.template?.content }} />
   </main>;
 }
