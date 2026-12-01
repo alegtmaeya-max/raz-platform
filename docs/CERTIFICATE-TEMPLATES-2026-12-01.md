@@ -18,6 +18,8 @@
 ## قاعدة البيانات
 الترحيل `20261201140000_certificate_templates.sql` (md5 `e01bd0650e660dee7396e1578adc5e4b`): جدولان (`certificate_assets`، `certificate_template_versions`) بحراس عدم التعديل، ودالة التحقق `certificate_template_check`، ودوال الحفظ والقراءة (`certificate_asset_save/list/read`، `certificate_template_save/read`، `certificate_templates_overview`) بمغلفات public، وإعادة تعريف `certificate_issue` بإضافة القالب والساعات فقط (المنطق والأهلية كما هي).
 
+الترحيل `20261201150000_certificate_asset_check_flat.sql` (md5 `ef7125459794ecaae80e8fb7f351affd`): يعيد كتابة قيد حجم/نوع الصورة بصيغة مسطحة، لأن `between` المتداخل داخل `and` يُسطَّح عند `pg_dump/pg_restore` فكان فحص الاستعادة في CI يرى اختلافًا في نص القيد. القاعدة نفسها والحدود نفسها. أُضيف كترحيل لاحق لأن الأول مطبّق على qa.
+
 ## الاختبارات
 `tests/certificate-templates.test.ts` (5: الصلاحيات، الصور، التحقق من المحتوى، النسخ والأولوية وعدم تغيير الصادر، قراءة المتدرب لصوره فقط)، `tests/certificate-image.test.ts` (5: التصغير والحدود والشفافية وEXIF ورفض الأنواع وقنابل البكسل)، `tests/certificate-template-input.test.ts` (4). حالة متصفح جديدة في CI: المعاينة الحية، رفع صورة وتصغيرها وعرضها WebP عبر المسار المصرّح، الاعتماد، ورفض SVG وطلب من أصل غريب ومدرب.
 
