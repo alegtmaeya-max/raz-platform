@@ -9,6 +9,7 @@ import { isOfferingInfo } from '@/lib/product/certificate-admin';
 import { CertificatesAdmin } from '@/components/product/certificates-admin';
 import { ActionForm } from '@/components/product/action-form';
 import { CertificateHelp } from '@/components/product/certificate-admin-parts';
+import { RULE_SCOPE_LABEL, describeRule } from '@/lib/product/certificate-rules';
 import '@/components/users/user-admin.css';
 export const metadata = { title: 'شهادات الدفعة' };
 export const dynamic = 'force-dynamic';
@@ -27,6 +28,7 @@ export default async function CertificateOfferingPage({ params }: { params: Prom
       <Link className="button secondary" href={`/admin/certificates?offering=${id}`}>شهادات هذه الدفعة</Link>
       <a className="button secondary" href={`/admin/certificates/export?offering=${id}`}>تصدير السجل CSV</a></div>
     <CertificateHelp />
+    {data.rule && <p className="panel" role="status"><strong>{RULE_SCOPE_LABEL[data.rule.scope]}</strong>: {describeRule(data.rule)}. <Link href="/admin/certificates/rules">تعديل القواعد</Link></p>}
     {data.ended ? <section className="panel" aria-labelledby="bulk-heading">
       <h2 id="bulk-heading">إصدار لكل المؤهلين</h2>
       <p className="hint">يصدر شهادة لكل متدرب مستوفٍ لا شهادة له بعد. من لا يستوفي الشروط يُترك، ومن لديه شهادة سارية لا تتكرر له. تُسجَّل كل شهادة على حدة في سجل الإجراءات.</p>
