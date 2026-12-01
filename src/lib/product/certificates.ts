@@ -1,3 +1,4 @@
+import type { StoredTemplate } from './certificate-template';
 /** Current codes: 12 characters of Crockford Base32 (no I, L, O, U), 60 random bits, printed XXXX-XXXX-XXXX. */
 export const CERTIFICATE_SHORT_CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{12}$/;
 /** Codes issued before the short format: 32 hex characters. They stay valid for verification. */
@@ -12,7 +13,7 @@ export type CertificateSummary = { id: string; status: 'issued' | 'revoked'; ver
 export type CertificateCandidate = { enrollment_id: string; full_name: string; eligibility: CertificateEligibility; certificates: CertificateSummary[] };
 export type CertificateSnapshot = {
   learner_name: string; course_title: string; course_slug: string; offering_starts_at: string; offering_ends_at: string;
-  delivery_mode: string; completion_requirements: string | null;
+  delivery_mode: string; completion_requirements: string | null; hours?: number | null; template?: StoredTemplate | null;
 };
 export type LearnerCertificate = CertificateSummary & { snapshot: CertificateSnapshot };
 export type PublicVerification = { status: 'issued' | 'revoked'; learner_name: string; course_title: string; offering_ends_at: string; issued_at: string; revoked_at: string | null; certificate_number: string | null };

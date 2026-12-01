@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import '@/components/users/user-admin.css';
 
-export function CertificateTabs({ current }: { current: 'all' | 'offerings' }) {
+export function CertificateTabs({ current }: { current: 'all' | 'offerings' | 'templates' }) {
   return <nav className="user-tabs" aria-label="أقسام الشهادات">
     <Link href="/admin/certificates" aria-current={current === 'all' ? 'page' : undefined}>كل الشهادات</Link>
     <Link href="/admin/certificates/offerings" aria-current={current === 'offerings' ? 'page' : undefined}>الدفعات والمؤهلون</Link>
+    <Link href="/admin/certificates/templates" aria-current={current === 'templates' ? 'page' : undefined}>قوالب الشهادات</Link>
   </nav>;
 }
 
@@ -19,6 +20,7 @@ export function CertificateHelp() {
       <li>يتحقق أي شخص من الشهادة بالرمز القصير أو برمز QR من صفحة التحقق العامة.</li>
       <li>الإلغاء يحتاج سببًا، وتبقى الشهادة ظاهرة «ملغاة» عند التحقق ولا تُحذف. يمكن إصدار شهادة جديدة بعدها بعد المراجعة.</li>
     </ol>
+    <p className="hint">شكل الشهادة (العنوان والنص والموقّعون والشعار) يُضبط من «قوالب الشهادات»؛ القالب المعتمد وقت الإصدار يُحفظ مع الشهادة.</p>
     <p className="hint">المدرب لا يرى هذا القسم ولا يصدر شهادات؛ الإصدار والإلغاء لمن يملك صلاحية «الشهادات».</p>
   </details>;
 }

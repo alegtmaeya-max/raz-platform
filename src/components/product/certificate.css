@@ -26,3 +26,35 @@
   body:has(.certificate-sheet) .workspace-content{padding:0!important;margin:0!important;max-width:none!important}
   .certificate-sheet{width:297mm;height:210mm;max-width:none;aspect-ratio:auto;margin:0;border-width:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+
+/* Templated sheet (package 6b). Print size follows the template's orientation through named pages. */
+.certificate-templated{grid-template-rows:auto 1fr auto auto}
+.certificate-templated header{flex-direction:column;gap:.35rem}
+.certificate-templated header small{display:block;font-size:.8rem;color:#52606d}
+.certificate-templated .certificate-logo{width:auto;height:auto;max-width:96px;max-height:96px;object-fit:contain}
+.certificate-templated .certificate-body p{margin:.15rem 0}
+.certificate-templated .certificate-name{font-size:2rem;font-weight:800;border-block-end:2px solid #c9a227;padding-inline:1.5rem;display:inline-block}
+.certificate-templated .certificate-course{font-size:1.5rem;font-weight:700}
+.certificate-signatories{list-style:none;margin:0;padding:0;display:flex;justify-content:space-evenly;gap:1.5rem;flex-wrap:wrap}
+.certificate-signatories li{display:grid;justify-items:center;gap:.15rem;min-width:9rem}
+.certificate-signatories img{max-width:160px;max-height:64px;object-fit:contain}
+.certificate-signature-space{display:block;height:64px}
+.certificate-portrait{aspect-ratio:210/297;max-width:700px}
+.certificate-qr-sample{display:grid;place-items:center;border:2px dashed #98a2b3;color:#667085;font-weight:700}
+.certificate-landscape{page:certificate-landscape}
+.certificate-portrait{page:certificate-portrait}
+@page certificate-landscape{size:A4 landscape;margin:0}
+@page certificate-portrait{size:A4 portrait;margin:0}
+@media print{
+  .certificate-portrait{width:210mm;height:297mm;max-width:none;aspect-ratio:auto}
+  .certificate-landscape{width:297mm;height:210mm}
+}
+
+.template-editor{display:grid;gap:1.25rem}
+.template-editor textarea,.template-editor input,.template-editor select{width:100%;min-height:44px}
+.template-variables ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem}
+.template-variables .button{min-height:44px;direction:rtl}
+.template-signatory{border:1px solid var(--line,#d0d5dd);border-radius:.75rem;padding:.75rem 1rem;display:grid;gap:.5rem}
+.template-preview{overflow-x:auto}
+@media (min-width:1100px){.template-editor{grid-template-columns:minmax(0,26rem) minmax(0,1fr);align-items:start}.template-preview{grid-column:2;grid-row:1 / span 2}}
+@media print{.template-editor>form,.template-variables{display:none!important}}

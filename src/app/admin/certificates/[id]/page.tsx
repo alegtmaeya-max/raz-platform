@@ -34,7 +34,7 @@ export default async function CertificateDetailPage({ params }: { params: Promis
     <div className="actions no-print"><Link className="button secondary" href="/admin/certificates">كل الشهادات</Link>
       <Link className="button secondary" href={`/admin/certificates/offerings/${offering.id}`}>جدول الدفعة</Link><PrintButton /></div>
     <CertificateSheet data={{ learnerName: s.learner_name, courseTitle: s.course_title, startsAt: s.offering_starts_at, endsAt: s.offering_ends_at,
-      issuedAt: c.issued_at, number: c.certificate_number, code: c.verification_code, revoked, qr }} />
+      issuedAt: c.issued_at, number: c.certificate_number, code: c.verification_code, revoked, qr, hours: s.hours, template: s.template?.content }} />
     <div className="user-detail-grid no-print">
       <section className="panel" aria-labelledby="cert-facts"><h2 id="cert-facts">البيانات</h2>
         <dl>

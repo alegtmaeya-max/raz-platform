@@ -154,6 +154,53 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await unenrolled.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
     assert.equal((await unenrolled.locator('body').innerText()).includes(answer), false);
   });
+  await caseOf('product-certificate-admin-and-template-editor', async () => {
+    const sharp = (await import('sharp')).default;
+    const png = await sharp({ create: { width: 900, height: 360, channels: 4, background: { r: 20, g: 60, b: 90, alpha: 0.6 } } }).png().toBuffer();
+    await staff.goto(`${appOrigin}/admin/certificates`);
+    await staff.getByRole('heading', { name: 'الشهادات', exact: true }).waitFor();
+    await staff.getByRole('link', { name: 'الدفعات والمؤهلون', exact: true }).click();
+    await staff.getByRole('heading', { name: 'الدفعات والمؤهلون', exact: true }).waitFor();
+    await staff.goto(`${appOrigin}/admin/certificates/offerings/${offering.id}`);
+    await staff.getByRole('heading', { name: 'الشهادات', exact: true }).first().waitFor();
+    await staff.goto(`${appOrigin}/admin/certificates/templates`);
+    await staff.getByRole('heading', { name: 'قوالب الشهادات', exact: true }).waitFor();
+    // Live preview follows the form.
+    await staff.getByLabel('عنوان الشهادة').fill('شهادة اجتياز اختبارية');
+    assert.equal((await staff.locator('.template-preview .certificate-title').innerText()).trim(), 'شهادة اجتياز اختبارية');
+    // Upload shrinks an oversized PNG to WebP on the server; the preview then loads it through the authorised route.
+    await staff.locator('input[type="file"]').setInputFiles({ name: 'sign.png', mimeType: 'image/png', buffer: png });
+    await staff.getByPlaceholder('مثال: توقيع مدير التدريب').fill('توقيع اختباري');
+    await staff.getByRole('button', { name: 'رفع الصورة', exact: true }).click();
+    await staff.getByText('رُفعت الصورة وصُغّرت', { exact: false }).waitFor();
+    await staff.locator('input[name="signatory_name_0"]').fill('مدير الاختبار');
+    await staff.locator('input[name="signatory_title_0"]').fill('مدير التدريب');
+    const imageLoaded = staff.waitForResponse(response => response.url().includes('/certificate-assets/'));
+    await staff.locator('select[name="signatory_asset_0"]').selectOption({ label: 'توقيع اختباري' });
+    const image = await imageLoaded;
+    assert.equal(image.status(), 200);
+    assert.equal(image.headers()['content-type'], 'image/webp');
+    assert.equal((await sharp(await image.body()).metadata()).format, 'webp');
+    assert.equal(await staff.locator('.template-preview .certificate-signatories img').count(), 1);
+    await staff.getByRole('button', { name: 'اعتماد القالب', exact: true }).click();
+    await staff.getByText('اعتُمدت النسخة', { exact: false }).waitFor();
+    await staff.goto(`${appOrigin}/admin/certificates/templates`);
+    await staff.getByText('النسخة المعتمدة الآن', { exact: false }).waitFor();
+    assert.equal(await staff.getByLabel('عنوان الشهادة').inputValue(), 'شهادة اجتياز اختبارية');
+    // Wrong input and wrong people are refused by the server.
+    const request = staff.context().request;
+    const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>1</script></svg>');
+    const bad = await request.post(`${appOrigin}/admin/certificates/assets`, { headers: { origin: appOrigin }, multipart: { kind: 'logo', file: { name: 'x.png', mimeType: 'image/png', buffer: svg } } });
+    assert.equal(bad.status(), 422);
+    const foreign = await request.post(`${appOrigin}/admin/certificates/assets`, { headers: { origin: 'https://evil.example' }, multipart: { kind: 'logo', file: { name: 'x.png', mimeType: 'image/png', buffer: png } } });
+    assert.equal(foreign.status(), 403);
+    const trainerRequest = reviewer.context().request;
+    const denied = await trainerRequest.post(`${appOrigin}/admin/certificates/assets`, { headers: { origin: appOrigin }, multipart: { kind: 'logo', file: { name: 'x.png', mimeType: 'image/png', buffer: png } } });
+    assert.equal(denied.status(), 403);
+    await reviewer.goto(`${appOrigin}/admin/certificates/templates`);
+    assert.notEqual(new URL(reviewer.url()).pathname, '/admin/certificates/templates');
+    assert.equal((await reviewer.locator('body').innerText()).includes('قوالب الشهادات'), false);
+  });
   const { captureScreenshots } = await import('./capture-ui-screenshots.mjs');
   await captureScreenshots({ appOrigin, pageFor, course, offering });
 }
