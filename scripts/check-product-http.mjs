@@ -17,7 +17,8 @@ for(const enabled of [false,true]){
       ['/admin/support','/staff/access'],[`/admin/support/${id}`,'/staff/access'],[`/trainer/learning/${id}`,'/staff/access'],
       [`/my-courses/${id}/assignments/${id}`,'/access'],[`/admin/operations/${id}/assignments/${id}`,'/staff/access'],[`/trainer/learning/${id}/assignments/${id}`,'/staff/access'],
       ['/my-courses/certificates','/access'],[`/my-courses/certificates/${id}`,'/access'],
-    ]:[['/help',null],['/verify',null],['/my-courses/certificates',null],[`/enroll/${id}`,null],[`/my-courses/${id}/learn`,null],[`/my-courses/${id}/assignments/${id}`,null],[`/admin/operations/${id}/report`,null]];
+      ['/admin/certificates','/staff/access'],['/admin/certificates/offerings','/staff/access'],[`/admin/certificates/offerings/${id}`,'/staff/access'],[`/admin/certificates/${id}`,'/staff/access'],
+    ]:[['/help',null],['/verify',null],['/my-courses/certificates',null],[`/enroll/${id}`,null],[`/my-courses/${id}/learn`,null],[`/my-courses/${id}/assignments/${id}`,null],[`/admin/operations/${id}/report`,null],['/admin/certificates',null],['/admin/certificates/offerings',null],[`/admin/certificates/${id}`,null]];
     for(const [path,location] of cases){
       const response=await fetch(`http://127.0.0.1:4181${path}`,{redirect:'manual',signal:AbortSignal.timeout(10000)});const body=await response.text();
       assert.match(response.headers.get('cache-control')??'',/no-store/);
