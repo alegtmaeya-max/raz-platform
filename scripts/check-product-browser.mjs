@@ -244,7 +244,11 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     assert.notEqual(new URL(reviewer.url()).pathname, '/admin/certificates/templates');
     stage = 202;
     assert.equal((await reviewer.locator('body').innerText()).includes('قوالب الشهادات'), false);
-    } catch (error) { console.log(`INFO certificate-case-stage ${stage} url=${new URL(staff.url()).pathname} ${String(error.message).split('\n')[0].slice(0, 300)}`); throw error; }
+    } catch (error) {
+      const notes = await staff.locator('[role="alert"],[role="status"]').allInnerTexts().catch(() => []);
+      console.log(`INFO certificate-case-stage ${stage} url=${new URL(staff.url()).pathname} ${String(error.message).split('\n')[0].slice(0, 300)} notes=${JSON.stringify(notes).slice(0, 600)}`);
+      throw error;
+    }
   });
   const { captureScreenshots } = await import('./capture-ui-screenshots.mjs');
   await captureScreenshots({ appOrigin, pageFor, course, offering });
