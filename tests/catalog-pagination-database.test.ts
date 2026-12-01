@@ -63,8 +63,9 @@ async function fixture() {
   for (let n = 0; n < 55; n++) await db.query(`insert into private.training_sessions(id,offering_id,title,starts_at,ends_at,active)
     values($1,$2,$3,'2099-01-01T09:00:00.123456Z','2099-01-01T10:00:00Z',$4)`, [id(5000 + n), id(4000), `Session ${n}`, n !== 54]);
   for (let n = 0; n < 26; n++) {
+    if (n > 0) await createUser(db, 100 + n);
     await db.query(`insert into private.training_trainers(id,display_name,bio,specialty,user_id,active) values($1,$2,'Public biography','Public specialty',$3,$4)`,
-      [id(3000 + n), `Trainer ${n}`, n === 0 ? userId(1) : null, n !== 24]);
+      [id(3000 + n), `Trainer ${n}`, userId(n === 0 ? 1 : 100 + n), n !== 24]);
     await db.query('insert into private.training_assignments(offering_id,trainer_id,active) values($1,$2,$3)', [id(4000), id(3000 + n), n !== 25]);
   }
   await asAnon(db);

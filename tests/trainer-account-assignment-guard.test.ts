@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
-import { asUser, createDatabase, createUser, userId } from './helpers/database';
+import { asUser, createDatabase, createUser, makeTrainer, userId } from './helpers/database';
 
 type Row = { id: string; version: number; [key: string]: unknown };
 const reason = 'Approved isolated trainer access guard fixture';
@@ -44,9 +44,7 @@ async function fixture() {
     summary: 'An isolated fixture for trainer account integrity.', outcomes: ['Preserve delivery access'],
     audience: 'Staff', prerequisites: '', category_id: category.id,
   });
-  const trainer = await save(db, 'trainer', {
-    display_name: 'Assigned trainer', bio: '', specialty: '', user_id: userId(3), active: true,
-  });
+  const trainer = await makeTrainer(db, 3, { display_name: 'Assigned trainer' });
   course = await transition(db, 'course', course, 'published');
   let offering = await save(db, 'offering', {
     course_id: course.id,
@@ -100,9 +98,7 @@ test('published trainer assignment blocks role revocation and account disable un
     )).rows[0].count, 0);
 
     await asUser(db, 2, { aal: 'aal2' });
-    const replacement = await save(db, 'trainer', {
-      display_name: 'Replacement trainer', bio: '', specialty: '', user_id: null, active: true,
-    });
+    const replacement = await makeTrainer(db, 4, { display_name: 'Replacement trainer' });
     await assign(db, await currentOffering(db, offering.id), replacement, true);
     await assign(db, await currentOffering(db, offering.id), trainer, false);
     await asUser(db, 1, { aal: 'aal2' });

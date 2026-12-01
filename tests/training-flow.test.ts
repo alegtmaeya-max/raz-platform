@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDatabase, createUser, asUser, asAnon, userId } from './helpers/database';
+import { createDatabase, createUser, makeTrainer, asUser, asAnon, userId } from './helpers/database';
 import { parseTrainingChange } from '../src/lib/training/validation';
 import { publicCatalogSource, loadCourse } from '../src/lib/catalog-data';
 
@@ -22,7 +22,7 @@ test('M2 form contract reaches published anonymous catalog with exact Riyadh dat
     const category = await submit('category', { name: 'التطوير المهني', slug: 'career', description: '', active: 'true' });
     const course = await submit('course', { title: 'مهارات القيادة', slug: 'leadership', summary: 'برنامج عملي لبناء مهارات القيادة والتواصل', outcomes: 'إدارة الاجتماعات\nتطوير مهارات التواصل', audience: 'قادة الفرق', prerequisites: '', category_id: category.id });
     await db.query('select public.training_transition($1,$2,$3,$4,$5)', ['course',course.id,course.version,'published','نشر دورة الاختبار المعزولة']);
-    const trainer = await submit('trainer', { display_name: 'مدرب الاختبار', bio: '', specialty: 'القيادة', user_id: '', active: 'true' });
+    const trainer = await makeTrainer(db, 2, { display_name: 'مدرب الاختبار', specialty: 'القيادة' });
     const offering = await submit('offering', { course_id: course.id, starts_at: '2060-10-01T09:00', ends_at: '2060-10-01T13:00', registration_opens_at: '2060-09-01T09:00', registration_closes_at: '2060-09-30T23:00', delivery_mode: 'online', location: '', price_sar: '١٩٩٫٩٩', capacity: '٢٠', attendance_percent: '٨٠', completion_requirements: 'حضور ثمانين بالمئة من ساعات التدريب' });
     await submit('session', { offering_id: offering.id, title: 'جلسة القيادة', starts_at: '2060-10-01T09:00', ends_at: '2060-10-01T13:00', active: 'true' });
     const workspace = (await db.query<{ result: { offerings: Array<{ id: string; version: number }> } }>('select public.training_workspace() as result')).rows[0].result;

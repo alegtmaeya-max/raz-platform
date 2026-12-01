@@ -10,10 +10,10 @@ function fixture(): TrainingWorkspace {
     courses: [{ id: 'course', version: 2, slug: 'training', title: 'مهارات التدريب', summary: 'برنامج مهارات التدريب والتواصل', outcomes: ['تطبيق مهارات التدريب'], audience: 'المدربون', prerequisites: '', category_id: 'category', status: 'draft' }],
     offerings: [{ id: 'offering', version: 4, course_id: 'course', starts_at: '2026-09-10T09:00:00Z', ends_at: '2026-09-10T15:00:00Z', registration_opens_at: '2026-09-01T09:00:00Z', registration_closes_at: '2026-09-10T08:00:00Z', delivery_mode: 'online', location: '', price_halalas: 10000, capacity: 20, attendance_threshold_bps: 8000, completion_requirements: 'حضور الجلسات وتنفيذ التكليف', currency: 'SAR', status: 'draft', occupied_seats: 0, terms_version_id: 'terms' }],
     categories: [{ id: 'category', version: 1, name: 'التطوير المهني', slug: 'professional', description: '', active: true }],
-    trainers: [{ id: 'trainer', version: 1, display_name: 'مدرب أول', bio: '', specialty: '', user_id: null, active: true }],
+    trainers: [{ id: 'trainer', version: 1, display_name: 'مدرب أول', bio: '', specialty: '', user_id: '00000000-0000-4000-8000-000000000003', active: true }],
     sessions: [{ id: 'session', version: 1, offering_id: 'offering', title: 'جلسة أولى', starts_at: '2026-09-10T09:00:00Z', ends_at: '2026-09-10T11:00:00Z', active: true }],
     assignments: [{ offering_id: 'offering', trainer_id: 'trainer', active: true }],
-    trainer_accounts: [],
+    trainer_accounts: [{ user_id: '00000000-0000-4000-8000-000000000003', full_name: 'مدرب أول', email: 'first@example.test' }],
   };
 }
 function checks(data: TrainingWorkspace) { return offeringPublicationChecks(data.offerings[0], data.courses[0], data, now); }
@@ -141,7 +141,7 @@ test('any invalid linked account blocks publication even if another assigned tra
   data.trainer_accounts.push({ user_id: 'revoked-account', full_name: 'مدرب ثان', email: 'fixture@example.test' });
   assert.equal(checks(data).find((check) => check.id === 'trainer')?.ready, true);
   data.assignments[1].active = false;
-  data.trainer_accounts = [];
+  data.trainer_accounts = data.trainer_accounts.filter((account) => account.user_id !== 'revoked-account');
   assert.equal(checks(data).find((check) => check.id === 'trainer')?.ready, true);
 });
 

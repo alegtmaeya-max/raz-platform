@@ -131,7 +131,7 @@ export function validateTrainingInput(values: Record<string, string>, context: T
       error('trainer_id', 'ملف المدرب غير متاح للإسناد. اختر مدربًا مفعّلًا.');
     }
     if (enabled && trainer?.user_id && context.trainerAccounts && !context.trainerAccounts.some(account => account.user_id === trainer.user_id)) {
-      error('trainer_id', 'حساب هذا المدرب لا يحمل دور مدرب فعّال. صحح ربط حسابه من صفحة المدربين أولًا.');
+      error('trainer_id', 'حساب هذا المدرب لا يحمل دور مدرب فعّال. امنح الحساب دور «مدرب» من قسم المستخدمين أولًا.');
     }
     if (offering?.status === 'archived') error('trainer_id', 'الدفعة مؤرشفة؛ استعدها قبل تعديل إسناداتها.');
     if (selectedId && offering) {

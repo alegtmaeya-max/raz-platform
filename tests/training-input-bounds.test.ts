@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
-import { asUser, createDatabase, createUser, userId } from './helpers/database';
+import { asUser, createDatabase, createUser, makeTrainer, userId } from './helpers/database';
 
 type Row = { id: string; version: number; [key: string]: unknown };
 const lower = '1999-12-31T21:00:00.000000Z';
@@ -82,8 +82,9 @@ test('direct authorized RPC enforces the same supported links, specialties and s
     });
 
     await t.test('a 300-character specialty saves through RPC while 301 is rejected without changing the profile', async () => {
-      const fields = { display_name: 'Fixture trainer', specialty: 'ت'.repeat(300), bio: '', active: true, user_id: null };
-      const trainer = await save(db, 'trainer', fields);
+      const profile = await makeTrainer(db, 11, { display_name: 'Fixture trainer' });
+      const fields = { display_name: 'Fixture trainer', specialty: 'ت'.repeat(300), bio: '', active: true, user_id: profile.user_id };
+      const trainer = await save(db, 'trainer', { ...fields, id: profile.id }, profile.version);
       assert.equal(trainer.specialty, fields.specialty);
       await assert.rejects(save(db, 'trainer', { ...fields, id: trainer.id, specialty: `${fields.specialty}ت` }, trainer.version), { code: '23514' });
       const workspace = (await db.query<{ value: { trainers: Row[] } }>('select public.training_workspace() as value')).rows[0].value;

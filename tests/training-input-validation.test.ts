@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { validateTrainingInput, type TrainingInputContext } from '../src/lib/training/input-validation';
 import { parseTrainingChange, toMakkahInput } from '../src/lib/training/validation';
 import type { TrainingCourse, TrainingOffering, TrainingSession, TrainingTrainer } from '../src/lib/training/types';
-import { asUser, createDatabase, createUser, userId } from './helpers/database';
+import { asUser, createDatabase, createUser, makeTrainer, userId } from './helpers/database';
 
 const now = Date.parse('2060-09-01T09:15:45Z');
 const parent: TrainingOffering = {
@@ -219,7 +219,7 @@ test('linking a trainer account already used by another profile is caught even f
 });
 
 test('assignment removal protects a last active trainer only in published or closed offerings', () => {
-  const trainer: TrainingTrainer = { id: parent.course_id, version: 1, display_name: 'مدرب', specialty: '', bio: '', active: true, user_id: null };
+  const trainer: TrainingTrainer = { id: parent.course_id, version: 1, display_name: 'مدرب', specialty: '', bio: '', active: true, user_id: userId(77) };
   const values = { trainer_id: trainer.id, enabled: 'false' };
   const context: TrainingInputContext = { entity: 'assignment', creating: false, offering: parent, trainers: [trainer], assignments: [{ offering_id: parent.id, trainer_id: trainer.id, active: true }], sessions: [], offerings: [parent] };
   assert.deepEqual(validateTrainingInput(values, context, now).errors, {});
@@ -234,14 +234,14 @@ test('assignment removal protects a last active trainer only in published or clo
 
 test('assignment selection checks profile/account eligibility and clears conflicts after changing selection', () => {
   const unavailable: TrainingTrainer = { id: parent.course_id, version: 1, display_name: 'مدرب أول', specialty: '', bio: '', active: true, user_id: parent.id };
-  const available = { ...unavailable, id: userId(88), display_name: 'مدرب ثانٍ', user_id: null };
+  const available = { ...unavailable, id: userId(88), display_name: 'مدرب ثانٍ', user_id: userId(77) };
   const otherOffering = { ...parent, id: userId(89), status: 'published' as const };
   const ownSession = session('own-assignment', parent.starts_at, parent.ends_at);
   const otherSession = { ...session('other-assignment', parent.starts_at, parent.ends_at), offering_id: otherOffering.id };
   const context: TrainingInputContext = { entity: 'assignment', creating: false, offering: parent, trainers: [unavailable, available], trainerAccounts: [], assignments: [{ offering_id: otherOffering.id, trainer_id: unavailable.id, active: true }], offerings: [parent, otherOffering], sessions: [ownSession, otherSession] };
   const values = { trainer_id: unavailable.id, enabled: 'true' };
   assert.match(validateTrainingInput(values, context, now).errors.trainer_id, /حساب هذا المدرب/);
-  const eligibleContext = { ...context, trainers: [{ ...unavailable, user_id: null }, available] };
+  const eligibleContext = { ...context, trainerAccounts: [parent.id, userId(77)].map((user_id) => ({ user_id, full_name: 'حساب مدرب', email: 'trainer@example.test' })) };
   assert.match(validateTrainingInput(values, eligibleContext, now).errors.trainer_id, /يتعارض الإسناد/);
   assert.deepEqual(validateTrainingInput({ ...values, trainer_id: available.id }, eligibleContext, now).errors, {});
   assert.deepEqual(validateTrainingInput(values, { ...eligibleContext, offerings: [parent, { ...otherOffering, status: 'draft' }] }, now).errors, {});
@@ -251,7 +251,7 @@ test('assignment selection checks profile/account eligibility and clears conflic
 });
 
 test('removing a conflicting assignment is allowed and blank new-session dates do not invent overlap errors', () => {
-  const trainer: TrainingTrainer = { id: parent.course_id, version: 1, display_name: 'مدرب', specialty: '', bio: '', active: true, user_id: null };
+  const trainer: TrainingTrainer = { id: parent.course_id, version: 1, display_name: 'مدرب', specialty: '', bio: '', active: true, user_id: userId(77) };
   const otherOffering = { ...parent, id: userId(89), status: 'published' as const };
   const own = session('own', parent.starts_at, parent.ends_at);
   const other = { ...session('other', parent.starts_at, parent.ends_at), offering_id: otherOffering.id };
@@ -274,8 +274,12 @@ test('inactive trainer with a revoked-role account has matching live and databas
     await asUser(db, 1, { aal: 'aal2' });
     for (const [id, role] of [[userId(1), 'training_admin'], [userId(2), 'trainer']]) await db.query('select public.admin_set_role($1,$2,true,$3)', [id, role, 'Isolated trainer input validation']);
     const payload = { display_name: 'مدرب الاختبار', specialty: '', bio: '', active: true, user_id: userId(2) };
-    const initial = (await db.query<{ result: TrainingTrainer }>('select public.training_save($1,$2,0) as result', ['trainer', JSON.stringify(payload)])).rows[0].result;
+    const initial = await makeTrainer(db, 2, { display_name: 'مدرب الاختبار' }) as unknown as TrainingTrainer;
     await db.query('select public.admin_set_role($1,$2,false,$3)', [userId(2), 'trainer', 'Isolated revoked trainer role']);
+    // Revoking the role deactivates the profile and bumps its version.
+    await db.exec('reset role;');
+    initial.version = (await db.query<{ version: number }>('select version from private.training_trainers where id=$1', [initial.id])).rows[0].version;
+    await asUser(db, 1, { aal: 'aal2' });
     const inactive = { ...payload, id: initial.id, active: false };
     const values = { ...payload, active: 'false' };
     assert.deepEqual(validateTrainingInput(values, { entity: 'trainer', creating: false, recordId: initial.id, trainerAccounts: [] }, now).errors, {});

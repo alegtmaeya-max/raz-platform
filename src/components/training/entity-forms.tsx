@@ -1,11 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { saveTraining, transitionTraining, assignTrainer, publishTrainingOffering } from '@/lib/training/actions';
 import { toMakkahInput } from '@/lib/training/validation';
 import type { TrainingInputContext } from '@/lib/training/input-validation';
-import type { TrainingActionResult, TrainingCategory, TrainingTrainer, TrainingCourse, TrainingOffering, TrainingSession, TrainerAccount } from '@/lib/training/types';
+import type { TrainingActionResult, TrainingCategory, TrainingTrainer, TrainingCourse, TrainingOffering, TrainingSession } from '@/lib/training/types';
 import { HiddenField, SelectField, TextField, TrainingForm } from './form';
-import { publishedCourseChangeConfirmation, trainerAccessChangeConfirmation } from './form-controls';
+import { publishedCourseChangeConfirmation } from './form-controls';
 
 type SuccessHandler = { onSuccess?: (result: TrainingActionResult) => void };
 type AssignmentValidationData = Pick<TrainingInputContext, 'sessions' | 'trainers' | 'assignments' | 'offerings' | 'trainerAccounts'>;
@@ -36,28 +37,6 @@ export function CategoryForm({ item, courses, onSuccess }: { item?: TrainingCate
     <AdvancedFields>
       <TextField name="description" label="وصف التصنيف (اختياري)" multiline maxLength={2000} wide />
       <TextField name="slug" label={item ? 'الرابط المختصر' : 'الرابط المختصر (اختياري)'} required={Boolean(item)} maxLength={120} dir="ltr" hint={item ? 'احتفظ بالرابط الحالي ما لم ترغب في تغييره. استخدم حروفًا إنجليزية وأرقامًا وشرطات.' : 'يُنشأ تلقائيًا عند تركه فارغًا. يمكنك تخصيصه بحروف إنجليزية وأرقام وشرطات.'} />
-      {item ? <ActiveField /> : <HiddenField name="active" value="true" />}
-    </AdvancedFields>
-  </TrainingForm>;
-}
-
-export function TrainerForm({ item, accounts, trainers, assignedOfferings, onSuccess }: { item?: TrainingTrainer; accounts: TrainerAccount[]; trainers?: TrainingTrainer[]; assignedOfferings?: TrainingOffering[] } & SuccessHandler) {
-  const linkedAccountPresent = !item?.user_id || accounts.some((account) => account.user_id === item.user_id);
-  return <TrainingForm key={item?.id ?? 'new-trainer'} action={saveTraining} validationContext={{ entity: 'trainer', creating: !item, recordId: item?.id, trainerAccounts: accounts, trainers, assignedOfferings }} recordVersion={item?.version ?? 0} defaults={{ display_name: item?.display_name ?? '', bio: item?.bio ?? '', specialty: item?.specialty ?? '', user_id: item?.user_id ?? '', active: String(item?.active ?? true) }} resetOnSuccess={!item} onSuccess={onSuccess} submitLabel={item ? 'حفظ ملف المدرب' : 'إضافة المدرب'} confirmationMessage={item ? (form) => trainerAccessChangeConfirmation(
-    { userId: item.user_id, active: item.active },
-    { userId: String(form.get('user_id') ?? ''), active: String(form.get('active') ?? '') },
-  ) : undefined}>
-    <EntityIdentity entity="trainer" item={item} /><div className="training-form-grid">
-      <TextField name="display_name" label="اسم المدرب" required minLength={2} maxLength={160} />
-      <TextField name="specialty" label="التخصص (اختياري)" maxLength={300} placeholder="مثل: تطوير القيادات" />
-      <TextField name="bio" label="نبذة عن المدرب (اختياري)" multiline maxLength={4000} wide hint="تظهر للمتدرب في صفحة الدفعة المنشورة." />
-    </div>
-    <AdvancedFields title="حساب الدخول وإعدادات المدرب">
-      <SelectField name="user_id" label="ربط حساب دخول (اختياري)" wide hint="أضف المدرب الآن، واربط حسابه لاحقًا ليصل إلى دفعاته. تظهر هنا الحسابات التي تحمل دور المدرب.">
-        <option value="">دون حساب مرتبط</option>
-        {!linkedAccountPresent && <option value={item?.user_id ?? ''}>الحساب المرتبط غير متاح لتفعيل الملف حاليًا</option>}
-        {accounts.map((account) => <option value={account.user_id} key={account.user_id}>{account.full_name || account.email}</option>)}
-      </SelectField>
       {item ? <ActiveField /> : <HiddenField name="active" value="true" />}
     </AdvancedFields>
   </TrainingForm>;
@@ -126,11 +105,15 @@ export function SessionForm({ item, offering, sessions, crossTrainerSessions, on
 }
 
 export function TrainerAssignmentForm({ offering, trainers, assignedIds = [], validationData, onSuccess }: { offering: TrainingOffering; trainers: TrainingTrainer[]; assignedIds?: string[]; validationData?: AssignmentValidationData } & SuccessHandler) {
+  const [search, setSearch] = useState('');
   const availableTrainers = trainers.filter((trainer) => trainer.active && !assignedIds.includes(trainer.id));
-  if (!availableTrainers.length) return <p className="notice">{trainers.some((trainer) => trainer.active) ? 'جميع المدربين المتاحين مسندون إلى هذه الدفعة.' : 'أضف مدربًا لتتمكن من إسناده إلى هذه الدفعة.'}</p>;
+  const needle = search.trim().toLocaleLowerCase('ar');
+  const shown = needle ? availableTrainers.filter((trainer) => `${trainer.display_name} ${trainer.specialty}`.toLocaleLowerCase('ar').includes(needle)) : availableTrainers;
+  if (!availableTrainers.length) return <p className="notice">{trainers.some((trainer) => trainer.active) ? 'جميع المدربين المتاحين مسندون إلى هذه الدفعة.' : <>لا يوجد مدربون بعد. المدرب هو مستخدم له دور «مدرب»؛ أضفه من قسم <a href="/admin/users">المستخدمين</a> ثم عُد لإسناده.</>}</p>;
   return <TrainingForm key={offering.id} action={assignTrainer} blockWhenDirty validationContext={{ ...validationData, entity: 'assignment', creating: false, offering, trainers }} recordVersion={offering.version} defaults={{ trainer_id: availableTrainers.length === 1 ? availableTrainers[0].id : '', enabled: 'true' }} resetOnSuccess onSuccess={onSuccess} submitLabel="إسناد المدرب" confirmationMessage={offering.status === 'published' ? 'سيظهر المدرب المسند فورًا للمتدربين في الدفعة المنشورة. هل تريد المتابعة؟' : offering.status === 'closed' ? 'سيظهر هذا الإسناد للمسجلين الحاليين رغم إغلاق التسجيل. هل تريد المتابعة؟' : undefined}>
     <HiddenField name="offering_id" value={offering.id} /><HiddenField name="expected_version" value={offering.version} /><HiddenField name="enabled" value="true" />
-    <SelectField name="trainer_id" label="اختر مدربًا لهذه الدفعة" required><option value="">اختر المدرب</option>{availableTrainers.map((trainer) => <option value={trainer.id} key={trainer.id}>{trainer.display_name}{trainer.specialty ? ` — ${trainer.specialty}` : ''}</option>)}</SelectField>
+    {availableTrainers.length > 1 && <div className="field"><label htmlFor={`trainer-search-${offering.id}`}>ابحث عن مدرب بالاسم</label><input id={`trainer-search-${offering.id}`} type="search" value={search} onChange={(event) => setSearch(event.target.value)} maxLength={160} autoComplete="off" /></div>}
+    <SelectField name="trainer_id" label="اختر مدربًا لهذه الدفعة" required><option value="">{shown.length ? 'اختر المدرب' : 'لا يوجد مدرب بهذا الاسم'}</option>{shown.map((trainer) => <option value={trainer.id} key={trainer.id}>{trainer.display_name}{trainer.specialty ? ` — ${trainer.specialty}` : ''}</option>)}</SelectField>
     <p className="hint">يمكن إسناد أكثر من مدرب. يتحقق النظام من تعارض المواعيد تلقائيًا.</p>
   </TrainingForm>;
 }

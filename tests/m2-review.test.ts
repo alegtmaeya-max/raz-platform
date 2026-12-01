@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
-import { asAnon, asUser, createDatabase, createUser, sessionId, userId } from './helpers/database';
+import { asAnon, asUser, createDatabase, createUser, makeTrainer, sessionId, userId } from './helpers/database';
 
 type Row = { id: string; version: number; [key: string]: unknown };
 const reason = 'Independent isolated review fixture';
@@ -23,8 +23,8 @@ async function fixture() {
 async function scopeFixture(db: PGlite) {
   const course = await save(db, 'course', { slug: 'scope-review', title: 'Scope review', summary: 'Independent scope review course', outcomes: [], audience: '', prerequisites: '', category_id: null });
   const offering = await save(db, 'offering', { course_id: course.id, starts_at: '2027-02-10T09:00:00Z', ends_at: '2027-02-10T12:00:00Z', registration_opens_at: '2027-01-01T09:00:00Z', registration_closes_at: '2027-02-09T09:00:00Z', delivery_mode: 'online', location: '', price_halalas: 10000, capacity: 5, attendance_threshold_bps: 8000, completion_requirements: 'Attendance required' });
+  const trainer = await makeTrainer(db, 3, { display_name: 'Scoped trainer', bio: 'Public biography', specialty: 'Fixture' });
   const trainerPayload = { display_name: 'Scoped trainer', bio: 'Public biography', specialty: 'Fixture', user_id: userId(3), active: true };
-  const trainer = await save(db, 'trainer', trainerPayload);
   const assigned = (await db.query<{ row: Row }>('select public.training_assign_trainer($1,$2,true,$3,$4) as row', [offering.id, trainer.id, offering.version, reason])).rows[0].row;
   return { course, offering: assigned, trainer, trainerPayload };
 }
@@ -99,6 +99,9 @@ test('M2 independent review: deactivation, relinking, role revocation and sessio
     const disabled = await save(db, 'trainer', { ...trainerPayload, id: trainer.id, active: false }, trainer.version);
     await asUser(db, 3, { aal: 'aal2' }); await assert.rejects(read(), /Offering access denied/);
     assert.deepEqual((await db.query<{ value: unknown[] }>('select public.training_my_offerings() as value')).rows[0].value, []);
+    // Relinking is a legacy path: the target account must not already own a profile.
+    await db.exec('reset role;');
+    await db.query('delete from private.training_trainers where user_id=$1', [userId(4)]);
     await asUser(db, 2, { aal: 'aal2' });
     await save(db, 'trainer', { ...trainerPayload, id: trainer.id, user_id: userId(4) }, disabled.version);
     await asUser(db, 3, { aal: 'aal2' }); await assert.rejects(read(), /Offering access denied/);
@@ -107,6 +110,7 @@ test('M2 independent review: deactivation, relinking, role revocation and sessio
     await db.query('select public.admin_set_role($1,$2,false,$3)', [userId(4), 'trainer', reason]);
     await asUser(db, 4, { aal: 'aal2', metadata: { roles: ['trainer'] } }); await assert.rejects(read(), /Offering access denied/);
     await asUser(db, 2, { aal: 'aal2' });
-    await assert.rejects(db.query('select public.training_assign_trainer($1,$2,true,$3,$4)', [offering.id, trainer.id, offering.version, reason]), { code: '23514' });
+    await assert.rejects(db.query('select public.training_assign_trainer($1,$2,true,$3,$4)', [offering.id, trainer.id, offering.version, reason]), { code: '22023', message: /active trainer required/ });
+    // Revoking the role now deactivates the profile as well, so assignment is refused at the profile check.
   } finally { await db.close(); }
 });

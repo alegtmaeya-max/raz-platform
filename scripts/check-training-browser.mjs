@@ -79,8 +79,10 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     const course = await save('course', { title: 'دورة اختبار المتصفح', slug: 'browser-qa-course',
       summary: 'وصف اصطناعي لاختبار إدارة الدورة في المتصفح.', audience: 'حسابات اختبار معزولة',
       outcomes: ['اختبار الحفظ والنشر'], prerequisites: '', category_id: category.id });
-    const trainer = await save('trainer', { display_name: 'مدرب اختبار المتصفح', bio: '', specialty: '',
-      user_id: sessions.trainer.user.id, active: true });
+    // The trainer profile is created by the role grant itself (trainers are users).
+    active = 'fixture-trainer';
+    const trainer = (await rpc('training_workspace')).trainers.find((item) => item.user_id === sessions.trainer.user.id);
+    assert.ok(trainer?.active, 'trainer profile exists after the role grant');
     const offering = await save('offering', { course_id: course.id, starts_at: '2099-03-10T09:00:00Z',
       ends_at: '2099-03-10T11:00:00Z', registration_opens_at: '2099-03-01T00:00:00Z',
       registration_closes_at: '2099-03-09T00:00:00Z', delivery_mode: 'online', location: '',
@@ -125,7 +127,6 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       return page;
     }
     const coursePath = `/admin/training/courses/${course.id}?tab=info`;
-    const offeringPath = `/admin/training/offerings/${offering.id}?tab=details`;
     const page = await pageFor('training');
     // Required fields include the visible word "مطلوب" in their accessible
     // label. Match the field name while retaining that assistive information.
@@ -184,24 +185,19 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       } finally { await second.close(); }
     });
     await caseOf('sibling-save-preserves-draft-and-version', async () => {
-      await page.goto(appOrigin + offeringPath);
-      const capacity = page.getByLabel('عدد المقاعد');
-      const settings = page.locator('form').filter({ has: capacity });
-      await capacity.fill('21');
-      const version = await settings.locator('[name="expected_version"]').inputValue();
-      await page.getByRole('tab', { name: 'الجلسات والمدربون', exact: true }).click();
-      await page.getByText('إضافة مدرب جديد', { exact: true }).click();
-      await page.getByLabel('اسم المدرب').fill('مدرب إضافي من المتصفح');
-      await page.getByRole('button', { name: 'إضافة المدرب', exact: true }).click();
-      await eventually(async () => await page.locator('.training-inline-create').getAttribute('open') === null);
-      await page.getByRole('tab', { name: 'المواعيد والتسجيل', exact: true }).click();
-      assert.equal(await capacity.inputValue(), '21');
-      assert.equal(await settings.getAttribute('data-training-dirty'), 'true');
-      assert.equal(await settings.locator('[name="expected_version"]').inputValue(), version);
-      await settings.getByRole('button', { name: 'حفظ موعد الدورة وإعداداتها', exact: true }).click();
-      await saved(settings);
-      await page.reload();
-      assert.equal(await capacity.inputValue(), '21');
+      // Saving a sibling form on the same page (a new category) must keep the unsaved draft and its concurrency token.
+      await page.goto(appOrigin + coursePath);
+      await title.fill('مسودة قبل إضافة تصنيف');
+      const version = await courseForm.locator('[name="expected_version"]').inputValue();
+      await page.getByText('إضافة تصنيف من هنا', { exact: true }).click();
+      const inline = page.locator('.training-inline-create');
+      await inline.getByLabel('اسم التصنيف').fill('تصنيف إضافي من المتصفح');
+      await inline.getByRole('button', { name: 'إضافة التصنيف', exact: true }).click();
+      await eventually(async () => await inline.getAttribute('open') === null);
+      assert.equal(await title.inputValue(), 'مسودة قبل إضافة تصنيف');
+      assert.equal(await courseForm.getAttribute('data-training-dirty'), 'true');
+      assert.equal(await courseForm.locator('[name="expected_version"]').inputValue(), version);
+      await discard(courseForm);
     });
     for (const width of [320, 360]) {
       await caseOf(`mobile-${width}-and-keyboard-tabs`, async () => {
