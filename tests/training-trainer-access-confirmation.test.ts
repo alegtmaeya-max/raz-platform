@@ -14,11 +14,10 @@ test('trainer account linkage and activation have separate access-impact confirm
   assert.match(controls, /أهليته للإسناد والنشر/);
 });
 
-test('trainer form compares submitted access fields with the saved trainer', () => {
-  assert.match(entities, /confirmationMessage=\{item \? \(form\) => trainerAccessChangeConfirmation/);
-  assert.match(entities, /\{ userId: item\.user_id, active: item\.active \}/);
-  assert.match(entities, /form\.get\('user_id'\)/);
-  assert.match(entities, /form\.get\('active'\)/);
+test('trainers are managed as users: the training forms no longer create or link trainer profiles', () => {
+  assert.doesNotMatch(entities, /export function TrainerForm/);
+  assert.doesNotMatch(entities, /saveTraining[^;]*entity: 'trainer'/);
+  assert.match(entities, /export function TrainerAssignmentForm/);
 });
 
 test('dynamic confirmation is resolved only after validation passes', () => {

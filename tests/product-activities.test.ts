@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {productFixture,productRpc as rpc} from './helpers/product';
-import {asUser,asAnon,userId,sessionId} from './helpers/database';
+import {asUser,asAnon,userId,sessionId,makeTrainer} from './helpers/database';
 async function fixture(options:{from?:string;due?:string;max?:number}={}){
   const f=await productFixture();const enrollment=await f.enroll();await asUser(f.db,3,{aal:'aal2'});
   const assignment=randomUUID();
@@ -80,7 +80,7 @@ test('staff review is scoped, closes new work, and immediately loses access afte
     assert.equal((await rpc(db,'assignment_submission_read($1,$2)',[assignment,id])).body,'Submitted response');
     await rpc(db,'activity_close($1,$2,$3)',['assignment',assignment,'Close this activity']);
     await asUser(db,2,{aal:'aal2'});
-    const backup=await rpc(db,'training_save($1,$2,0)',['trainer',JSON.stringify({display_name:'Backup fixture trainer',bio:'',specialty:'',user_id:null,active:true})]);
+    const backup=await makeTrainer(db,11,{display_name:'Backup fixture trainer'});
     let w=await rpc(db,'training_workspace()');
     await rpc(db,'training_assign_trainer($1,$2,true,$3)',[offering.id,backup.id,w.offerings.find((x:any)=>x.id===offering.id).version]);
     w=await rpc(db,'training_workspace()');const o=w.offerings.find((x:any)=>x.id===offering.id);

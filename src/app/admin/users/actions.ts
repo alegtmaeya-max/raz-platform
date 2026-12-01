@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { readAccess } from '@/lib/access/server';
 import { staffAccessDecision } from '@/lib/access/types';
 import { callAdminUsers } from '@/lib/admin-users/edge';
-import { parseCreateForm, parseEmailForm, parseNameForm, parseStatusForm, parseUserId } from '@/lib/admin-users/input';
+import { parseCreateForm, parseEmailForm, parseNameForm, parseStatusForm, parseTrainerProfileForm, parseUserId } from '@/lib/admin-users/input';
 
 /** `password` is returned once, to the administrator who asked, and is never stored or logged. */
 export type UserActionResult = { error?: string; message?: string; password?: string; email?: string; userId?: string };
@@ -48,6 +48,18 @@ export async function changeEmail(_: UserActionResult, form: FormData): Promise<
   if (!result.ok) return { error: result.error };
   refresh();
   return { message: 'تم تعديل البريد الإلكتروني.' };
+}
+
+export async function saveTrainerProfile(_: UserActionResult, form: FormData): Promise<UserActionResult> {
+  const input = parseTrainerProfileForm(form);
+  if ('error' in input) return { error: input.error };
+  const who = await manager();
+  if ('error' in who) return { error: who.error };
+  const { error } = await who.db.rpc('trainer_profile_save', { target: input.value.userId, new_bio: input.value.bio, new_specialty: input.value.specialty, expected_version: input.value.version });
+  if (error) return { error: error.code === '40001' ? 'تغيّر الملف منذ فتح الصفحة. أعد تحميل الصفحة ثم عدّل مجددًا.' : error.code === '42501' ? 'ليست لديك صلاحية هذا الإجراء.' : 'تعذر حفظ ملف المدرب. راجع البيانات وأعد المحاولة.' };
+  refresh();
+  revalidatePath('/admin/training', 'layout');
+  return { message: 'حُفظ ملف المدرب.' };
 }
 
 export async function changeName(_: UserActionResult, form: FormData): Promise<UserActionResult> {

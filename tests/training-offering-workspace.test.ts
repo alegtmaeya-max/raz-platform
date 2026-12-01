@@ -2,7 +2,7 @@ import { performance } from 'node:perf_hooks';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
-import { asAnon, asUser, createDatabase, createUser, userId } from './helpers/database';
+import { asAnon, asUser, createDatabase, createUser, makeTrainer, userId } from './helpers/database';
 
 type Row = { id: string; version: number; status?: string; [key: string]: unknown };
 type OfferingWorkspace = {
@@ -53,8 +53,8 @@ test('offering workspace keeps the target editor complete while excluding unrela
 
     const targetCategory = await save(db, 'category', { name: 'Target category', slug: 'target-category', description: '', active: true });
     const unrelatedCategory = await save(db, 'category', { name: 'Unrelated category', slug: 'unrelated-category', description: '', active: true });
-    const sharedTrainer = await save(db, 'trainer', { display_name: 'Shared trainer', bio: '', specialty: '', user_id: null, active: true });
-    const unrelatedTrainer = await save(db, 'trainer', { display_name: 'Unrelated trainer', bio: '', specialty: '', user_id: null, active: true });
+    const sharedTrainer = await makeTrainer(db, 11, { display_name: 'Shared trainer' });
+    const unrelatedTrainer = await makeTrainer(db, 12, { display_name: 'Unrelated trainer' });
 
     const targetCourse = await transition(db, 'course', await save(db, 'course', {
       slug: 'target-offering-course', title: 'Target offering course', summary: 'Target summary',

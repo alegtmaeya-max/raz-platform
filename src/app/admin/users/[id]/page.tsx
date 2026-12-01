@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/access/server';
 import { readRoles } from '@/lib/access/roles-server';
 import { AccountControls } from '@/components/account-controls';
-import { UserControls } from '@/components/users/user-controls';
+import { TrainerProfileForm, UserControls } from '@/components/users/user-controls';
+import { TRAINER_BIO_MAX, TRAINER_SPECIALTY_MAX } from '@/lib/admin-users/input';
 import { makkahDate } from '@/components/training/display';
 import '@/components/users/user-admin.css';
 export const metadata = { title: 'حساب مستخدم' };
@@ -12,7 +13,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 type Detail = {
   user: { user_id: string; full_name: string | null; email: string | null; phone: string | null; status: string; status_reason: string | null; created_at: string; last_sign_in_at: string | null; must_change_password: boolean; banned: boolean };
   roles: Array<{ name: string; label: string; active: boolean; granted_at: string }>;
-  trainer: { id: string; display_name: string; bio: string; specialty: string; active: boolean } | null;
+  trainer: { id: string; display_name: string; bio: string; specialty: string; active: boolean; version: number } | null;
   enrollments: Array<{ enrollment_id: string; course_title: string; starts_at: string; status: string; attendance_percent: number | null; certificate_status: string | null }>;
 };
 const ENROLLMENT: Record<string, string> = { pending: 'بانتظار التأكيد', active: 'نشط', cancelled: 'ملغى', completed: 'مكتمل' };
@@ -43,7 +44,10 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
           <div><dt>آخر دخول</dt><dd>{u.last_sign_in_at ? makkahDate(u.last_sign_in_at) : 'لم يدخل بعد'}</dd></div>
           {u.phone && <div><dt>الجوال</dt><dd><bdi>{u.phone}</bdi></dd></div>}
           {!active && u.status_reason && <div><dt>سبب التعطيل</dt><dd>{u.status_reason}</dd></div>}</dl>
-        {detail.trainer && <><h3>ملف المدرب</h3><p>{detail.trainer.display_name}{detail.trainer.specialty && <> — {detail.trainer.specialty}</>}{!detail.trainer.active && ' (غير فعّال)'}</p>{detail.trainer.bio && <p className="hint">{detail.trainer.bio}</p>}</>}
+        {detail.trainer && <><h3>ملف المدرب</h3>{canManage
+          ? <TrainerProfileForm userId={u.user_id} name={detail.trainer.display_name} bio={detail.trainer.bio} specialty={detail.trainer.specialty} version={detail.trainer.version} active={detail.trainer.active} bioMax={TRAINER_BIO_MAX} specialtyMax={TRAINER_SPECIALTY_MAX} />
+          : <><p>{detail.trainer.display_name}{detail.trainer.specialty && <> — {detail.trainer.specialty}</>}{!detail.trainer.active && ' (غير فعّال)'}</p>{detail.trainer.bio && <p className="hint">{detail.trainer.bio}</p>}</>}</>}
+        {!detail.trainer && canRoles && <p className="hint">عند منح دور «مدرب» يُنشأ ملف المدرب تلقائيًا ويظهر هنا للتعديل.</p>}
         {canRoles && <><h3>الأدوار</h3><AccountControls userId={u.user_id} active={active} roles={grantable} hideStatus /></>}
       </section>
       {canManage && <UserControls userId={u.user_id} name={u.full_name ?? ''} email={u.email ?? ''} active={active} self={self} />}

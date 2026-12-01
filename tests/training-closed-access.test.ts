@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
-import { asAnon, asUser, createDatabase, createUser, userId } from './helpers/database';
+import { asAnon, asUser, createDatabase, createUser, makeTrainer, userId } from './helpers/database';
 
 type Row = { id: string; version: number; status?: string; [key: string]: unknown };
 const reason = 'Isolated closed-registration access acceptance';
@@ -31,7 +31,7 @@ test('closing registration hides the offering publicly but preserves enrolled le
 
     await asUser(db, 2, { aal: 'aal2' });
     const category = await save(db, 'category', { name: 'Closed access fixture', slug: 'closed-access', description: '', active: true });
-    const trainer = await save(db, 'trainer', { display_name: 'Assigned fixture trainer', bio: '', specialty: '', user_id: userId(3), active: true });
+    const trainer = await makeTrainer(db, 3, { display_name: 'Assigned fixture trainer' });
     let course = await save(db, 'course', {
       slug: 'closed-access-course', title: 'Closed access course', summary: 'Verifies the closed registration lifecycle.',
       outcomes: ['Verify preserved access'], audience: 'Acceptance testers', prerequisites: '', category_id: category.id,

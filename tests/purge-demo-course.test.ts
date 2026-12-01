@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createDatabase } from './helpers/database';
+import { createDatabase, createUser, userId } from './helpers/database';
 
 const PURGE = '20261128140000_purge_demo_course_one.sql';
 const COURSE = '6a43ddd5-f876-4ee7-a482-a7182f5b751f', OFFERING = '634aa46e-a0eb-4d43-b5af-af0e86f6a103';
@@ -9,6 +9,7 @@ const KEEP_COURSE = '11111111-1111-4111-8111-111111111111', KEEP_OFFERING = '222
 
 const seed = (options: { extraDemoOffering?: boolean } = {}) => async (db: any, filename: string) => {
   if (filename !== PURGE) return;
+  await createUser(db, 50);
   await db.exec(`
     insert into private.training_categories(id,name,slug,description,active) values('${CATEGORY}','تصنيف 1','c1','',true);
     insert into public.courses(id,slug,title,summary,outcomes,audience,prerequisites,status,category_id)
@@ -21,7 +22,7 @@ const seed = (options: { extraDemoOffering?: boolean } = {}) => async (db: any, 
     insert into private.offering_terms_versions(offering_id,terms) select '${OFFERING}','{"course_title":"دورة 1"}'::jsonb from generate_series(1,4);
     insert into private.offering_terms_versions(offering_id,terms) values('${KEEP_OFFERING}','{"course_title":"دورة حقيقية"}');
     update public.offerings o set terms_version_id=(select id from private.offering_terms_versions t where t.offering_id=o.id order by id limit 1) where o.id in ('${OFFERING}','${KEEP_OFFERING}');
-    insert into private.training_trainers(display_name) values('مدرب تجريبي');
+    insert into private.training_trainers(display_name,user_id) values('مدرب تجريبي','${userId(50)}');
     insert into private.training_assignments(offering_id,trainer_id) select '${OFFERING}',id from private.training_trainers limit 1;
     ${options.extraDemoOffering ? `insert into public.offerings(course_id,status,starts_at,ends_at,registration_opens_at,registration_closes_at,delivery_mode,location,price_halalas,capacity,attendance_threshold_bps,completion_requirements)
       values('${COURSE}','draft','2099-02-10T09:00:00Z','2099-02-10T13:00:00Z','2020-01-01T00:00:00Z','2099-02-09T23:00:00Z','online','',0,10,7500,'');` : ''}

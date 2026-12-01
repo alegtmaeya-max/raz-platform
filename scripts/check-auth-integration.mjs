@@ -480,7 +480,9 @@ async function main() {
     const category = await save('category', { name: 'Auth QA category', slug: 'auth-qa-category', active: true });
     const course = await save('course', { title: 'Auth QA course', slug: 'auth-qa-course', summary: 'Disposable local course fixture.',
       audience: 'Synthetic accounts', outcomes: ['Verify authorization'], prerequisites: '', category_id: category.id });
-    const trainer = await save('trainer', { display_name: 'Synthetic trainer', bio: '', specialty: '', user_id: people.trainer.id, active: true });
+    // The trainer profile is created by the role grant itself (trainers are users).
+    const trainer = expectOk(await rpc(await token(people.training), 'training_workspace')).trainers.find((item) => item.user_id === people.trainer.id);
+    check(Boolean(trainer?.active), 'trainer-profile-created-by-role-grant');
     offering = await save('offering', { course_id: course.id, starts_at: '2099-01-10T09:00:00Z', ends_at: '2099-01-10T11:00:00Z',
       registration_opens_at: '2099-01-01T00:00:00Z', registration_closes_at: '2099-01-09T00:00:00Z', delivery_mode: 'online',
       location: '', price_halalas: 0, capacity: 10, attendance_threshold_bps: 8000, completion_requirements: 'Attend the fixture session.' });

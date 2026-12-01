@@ -26,6 +26,17 @@ export function parseNameForm(form: FormData): Parsed<{ userId: string; name: st
   if (!validName(name)) return { error: 'اكتب الاسم الكامل (حرفان على الأقل، دون رموز < >).' };
   return { value: { userId, name } };
 }
+export const TRAINER_BIO_MAX = 4000, TRAINER_SPECIALTY_MAX = 300;
+export function parseTrainerProfileForm(form: FormData): Parsed<{ userId: string; bio: string; specialty: string; version: number }> {
+  const userId = parseUserId(form), version = form.get('expected_version');
+  const text = (key: string) => { const v = form.get(key); return typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim() : ''; };
+  const bio = text('bio'), specialty = clean(form.get('specialty'));
+  if (!userId || typeof version !== 'string' || !/^\d{1,9}$/.test(version)) return { error: 'الحساب غير صالح. أعد فتح الصفحة.' };
+  if (bio.length > TRAINER_BIO_MAX) return { error: `النبذة طويلة؛ الحد الأقصى ${TRAINER_BIO_MAX.toLocaleString('ar-SA')} حرف.` };
+  if (specialty.length > TRAINER_SPECIALTY_MAX) return { error: `التخصص طويل؛ الحد الأقصى ${TRAINER_SPECIALTY_MAX.toLocaleString('ar-SA')} حرف.` };
+  if (/[<>]/.test(bio + specialty)) return { error: 'لا تستخدم الرموز < >.' };
+  return { value: { userId, bio, specialty, version: Number(version) } };
+}
 export function parseEmailForm(form: FormData): Parsed<{ userId: string; email: string }> {
   const userId = parseUserId(form), email = clean(form.get('email')).toLowerCase();
   if (!userId) return { error: 'الحساب غير صالح.' };

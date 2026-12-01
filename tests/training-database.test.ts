@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
-import { asAnon, asUser, createDatabase, createUser, userId } from './helpers/database';
+import { asAnon, asUser, createDatabase, createUser, makeTrainer, userId } from './helpers/database';
 
 type Row = { id: string; version: number; [key: string]: unknown };
 type Workspace = { courses: Row[]; offerings: Row[]; categories: Row[]; trainers: Row[]; sessions: Row[]; assignments: { offering_id: string; trainer_id: string; active: boolean }[]; trainer_accounts: Row[] };
@@ -42,7 +42,7 @@ async function fixture() {
 }
 async function basic(db: PGlite, suffix = '') {
   const category = await save(db, 'category', { name: 'Professional skills', slug: `professional${suffix}`, description: '', active: true });
-  const trainer = await save(db, 'trainer', { display_name: 'Fixture trainer', bio: 'Public biography', specialty: 'Facilitation', user_id: userId(3), active: true });
+  const trainer = await makeTrainer(db, 3, { display_name: 'Fixture trainer', bio: 'Public biography', specialty: 'Facilitation' });
   const course = await save(db, 'course', { slug: `training-fixture${suffix}`, title: 'Training fixture', summary: 'A complete isolated training fixture.',
     outcomes: ['Demonstrate the skill'], audience: 'Professionals', prerequisites: '', category_id: category.id });
   return { category, trainer, course };
@@ -168,7 +168,7 @@ test('M2 schedules enforce containment, no overlap and trainer conflicts; assign
     await asUser(db, 6, { aal: 'aal2' });
     assert.deepEqual(await rpc<Row[]>(db, 'training_my_offerings()'), []);
     await asUser(db, 2, { aal: 'aal2' });
-    const external = await save(db, 'trainer', { display_name: 'External trainer', bio: '', specialty: '', user_id: null, active: true });
+    const external = await makeTrainer(db, 10, { display_name: 'External trainer' });
     let latest = await assign(db, await current(db, published.id), external);
     latest = await assign(db, latest, data.trainer, false);
     await asUser(db, 3, { aal: 'aal2' });
@@ -189,6 +189,9 @@ test('M2 trainer account reassignment revokes the old offering scope and grants 
     assert.equal((await rpc<{ offering: Row }>(db, 'training_offering_context($1)', [offering.id])).offering.id, offering.id);
     assert.equal((await rpc<Row[]>(db, 'training_my_offerings()')).length, 1);
 
+    // Relinking a profile to another account is a legacy path: the target account must not already own a profile.
+    await db.exec('reset role;');
+    await db.query('delete from private.training_trainers where user_id=$1', [userId(6)]);
     await asUser(db, 2, { aal: 'aal2' });
     const moved = await save(db, 'trainer', {
       id: data.trainer.id,

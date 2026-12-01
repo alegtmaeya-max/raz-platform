@@ -7,7 +7,7 @@ import './user-admin.css';
 
 export type GrantableRole = { name: string; label: string; description: string };
 
-export function CreateUserForm({ roles }: { roles: GrantableRole[] }) {
+export function CreateUserForm({ roles, defaultRoles = [] }: { roles: GrantableRole[]; defaultRoles?: string[] }) {
   const [state, action, pending] = useActionState<UserActionResult, FormData>(createUser, {});
   if (state.password && state.userId) {
     return <section className="panel"><h2>تم إنشاء الحساب</h2>
@@ -21,8 +21,8 @@ export function CreateUserForm({ roles }: { roles: GrantableRole[] }) {
     <label htmlFor="new-email">البريد الإلكتروني</label>
     <input id="new-email" name="email" type="email" required maxLength={254} dir="ltr" autoComplete="off" disabled={pending} />
     <fieldset className="user-roles"><legend>الأدوار (اختياري)</legend>
-      <p className="hint">من دون دور يكون الحساب حساب متدرب. المدرب هو حساب بدور «مدرب».</p>
-      {roles.map((role) => <label key={role.name} className="user-role-option"><input type="checkbox" name="role" value={role.name} disabled={pending} />
+      <p className="hint">من دون دور يكون الحساب حساب متدرب. المدرب هو حساب بدور «مدرب»؛ يُنشأ ملفه تلقائيًا ويُكمَل من صفحة المستخدم.</p>
+      {roles.map((role) => <label key={role.name} className="user-role-option"><input type="checkbox" name="role" value={role.name} defaultChecked={defaultRoles.includes(role.name)} disabled={pending} />
         <span><strong>{role.label}</strong>{role.description && <small>{role.description}</small>}</span></label>)}
     </fieldset>
     <p className="hint">يولّد النظام كلمة مرور مؤقتة تظهر لك مرة واحدة. يغيّرها صاحب الحساب عند أول دخول.</p>

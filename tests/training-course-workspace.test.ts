@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
-import { asAnon, asUser, createDatabase, createUser, userId } from './helpers/database';
+import { asAnon, asUser, createDatabase, createUser, makeTrainer, userId } from './helpers/database';
 
 type Row = { id: string; version: number; [key: string]: unknown };
 type CourseWorkspace = {
@@ -46,7 +46,7 @@ test('course workspace scopes detail reads and keeps unrelated training records 
     await asUser(db, 2, { aal: 'aal2' });
 
     const category = await save(db, 'category', { name: 'Scoped category', slug: 'scoped-category', description: '', active: true });
-    const trainer = await save(db, 'trainer', { display_name: 'Scoped trainer', bio: '', specialty: '', user_id: null, active: true });
+    const trainer = await makeTrainer(db, 11, { display_name: 'Scoped trainer' });
     const first = await save(db, 'course', { slug: 'first-scoped-course', title: 'First scoped course', summary: 'First course summary', outcomes: ['One'], audience: 'Learners', prerequisites: '', category_id: category.id });
     const second = await save(db, 'course', { slug: 'second-scoped-course', title: 'Second scoped course', summary: 'Second course summary', outcomes: ['Two'], audience: 'Learners', prerequisites: '', category_id: category.id });
     const firstOffering = await save(db, 'offering', offeringInput(first.id, '01'));

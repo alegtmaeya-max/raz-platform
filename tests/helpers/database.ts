@@ -97,3 +97,29 @@ export type AccessContext = {
 export async function context(db: PGlite) {
   return (await db.query<{ value: AccessContext }>('select public.access_context() as value')).rows[0].value;
 }
+
+export type TrainerFixture = { id: string; version: number; user_id: string; display_name: string; bio: string; specialty: string; active: boolean };
+
+/**
+ * A trainer is an account with the "trainer" role plus an automatically created profile.
+ * Creates the account when it does not exist yet, grants the role (privileged, no admin session needed),
+ * optionally sets the profile text, then restores the caller's database role and claims.
+ */
+export async function makeTrainer(db: PGlite, n: number, fields: { display_name?: string; bio?: string; specialty?: string; active?: boolean } = {}): Promise<TrainerFixture> {
+  const user = (await db.query<{ u: string }>('select current_user u')).rows[0].u;
+  const claims = (await db.query<{ c: string | null }>("select current_setting('request.jwt.claims',true) c")).rows[0].c;
+  await db.exec('reset role');
+  try {
+    if (!(await db.query('select 1 from auth.users where id=$1', [userId(n)])).rows.length) await createUser(db, n, { mfa: true });
+    await db.query(`insert into private.staff_role_grants(user_id,role_name,granted_by,grant_reason) values($1,'trainer',null,'Isolated trainer fixture')
+      on conflict(user_id,role_name) do update set revoked_at=null,revoked_by=null,revoke_reason=null`, [userId(n)]);
+    if (fields.display_name !== undefined || fields.bio !== undefined || fields.specialty !== undefined || fields.active !== undefined) {
+      await db.query(`update private.training_trainers set display_name=coalesce($2,display_name),bio=coalesce($3,bio),specialty=coalesce($4,specialty),active=coalesce($5,active),version=version+1 where user_id=$1`,
+        [userId(n), fields.display_name ?? null, fields.bio ?? null, fields.specialty ?? null, fields.active ?? null]);
+    }
+    return (await db.query<TrainerFixture>('select id,version,user_id,display_name,bio,specialty,active from private.training_trainers where user_id=$1', [userId(n)])).rows[0];
+  } finally {
+    if (claims) await db.query("select set_config('request.jwt.claims',$1,false)", [claims]);
+    if (user !== 'postgres') await db.exec(`set role ${user}`);
+  }
+}

@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {csvCell,parseCreateForm,parseEmailForm,parseNameForm,parseStatusForm,parseUserSearch,traineesCsv,userSearchHref} from '../src/lib/admin-users/input';
+import {csvCell,parseCreateForm,parseEmailForm,parseNameForm, parseTrainerProfileForm,parseStatusForm,parseUserSearch,traineesCsv,userSearchHref} from '../src/lib/admin-users/input';
 import {adminUsersFailure} from '../src/lib/admin-users/messages';
 import {parseAccessContext} from '../src/lib/access/types';
 
@@ -56,4 +56,13 @@ test('access context carries the password flag and defaults to false',()=>{
   assert.equal(parseAccessContext(base)?.must_change_password,false);
   assert.equal(parseAccessContext({...base,must_change_password:true})?.must_change_password,true);
   assert.equal(parseAccessContext({...base,must_change_password:'true'})?.must_change_password,false);
+});
+
+test('trainer profile form: bounds, version and angle brackets',()=>{
+  const id='00000000-0000-4000-8000-000000000003';
+  const form=(o:Record<string,string>)=>{const f=new FormData();for(const [k,v] of Object.entries({user_id:id,expected_version:'3',bio:'نبذة',specialty:'القيادة',...o}))f.set(k,v);return f;};
+  assert.deepEqual(parseTrainerProfileForm(form({})),{value:{userId:id,bio:'نبذة',specialty:'القيادة',version:3}});
+  assert.deepEqual(parseTrainerProfileForm(form({bio:'',specialty:'  '})),{value:{userId:id,bio:'',specialty:'',version:3}});
+  for(const bad of ([{user_id:'x'},{expected_version:'-1'},{expected_version:'abc'},{bio:'x'.repeat(4001)},{specialty:'x'.repeat(301)},{bio:'<b>'}] as Record<string,string>[]))assert.ok('error' in parseTrainerProfileForm(form(bad)),JSON.stringify(bad).slice(0,40));
+  assert.ok('value' in parseTrainerProfileForm(form({bio:'x'.repeat(4000),specialty:'x'.repeat(300)})));
 });

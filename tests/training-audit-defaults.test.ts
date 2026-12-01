@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { PGlite } from '@electric-sql/pglite';
-import { asAnon, asUser, createDatabase, createUser, sessionId, userId } from './helpers/database';
+import { asAnon, asUser, createDatabase, createUser, makeTrainer, sessionId, userId } from './helpers/database';
 
 type Row = { id: string; version: number; status?: string; [key: string]: unknown };
 type Audit = { actor_id: string; session_id: string; action: string; reason: string; created_at: Date; details: Record<string, unknown> };
@@ -41,7 +41,7 @@ const offeringData = (courseId: string) => ({
 });
 async function drafts(db: PGlite, complete = true) {
   const category = await save(db, 'category', { name: 'Professional skills', slug: 'professional', description: '', active: true });
-  const trainer = await save(db, 'trainer', { display_name: 'External fixture trainer', bio: '', specialty: '', user_id: null, active: true });
+  const trainer = await makeTrainer(db, 11, { display_name: 'External fixture trainer' });
   const course = await save(db, 'course', courseData(category.id));
   let offering = await save(db, 'offering', offeringData(course.id));
   if (complete) {
@@ -61,7 +61,8 @@ test('training omits reasons across create, update, status and assignment while 
     const assigned = await assign(db, data.offering, data.trainer, false);
     assert.equal(assigned.version, data.offering.version + 1);
     const logs = await audit(db);
-    assert.equal(logs.length, 9);
+    // The trainer profile is created by the role grant (audited as a role event), not by training_save.
+    assert.equal(logs.length, 8);
     for (const event of logs) {
       assert.equal(event.actor_id, userId(2));
       assert.equal(event.session_id, sessionId(2));
