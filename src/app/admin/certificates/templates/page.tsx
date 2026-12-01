@@ -48,7 +48,7 @@ export default async function CertificateTemplatesPage({ searchParams }: { searc
     </form>
     <p className="panel" role="status"><strong>{courseTitle ? `قالب دورة «${courseTitle}»` : 'القالب الافتراضي'}</strong><br />{inForce}
       {course && !template.latest && template.default_in_force && <><br />الحقول أدناه منقولة من القالب الافتراضي؛ احفظها لتصير قالبًا خاصًا بالدورة.</>}</p>
-    <CertificateTemplateEditor key={`${course}:${template.latest?.id ?? 'new'}`} course={course} courseTitle={courseTitle} initial={initial} assets={assets.data}
+    <CertificateTemplateEditor key={course || "default"} course={course} courseTitle={courseTitle} initial={initial} assets={assets.data}
       startsAt={now.toISOString()} endsAt={later.toISOString()} issuedAt={now.toISOString()} />
     {template.history.length > 0 && <section className="panel" aria-labelledby="tpl-history"><h2 id="tpl-history">نسخ هذا القالب</h2>
       <ol>{template.history.map((h) => <li key={h.id}><strong>النسخة {number(h.version)}</strong> · {STATUS[h.status]} · {formatMakkahDate(h.created_at, true)}
