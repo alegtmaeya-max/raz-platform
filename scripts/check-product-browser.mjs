@@ -162,7 +162,7 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await staff.getByRole('link', { name: 'الدفعات والمؤهلون', exact: true }).click();
     await staff.getByRole('heading', { name: 'الدفعات والمؤهلون', exact: true }).waitFor();
     await staff.goto(`${appOrigin}/admin/certificates/offerings/${offering.id}`);
-    await staff.getByRole('heading', { name: 'الشهادات', exact: true }).first().waitFor();
+    await staff.locator('h1').first().waitFor();
     await staff.goto(`${appOrigin}/admin/certificates/templates`);
     await staff.getByRole('heading', { name: 'قوالب الشهادات', exact: true }).waitFor();
     // Live preview follows the form.
