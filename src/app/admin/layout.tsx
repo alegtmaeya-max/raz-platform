@@ -14,6 +14,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const links: WorkspaceNavItem[] = [
     { href: '/admin', label: 'الرئيسية', icon: 'home' },
     ...(can('training.manage') ? [{ href: '/admin/training', label: 'الدورات والمواعيد', match: 'section' as const, icon: 'courses' as const }] : []),
+    ...(can('certificates.issue') && product ? [{ href: '/admin/certificates', label: 'الشهادات', match: 'section' as const, icon: 'courses' as const }] : []),
     ...(can('support.reply') && product ? [{ href: '/admin/support', label: 'رسائل المتدربين', match: 'section' as const, icon: 'support' as const }] : []),
     ...(can('trainer.portal') ? [{ href: '/trainer', label: 'دفعاتي كمدرب', match: 'section' as const, icon: 'trainer' as const }] : []),
     ...(can('registrations.manage') && product ? [{ href: '/admin/operations', label: 'إعدادات التسجيل', icon: 'settings' as const }] : []),

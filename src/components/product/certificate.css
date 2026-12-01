@@ -21,5 +21,8 @@
   @page{size:A4 landscape;margin:0}
   body:has(.certificate-sheet) .site-header,body:has(.certificate-sheet) .site-footer,body:has(.certificate-sheet) .skip-link,.no-print{display:none!important}
   body:has(.certificate-sheet) main{padding:0!important;margin:0!important;max-width:none!important}
+  body:has(.certificate-sheet) .workspace-sidebar{display:none!important}
+  body:has(.certificate-sheet) .workspace{display:block!important;background:#fff!important}
+  body:has(.certificate-sheet) .workspace-content{padding:0!important;margin:0!important;max-width:none!important}
   .certificate-sheet{width:297mm;height:210mm;max-width:none;aspect-ratio:auto;margin:0;border-width:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
