@@ -241,7 +241,7 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     stage = 200;
     await reviewer.goto(`${appOrigin}/admin/certificates/templates`);
     stage = 201;
-    assert.notEqual(new URL(reviewer.url()).pathname, '/admin/certificates/templates');
+    await reviewer.waitForURL(url => url.pathname !== '/admin/certificates/templates', { timeout: 15000 });
     stage = 202;
     assert.equal((await reviewer.locator('body').innerText()).includes('قوالب الشهادات'), false);
     } catch (error) {
