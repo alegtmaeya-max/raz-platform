@@ -1,5 +1,6 @@
 import { csvCell } from '@/lib/admin-users/input';
 import type { StoredTemplate } from '@/lib/product/certificate-template';
+import type { RuleInForce } from '@/lib/product/certificate-rules';
 import { UUID_PATTERN } from '@/lib/training/validation';
 
 export const CERTIFICATE_STATUSES = ['all', 'issued', 'revoked'] as const;
@@ -50,7 +51,7 @@ export type CertificateList = { rows: CertificateRow[]; total: number; issued: n
 export type CertificateFilters = { courses: Array<{ id: string; title: string }>; offerings: Array<{ id: string; course_id: string; starts_at: string; ends_at: string }> };
 export type OfferingOverview = { id: string; course_title: string; starts_at: string; ends_at: string; ended: boolean; enrolled: number; issued: number; ready: number };
 export type OfferingOverviewList = { rows: OfferingOverview[]; total: number; page: number; page_size: number };
-export type OfferingInfo = { id: string; course_title: string; starts_at: string; ends_at: string; ended: boolean; status: string };
+export type OfferingInfo = { id: string; course_title: string; starts_at: string; ends_at: string; ended: boolean; status: string; rule?: RuleInForce };
 export type CertificateDetail = {
   certificate: {
     id: string; status: 'issued' | 'revoked'; certificate_number: string | null; verification_code: string; issued_at: string; revoked_at: string | null;

@@ -11,7 +11,18 @@ function blockers(row: CertificateCandidate): string[] {
   else if (e.recorded_sessions < e.session_count) out.push(`حضور غير مسجل لـ ${e.session_count - e.recorded_sessions} من ${e.session_count} جلسات`);
   if (e.stale_sessions > 0) out.push('حضور يحتاج مراجعة بعد تعديل جلسة');
   if (e.session_count > 0 && !e.meets_attendance && e.stale_sessions === 0) out.push('نسبة الحضور أقل من الحد المعتمد');
+  if (e.rule?.require_assessments && e.meets_assessments === false) out.push(`اختبارات لم تُجتز: ${(e.assessments_total ?? 0) - (e.assessments_passed ?? 0)} من ${e.assessments_total ?? 0}`);
+  if (e.rule?.require_assignments && e.meets_assignments === false) out.push(`تكاليف غير معتمدة: ${(e.assignments_total ?? 0) - (e.assignments_passed ?? 0)} من ${e.assignments_total ?? 0}`);
   return out;
+}
+
+function activities(row: CertificateCandidate) {
+  const e = row.eligibility, parts: string[] = [];
+  if (e.assessments_total) parts.push(`اختبارات ${e.assessments_passed ?? 0}/${e.assessments_total}`);
+  if (e.assignments_total) parts.push(`تكاليف ${e.assignments_passed ?? 0}/${e.assignments_total}`);
+  if (!parts.length) return <span className="hint">لا توجد</span>;
+  const required = [e.rule?.require_assessments && 'الاختبارات', e.rule?.require_assignments && 'التكاليف'].filter(Boolean);
+  return <>{parts.map((p) => <span key={p}>{p}<br /></span>)}<small>{required.length ? `مطلوب: ${required.join(' و')}` : 'غير مطلوبة في القاعدة'}</small></>;
 }
 
 export async function CertificatesAdmin({ offering }: { offering: string }) {
@@ -20,9 +31,9 @@ export async function CertificatesAdmin({ offering }: { offering: string }) {
   if (error || !isCandidateList(data)) throw new Error('Certificate candidates unavailable');
   return <section className="panel" aria-labelledby="certificates-heading">
     <h2 id="certificates-heading">الشهادات</h2>
-    <p className="hint">الأهلية تُحسب في الخادم من مدد الحضور الخام وحد الدفعة المحفوظ. راجع بقية متطلبات الإتمام النصية قبل الإصدار، واكتب سببًا يُحفظ في سجل التدقيق.</p>
+    <p className="hint">الأهلية تُحسب في الخادم من مدد الحضور الخام والقاعدة السارية على الدفعة. راجع بقية متطلبات الإتمام النصية قبل الإصدار، واكتب سببًا يُحفظ في سجل التدقيق.</p>
     {data.length ? <div className="product-table-wrap"><table className="product-table">
-      <thead><tr><th scope="col">المتدرب</th><th scope="col">الحضور</th><th scope="col">الأهلية</th><th scope="col">الشهادة</th></tr></thead>
+      <thead><tr><th scope="col">المتدرب</th><th scope="col">الحضور</th><th scope="col">الاختبارات والتكاليف</th><th scope="col">الأهلية</th><th scope="col">الشهادة</th></tr></thead>
       <tbody>{data.map(row => {
         const issued = row.certificates.find(c => c.status === 'issued');
         const reasons = blockers(row);
@@ -30,6 +41,7 @@ export async function CertificatesAdmin({ offering }: { offering: string }) {
           <td>{row.full_name || 'اسم غير مسجل'}</td>
           <td>{attendancePercent(Number(row.eligibility.attended_seconds), Number(row.eligibility.scheduled_seconds))}
             {row.eligibility.attendance_threshold_bps !== null && <small> (الحد {row.eligibility.attendance_threshold_bps / 100}٪)</small>}</td>
+          <td>{activities(row)}</td>
           <td>{row.eligibility.eligible ? 'مستوفٍ' : <ul>{reasons.map(r => <li key={r}>{r}</li>)}</ul>}</td>
           <td>
             {issued ? <>

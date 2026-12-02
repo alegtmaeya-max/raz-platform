@@ -1,4 +1,5 @@
 import type { StoredTemplate } from './certificate-template';
+import type { RuleInForce } from './certificate-rules';
 /** Current codes: 12 characters of Crockford Base32 (no I, L, O, U), 60 random bits, printed XXXX-XXXX-XXXX. */
 export const CERTIFICATE_SHORT_CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{12}$/;
 /** Codes issued before the short format: 32 hex characters. They stay valid for verification. */
@@ -8,6 +9,10 @@ export type CertificateEligibility = {
   enrollment_id: string; enrollment_status: string; offering_ended: boolean;
   attendance_threshold_bps: number | null; session_count: number; recorded_sessions: number; stale_sessions: number;
   scheduled_seconds: number; attended_seconds: number; meets_attendance: boolean; eligible: boolean;
+  /** Added with the eligibility rules; absent on certificates issued before them. */
+  terms_threshold_bps?: number | null; rule?: RuleInForce;
+  assessments_total?: number; assessments_passed?: number; meets_assessments?: boolean;
+  assignments_total?: number; assignments_passed?: number; meets_assignments?: boolean;
 };
 export type CertificateSummary = { id: string; status: 'issued' | 'revoked'; verification_code: string; certificate_number: string | null; issued_at: string; revoked_at: string | null; revoke_reason?: string | null };
 export type CertificateCandidate = { enrollment_id: string; full_name: string; eligibility: CertificateEligibility; certificates: CertificateSummary[] };

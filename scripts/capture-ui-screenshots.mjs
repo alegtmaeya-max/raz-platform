@@ -44,6 +44,7 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering 
     ['admin', '24-certificates', '/admin/certificates'],
     ['admin', '24b-certificates-offerings', '/admin/certificates/offerings'],
     ['admin', '24c-certificates-templates', '/admin/certificates/templates'],
+    ['admin', '24d-certificates-rules', '/admin/certificates/rules'],
     ['admin', '19b-audit', '/admin/audit'],
     ['admin', '19c-security', '/admin/security'],
     ['trainer', '20-trainer', '/trainer'],
