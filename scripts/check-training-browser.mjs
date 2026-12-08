@@ -306,7 +306,8 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       await page.getByLabel('الاسم المعروض في صفحات الدورات').fill('مدرب الاختبار المعتمد');
       await page.getByLabel('التخصص').fill('اختبار الجودة');
       await page.getByRole('button', { name: 'إرسال للاعتماد', exact: true }).click();
-      await page.getByText('أُرسل ملفك للاعتماد', { exact: false }).waitFor();
+      // The page refreshes after saving, so wait for the pending notice that the server renders.
+      await page.getByText('تعديل ينتظر الاعتماد', { exact: true }).waitFor();
       await page.reload();
       await page.getByText('تعديل ينتظر الاعتماد', { exact: true }).waitFor();
       // What learners see has not changed yet.
@@ -317,7 +318,8 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       await reviewer.getByRole('heading', { name: /طلبات تعديل ملفات المدربين/ }).waitFor();
       await reviewer.getByText('مدرب الاختبار المعتمد').first().waitFor();
       await reviewer.getByRole('button', { name: 'اعتماد', exact: true }).first().click();
-      await reviewer.getByText('اعتُمد الملف', { exact: false }).waitFor();
+      // Approving removes the request from the list, so the empty state is the visible result.
+      await reviewer.getByText('لا توجد طلبات بانتظار الاعتماد', { exact: true }).waitFor();
       await reviewer.close();
       const again = await pageFor('trainer');
       await again.goto(appOrigin + '/account');

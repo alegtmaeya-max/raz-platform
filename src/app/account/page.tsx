@@ -72,7 +72,7 @@ export default async function AccountPage() {
         {trainer.pending && <div className="account-pending" role="note"><strong>تعديل ينتظر الاعتماد</strong>
           <p>أُرسل في {makkahDate(trainer.pending.submitted_at ?? '')}. لا يظهر للمتدربين قبل الاعتماد.</p></div>}
         <h3>{trainer.pending ? 'استبدال التعديل المنتظر' : 'تعديل ملفي المعروض'}</h3>
-        <TrainerProfileForm key={trainer.pending?.id ?? trainer.returned?.id ?? trainer.profile.version}
+        <TrainerProfileForm key={`${trainer.profile.version}-${trainer.returned?.id ?? ''}`}
           name={(trainer.pending ?? trainer.returned ?? trainer.profile).display_name} specialty={(trainer.pending ?? trainer.returned ?? trainer.profile).specialty}
           bio={(trainer.pending ?? trainer.returned ?? trainer.profile).bio} pendingExists={Boolean(trainer.pending)} />
       </section>}
