@@ -34,6 +34,13 @@ for(const enabled of [false,true]){
       assert.doesNotMatch(body,/<textarea[^>]*name="body"|name="accepted"|name="answer_0"|name="interval_start"|name="request_id"/);
       passed++;console.log(`PASS product-${enabled?'enabled':'disabled'} ${path}`);
     }
+    // PDF downloads never answer anonymously: no PDF bytes, never cached, 404 while the product modules are off.
+    for(const path of [`/my-courses/certificates/${id}/pdf`,`/admin/certificates/${id}/pdf`,`/admin/certificates/pdf?offering=${id}&part=1`]){
+      const response=await fetch(`http://127.0.0.1:4181${path}`,{redirect:'manual',signal:AbortSignal.timeout(10000)});const body=await response.text();
+      assert.equal(response.status,enabled?401:404,path);assert.match(response.headers.get('cache-control')??'',/no-store/,path);
+      assert.doesNotMatch(response.headers.get('content-type')??'',/pdf/,path);assert.doesNotMatch(body,/^%PDF/,path);
+      passed++;console.log(`PASS product-${enabled?'enabled':'disabled'} ${path.split('?')[0]}`);
+    }
     if(enabled){
       // Public verification works anonymously and never leaks a lookup result without a database.
       for(const [query,text] of [['code=not-a-code','صيغة الرمز غير صحيحة'],[`code=${'A'.repeat(32)}`,'تعذر التحقق الآن'],['code=7M3K-Q9T2-V8ZA','تعذر التحقق الآن']]){

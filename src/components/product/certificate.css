@@ -61,3 +61,9 @@
 .template-preview{overflow-x:auto}
 @media (min-width:1100px){.template-editor{grid-template-columns:minmax(0,26rem) minmax(0,1fr);align-items:start}.template-preview{grid-column:2;grid-row:1 / span 2}}
 @media print{.template-editor>form,.template-variables{display:none!important}}
+
+.copy-button{display:inline-flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.copy-button .button{min-height:44px}
+.copy-button [role=status]{font-size:.9rem;color:var(--muted,#475467)}
+.print-files{display:flex;gap:.5rem;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.print-files .button{min-height:44px}

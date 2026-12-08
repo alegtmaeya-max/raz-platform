@@ -38,6 +38,12 @@ export default async function CertificateOfferingPage({ params }: { params: Prom
         <label><input type="checkbox" name="confirm" required /> راجعت قائمة المؤهلين أدناه</label>
       </ActionForm>
     </section> : <p className="panel">الدفعة لم تنتهِ بعد، فلا يمكن إصدار الشهادات الآن.</p>}
+    {(data.issued ?? 0) > 0 && <section className="panel" aria-labelledby="print-heading">
+      <h2 id="print-heading">ملف طباعة للشهادات الصادرة</h2>
+      <p className="hint">ملف PDF واحد لكل 50 شهادة، صفحة لكل شهادة، جاهز للطباعة. الشهادات الملغاة لا تدخل فيه. يُسجَّل كل تنزيل في سجل الإجراءات.</p>
+      <ul className="print-files">{Array.from({ length: Math.min(200, Math.ceil((data.issued ?? 0) / 50)) }, (_, i) => <li key={i}>
+        <a className="button secondary" href={`/admin/certificates/pdf?offering=${id}&part=${i + 1}`}>{`الجزء ${(i + 1).toLocaleString('ar-SA')}`}</a></li>)}</ul>
+    </section>}
     <CertificatesAdmin offering={id} />
   </>;
 }

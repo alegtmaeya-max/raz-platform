@@ -16,6 +16,9 @@ if (publishableKey && !isPublishableSupabaseKey(publishableKey)) {
 const config: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: ['terminal.local'],
+  // The PDF routes read the embedded fonts and the logo from disk; list them so the serverless bundle ships them.
+  outputFileTracingIncludes: Object.fromEntries(['/my-courses/certificates/*/pdf', '/admin/certificates/*/pdf', '/admin/certificates/pdf']
+    .map((route) => [route, ['./src/lib/product/pdf-fonts/**/*', './public/raz-logo.png']])),
   images: {
     // Only the public logo needs optimization. Query variants must not create
     // unbounded cache entries for the same local image.
