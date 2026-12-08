@@ -34,8 +34,9 @@ test('migration enforces catalog visibility, enrollment isolation and exact atte
     await assert.rejects(db.query("update public.enrollments set status = 'active'"), /permission denied/);
     await assert.rejects(db.query("insert into public.enrollments(learner_id,offering_id) values ('00000000-0000-4000-8000-000000000001','20000000-0000-4000-8000-000000000003')"), /permission denied/);
     await assert.rejects(db.query("update public.courses set status = 'published'"), /permission denied/);
-    await db.exec("update public.profiles set full_name = 'المتدرب الأول';");
-    assert.equal((await db.query("update public.profiles set full_name = 'محاولة' where id = '00000000-0000-4000-8000-000000000002' returning id")).rows.length, 0);
+    // Since Package 9 the name is edited only through profile_update (validated and audited); no direct column write remains.
+    await assert.rejects(db.query("update public.profiles set full_name = 'المتدرب الأول'"), /permission denied/);
+    await assert.rejects(db.query("update public.profiles set full_name = 'محاولة' where id = '00000000-0000-4000-8000-000000000002' returning id"), /permission denied/);
     await assert.rejects(db.query("update public.profiles set id = '00000000-0000-4000-8000-000000000003'"), /permission denied/);
     await asUser(db, 2);
     assert.equal((await db.query('select * from public.courses')).rows.length, 2);
