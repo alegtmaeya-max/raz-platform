@@ -4,7 +4,7 @@ import { requireStaff } from '@/lib/access/server';
 import { formatMakkahDate } from '@/lib/catalog-data';
 import { UUID_PATTERN } from '@/lib/training/validation';
 import { productModulesEnabled } from '@/lib/product/config';
-import { revokeCertificate } from '@/lib/product/certificate-actions';
+import { resendCertificateNotice, revokeCertificate } from '@/lib/product/certificate-actions';
 import { qrSvg, verificationUrl } from '@/lib/product/certificate-server';
 import { formatCertificateCode } from '@/lib/product/certificates';
 import { HISTORY_LABELS, isCertificateDetail } from '@/lib/product/certificate-admin';
@@ -32,7 +32,7 @@ export default async function CertificateDetailPage({ params }: { params: Promis
     <div className="page-heading no-print"><span className="eyebrow">الشهادات</span><h1>{s.learner_name}</h1>
       <p>{s.course_title} · <span className={`role-badge ${revoked ? 'disabled' : ''}`}>{revoked ? 'ملغاة' : 'سارية'}</span></p></div>
     <div className="actions no-print"><Link className="button secondary" href="/admin/certificates">كل الشهادات</Link>
-      <Link className="button secondary" href={`/admin/certificates/offerings/${offering.id}`}>جدول الدفعة</Link><PrintButton /></div>
+      <Link className="button secondary" href={`/admin/certificates/offerings/${offering.id}`}>جدول الدفعة</Link><a className="button secondary" href={`/admin/certificates/${c.id}/pdf`}>تنزيل PDF</a><PrintButton /></div>
     <CertificateSheet data={{ learnerName: s.learner_name, courseTitle: s.course_title, startsAt: s.offering_starts_at, endsAt: s.offering_ends_at,
       issuedAt: c.issued_at, number: c.certificate_number, code: c.verification_code, revoked, qr, hours: s.hours, template: s.template?.content }} />
     <div className="user-detail-grid no-print">
@@ -55,6 +55,12 @@ export default async function CertificateDetailPage({ params }: { params: Promis
           <p className="hint">وقت الحضور لحظة الإصدار: {Math.round(c.eligibility.attended_seconds / 60).toLocaleString('ar-SA')} من {Math.round(c.eligibility.scheduled_seconds / 60).toLocaleString('ar-SA')} دقيقة.</p>}
       </section>
     </div>
+    {!revoked && <section className="panel no-print" aria-labelledby="cert-resend"><h2 id="cert-resend">إعادة إرسال إشعار الشهادة</h2>
+      <p className="hint">يصل المتدرب بريد «صدرت شهادتك» مرة أخرى. الحد 3 مرات لكل شهادة في اليوم، وتُسجَّل كل مرة في السجل.</p>
+      <ActionForm action={resendCertificateNotice} label="إعادة الإرسال">
+        <input type="hidden" name="certificate_id" value={c.id} />
+        <label>سبب الإرسال<textarea name="reason" required minLength={3} maxLength={500} defaultValue="طلب المتدرب إعادة إرسال الإشعار" /></label>
+      </ActionForm></section>}
     {!revoked && <section className="panel no-print" aria-labelledby="cert-revoke"><h2 id="cert-revoke">إلغاء الشهادة</h2>
       <ActionForm action={revokeCertificate} label="إلغاء الشهادة">
         <input type="hidden" name="offering_id" value={offering.id} /><input type="hidden" name="certificate_id" value={c.id} />

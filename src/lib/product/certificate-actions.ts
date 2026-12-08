@@ -56,3 +56,17 @@ export async function issueAllCertificates(_: ProductResult, form: FormData): Pr
   if (data.more) parts.push('بقي مؤهلون آخرون؛ كرّر الإصدار الجماعي.');
   return { message: parts.join(' ') };
 }
+
+/** Queues the «صدرت شهادتك» notice again. The database limits it to 3 a day per certificate and records every send. */
+export async function resendCertificateNotice(_: ProductResult, form: FormData): Promise<ProductResult> {
+  if (!productModulesEnabled()) return failure('55000');
+  const certificate = value(form, 'certificate_id'), reason = value(form, 'reason');
+  if (!UUID_PATTERN.test(certificate) || !validReason(reason)) return { error: 'اكتب سببًا واضحًا من 3 إلى 500 حرف.' };
+  const { db } = await requireStaff('certificates.issue');
+  const { data, error } = await db.rpc('certificate_resend', { target_certificate: certificate, reason });
+  if (error?.code === 'PT429') return { error: 'أُعيد الإرسال 3 مرات لهذه الشهادة اليوم. حاول غدًا.' };
+  if (error?.code === '23514') return { error: 'الشهادة ملغاة، فلا يُرسل إشعار بها.' };
+  if (error || !data) return failure(error?.code);
+  revalidatePath(`/admin/certificates/${certificate}`);
+  return { message: 'أُضيف الإشعار إلى قائمة الإرسال وسُجّل في سجل الشهادة.' };
+}
