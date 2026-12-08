@@ -300,32 +300,58 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       await page.close();
     });
     await caseOf('profile-trainer-revision-needs-approval', async () => {
-      const { page, pagesList, has } = await profileSections('trainer', 'trainer@example.test');
-      assert.equal(await has('ملفي كمدرب'), true);
-      assert.deepEqual(pagesList, await sidebarLabels('trainer'));
-      await page.getByLabel('الاسم المعروض في صفحات الدورات').fill('مدرب الاختبار المعتمد');
-      await page.getByLabel('التخصص').fill('اختبار الجودة');
-      await page.getByRole('button', { name: 'إرسال للاعتماد', exact: true }).click();
-      // The page refreshes after saving, so wait for the pending notice that the server renders.
-      await page.getByText('تعديل ينتظر الاعتماد', { exact: true }).waitFor();
-      await page.reload();
-      await page.getByText('تعديل ينتظر الاعتماد', { exact: true }).waitFor();
-      // What learners see has not changed yet.
-      assert.equal(await page.locator('.account-trainer-view').getByText('مدرب الاختبار المعتمد').count(), 0);
-      await page.close();
-      const reviewer = await pageFor('training');
-      await reviewer.goto(appOrigin + '/admin/training/trainers');
-      await reviewer.getByRole('heading', { name: /طلبات تعديل ملفات المدربين/ }).waitFor();
-      await reviewer.getByText('مدرب الاختبار المعتمد').first().waitFor();
-      await reviewer.getByRole('button', { name: 'اعتماد', exact: true }).first().click();
-      // Approving removes the request from the list, so the empty state is the visible result.
-      await reviewer.getByText('لا توجد طلبات بانتظار الاعتماد', { exact: true }).waitFor();
-      await reviewer.close();
-      const again = await pageFor('trainer');
-      await again.goto(appOrigin + '/account');
-      await again.locator('.account-trainer-view').getByText('مدرب الاختبار المعتمد').waitFor();
-      await again.getByText('معتمد', { exact: true }).first().waitFor();
-      await again.close();
+      let stage = 'open';
+      let current = null;
+      const notes = [];
+      try {
+        const { page, pagesList, has } = await profileSections('trainer', 'trainer@example.test');
+        current = page;
+        stage = 'sections';
+        assert.equal(await has('ملفي كمدرب'), true);
+        stage = 'sidebar-match';
+        const sidebar = await sidebarLabels('trainer');
+        notes.push(pagesList.join('|'), sidebar.join('|'));
+        assert.deepEqual(pagesList, sidebar);
+        stage = 'fill';
+        await page.getByLabel('الاسم المعروض في صفحات الدورات').fill('مدرب الاختبار المعتمد');
+        await page.getByLabel('التخصص').fill('اختبار الجودة');
+        stage = 'submit';
+        await page.getByRole('button', { name: 'إرسال للاعتماد', exact: true }).click();
+        // The page refreshes after saving, so wait for the pending notice that the server renders.
+        stage = 'pending-notice';
+        await page.getByText('تعديل ينتظر الاعتماد', { exact: true }).waitFor();
+        await page.reload();
+        await page.getByText('تعديل ينتظر الاعتماد', { exact: true }).waitFor();
+        // What learners see has not changed yet.
+        assert.equal(await page.locator('.account-trainer-view').getByText('مدرب الاختبار المعتمد').count(), 0);
+        await page.close();
+        current = null;
+        const reviewer = await pageFor('training');
+        current = reviewer;
+        stage = 'review-list';
+        await reviewer.goto(appOrigin + '/admin/training/trainers');
+        await reviewer.getByRole('heading', { name: /طلبات تعديل ملفات المدربين/ }).waitFor();
+        await reviewer.getByText('مدرب الاختبار المعتمد').first().waitFor();
+        stage = 'approve';
+        await reviewer.getByRole('button', { name: 'اعتماد', exact: true }).first().click();
+        // Approving removes the request from the list, so the empty state is the visible result.
+        await reviewer.getByText('لا توجد طلبات بانتظار الاعتماد', { exact: true }).waitFor();
+        await reviewer.close();
+        current = null;
+        stage = 'approved-view';
+        const again = await pageFor('trainer');
+        current = again;
+        await again.goto(appOrigin + '/account');
+        await again.locator('.account-trainer-view').getByText('مدرب الاختبار المعتمد').waitFor();
+        await again.getByText('معتمد', { exact: true }).first().waitFor();
+        await again.close();
+        current = null;
+      } catch (error) {
+        let visible = '';
+        try { visible = current ? (await current.locator('[role=status],[role=alert],.form-error').allInnerTexts()).join(' / ').slice(0, 300) : ''; } catch { /* page already closed */ }
+        console.log(`INFO profile-trainer-stage ${stage} url=${current ? new URL(current.url()).pathname : '-'} ${String(error.message).split('\n')[0].slice(0, 240)} notes=${JSON.stringify(notes).slice(0, 500)} visible=${JSON.stringify(visible)}`);
+        throw error;
+      }
     });
     if (process.env.RAZ_PRODUCT_MODULES_ENABLED === 'true') {
       active = 'product-learning-journeys';
