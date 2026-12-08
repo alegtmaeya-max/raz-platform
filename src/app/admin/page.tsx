@@ -12,6 +12,7 @@ type Attention = {
   certificates: Array<{ offering_id: string; course_title: string; ends_at: string; ready: number }>;
   sessions: Array<{ id: string; title: string; starts_at: string; ends_at: string; offering_id: string; course_title: string; learners: number }>;
   support: { waiting: number; oldest: string | null } | null;
+  trainer_profiles?: number;
 };
 type Todo = { key: string; count: number; title: string; hint: string; href: string; cta: string; tone: 'warning' | 'info' | 'success' | 'urgent' };
 
@@ -53,6 +54,7 @@ export default async function WorkspaceHome() {
   for (const item of attention?.grading ?? []) todos.push({ key: `g-${item.offering_id}`, count: item.pending, tone: 'urgent', title: item.pending === 1 ? 'واجب بانتظار التصحيح' : 'واجبات بانتظار التصحيح', hint: `${item.course_title} · أقدمها سُلّم ${makkahDate(item.oldest)}`, href: offeringHref(item.offering_id, 'activities'), cta: 'ابدأ التصحيح' });
   for (const item of attention?.certificates ?? []) todos.push({ key: `c-${item.offering_id}`, count: item.ready, tone: 'success', title: 'شهادات جاهزة للإصدار', hint: `${item.course_title} · انتهت الدورة وحقق المتدربون متطلبات الإتمام`, href: `/admin/training/offerings/${item.offering_id}?tab=certificates`, cta: 'أصدر الشهادات' });
   if (attention?.support && attention.support.waiting > 0) todos.push({ key: 'support', count: attention.support.waiting, tone: 'info', title: 'رسائل متدربين بانتظار الرد', hint: attention.support.oldest ? `أقدمها منذ ${makkahDate(attention.support.oldest)}` : 'في صندوق رسائل المتدربين', href: '/admin/support', cta: 'افتح الرسائل' });
+  if (typeof attention?.trainer_profiles === 'number' && attention.trainer_profiles > 0) todos.push({ key: 'trainer-profiles', count: attention.trainer_profiles, tone: 'warning', title: attention.trainer_profiles === 1 ? 'طلب تعديل ملف مدرب بانتظار الاعتماد' : 'طلبات تعديل ملفات مدربين بانتظار الاعتماد', hint: 'لا يتغير ما يراه المتدربون إلا بعد اعتمادك', href: '/admin/training/trainers', cta: 'راجع الطلبات' });
   if (overview && overview.draft_count > 0) todos.push({ key: 'drafts', count: overview.draft_count, tone: 'warning', title: overview.draft_count === 1 ? 'دورة لم تُنشر بعد' : 'دورات لم تُنشر بعد', hint: 'أكمل خطواتها لتظهر للمتدربين', href: '/admin/training/courses?status=draft', cta: 'أكمل التجهيز' });
 
   const sessions = attention?.sessions ?? [];

@@ -7,6 +7,13 @@
 .site-header .header-staff-link[aria-current=page]{color:var(--teal)}
 .site-header .header-account-link{flex-shrink:0;font-size:.95rem;min-height:44px}
 .site-header .header-account-link[aria-current=page]{background:var(--deep);border-color:var(--deep)}
+/* Signed-in menu: «حسابي» opens the profile and course links */
+.site-header .header-account-menu{position:relative}
+.site-header .header-account-menu summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.site-header .header-account-menu summary::-webkit-details-marker{display:none}
+.site-header .header-account-list{position:absolute;inset-inline-end:0;inset-block-start:calc(100% + .35rem);z-index:30;min-width:12rem;display:grid;gap:.15rem;padding:.4rem;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.site-header .header-account-list a{display:flex;align-items:center;min-height:44px;padding:.4rem .8rem;border-radius:8px;text-decoration:none;color:var(--deep)}
+.site-header .header-account-list a:hover,.site-header .header-account-list a[aria-current=page]{background:var(--soft);color:var(--teal)}
 @media(max-width:900px){
   .site-header .header-inner{gap:.5rem 1rem;flex-wrap:wrap;padding-block:.6rem}
   .site-header .header-inner .header-navigation{order:3;width:100%;justify-content:space-between;border-block-start:1px solid var(--line);padding-block-start:.5rem}

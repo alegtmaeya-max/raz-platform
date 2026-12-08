@@ -1,0 +1,41 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {availablePages,staffNavLinks,trainerNavLinks,learnerNavLinks,PROFILE_LINK} from '../src/lib/access/navigation';
+import {PERMISSIONS} from '../src/lib/access/permissions';
+
+const ctx=(roles:string[],permissions:string[]=[])=>({roles,permissions});
+const hrefs=(items:Array<{href:string}>)=>items.map((item)=>item.href);
+
+test('every staff sidebar carries the profile link above account security',()=>{
+  for(const context of [ctx(['system_admin']),ctx(['training_admin'],['training.manage']),ctx(['support'],['support.reply']),ctx(['trainer'],['trainer.portal'])]){
+    const links=hrefs(staffNavLinks(context,true));
+    assert.ok(links.includes('/account'));assert.ok(links.indexOf('/account')<links.indexOf('/admin/security'));
+  }
+  const trainer=hrefs(trainerNavLinks());assert.ok(trainer.indexOf('/account')>=0&&trainer.indexOf('/account')<trainer.indexOf('/admin/security'));
+  assert.equal(PROFILE_LINK.label,'ملفي الشخصي');
+});
+
+test('«الصفحات المتاحة لي» is exactly the sidebar without the profile page and the public site link, for each role',()=>{
+  const cases:Array<[string,ReturnType<typeof ctx>]>=[['system_admin',ctx(['system_admin'])],['training_admin',ctx(['training_admin'],['training.manage','certificates.issue','registrations.manage','settings.manage','legal.manage'])],
+    ['support',ctx(['support'],['support.reply'])],['trainer',ctx(['trainer'],['trainer.portal'])],['users',ctx(['custom'],['users.view','audit.view'])]];
+  for(const product of [true,false])for(const [name,context] of cases){
+    const sidebar=staffNavLinks(context,product).filter((item)=>item.href!=='/account'&&item.href!=='/').map((item)=>item.label);
+    assert.deepEqual(availablePages({...context,staff_verified:true},product).map((item)=>item.label),sidebar,`${name} product=${product}`);
+  }
+});
+
+test('a learner sees only learner pages; nothing administrative leaks',()=>{
+  const learner=availablePages({roles:[],permissions:[],staff_verified:false},true);
+  assert.deepEqual(hrefs(learner),['/my-courses','/my-courses/certificates','/help']);
+  assert.deepEqual(hrefs(availablePages({roles:[],permissions:[]},false)),['/my-courses']);
+  assert.deepEqual(hrefs(learnerNavLinks(false)),['/my-courses']);
+  assert.ok(!hrefs(learner).some((href)=>href.startsWith('/admin')||href.startsWith('/trainer')));
+});
+
+test('pages follow the permissions: a support-only account has no training or user pages; a system administrator has every section',()=>{
+  const support=hrefs(availablePages({...ctx(['support'],['support.reply']),staff_verified:true},true));
+  assert.ok(support.includes('/admin/support'));assert.ok(!support.includes('/admin/training')&&!support.includes('/admin/users')&&!support.includes('/trainer'));
+  const admin=hrefs(availablePages({...ctx(['system_admin']),staff_verified:true},true));
+  for(const href of ['/admin','/admin/training','/admin/certificates','/admin/support','/trainer','/admin/operations','/admin/organization','/admin/legal','/admin/users','/admin/roles','/admin/audit','/admin/security','/my-courses'])assert.ok(admin.includes(href),href);
+  assert.ok(PERMISSIONS.length>0);
+});
