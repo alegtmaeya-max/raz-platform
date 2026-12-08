@@ -279,6 +279,19 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await reviewer.waitForURL(url => url.pathname !== '/admin/certificates/rules', { timeout: 15000 });
     stage = 219;
     assert.equal((await reviewer.locator('body').innerText()).includes('قواعد أهلية الشهادات'), false);
+    // PDF downloads: nothing issued yet, so there is nothing to print; people without the permission are refused; nobody reads another's certificate.
+    stage = 230;
+    const printUrl = `${appOrigin}/admin/certificates/pdf?offering=${offering.id}&part=1`;
+    const nothing = await staff.context().request.get(printUrl);
+    assert.equal(nothing.status(), 404);
+    assert.match(nothing.headers()['content-type'] ?? '', /text\/plain/);
+    stage = 231;
+    assert.equal((await reviewer.context().request.get(printUrl)).status(), 403);
+    stage = 232;
+    assert.equal((await staff.context().request.get(`${appOrigin}/my-courses/certificates/${offering.id}/pdf`)).status(), 404);
+    stage = 233;
+    await staff.goto(`${appOrigin}/admin/certificates/offerings/${offering.id}`);
+    assert.equal(await staff.getByText('ملف طباعة للشهادات الصادرة', { exact: true }).count(), 0);
     } catch (error) {
       const notes = await staff.locator('[role="alert"],[role="status"]').allInnerTexts().catch(() => []);
       console.log(`INFO certificate-case-stage ${stage} url=${new URL(staff.url()).pathname} ${String(error.message).split('\n')[0].slice(0, 300)} notes=${JSON.stringify(notes).slice(0, 600)}`);
