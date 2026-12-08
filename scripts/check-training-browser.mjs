@@ -244,6 +244,87 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       await other.goto(`${appOrigin}/trainer/offerings/${offering.id}`);
       await other.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
     });
+    // Package 9: «ملفي الشخصي» shows each account only its own sections; the page list matches the sidebar; edits are saved by the database functions.
+    const sidebarLabels = async role => {
+      const workspace = await pageFor(role);
+      await workspace.goto(appOrigin + '/admin');
+      await workspace.locator('.workspace-navigation-desktop nav a').first().waitFor();
+      const labels = (await workspace.locator('.workspace-navigation-desktop nav a').allTextContents()).map(text => text.trim());
+      await workspace.close();
+      return labels.filter(label => label !== 'ملفي الشخصي' && label !== 'عرض الموقع');
+    };
+    const profileSections = async (role, email) => {
+      const page = await pageFor(role);
+      await page.goto(appOrigin + '/account');
+      await page.getByRole('heading', { name: 'ملفي الشخصي', exact: true }).waitFor();
+      assert.equal(await page.locator('#profile-email').inputValue(), email);
+      assert.equal(await page.locator('#profile-email').getAttribute('readonly') !== null, true);
+      await page.getByRole('heading', { name: 'أدواري وصلاحياتي', exact: true }).waitFor();
+      const pagesList = (await page.getByRole('navigation', { name: 'الصفحات المتاحة لي' }).getByRole('link').allTextContents()).map(text => text.trim());
+      return { page, pagesList, has: async name => await page.getByRole('heading', { name, exact: true }).count() > 0 };
+    };
+    await caseOf('profile-learner-sees-only-own-sections', async () => {
+      const { page, pagesList, has } = await profileSections('learner', 'learner@example.test');
+      assert.equal(await page.getByText('حساب متدرب', { exact: true }).count() > 0, true);
+      assert.equal(await has('ملفي كمدرب'), false);
+      assert.equal(await has('عملي في المنصة'), false);
+      assert.equal(pagesList.includes('دوراتي'), true);
+      assert.equal(pagesList.some(label => /لوحة|المستخدمون|سجل الإجراءات/.test(label)), false);
+      // Invalid phone: the page explains in Arabic and keeps the save button off.
+      await page.getByLabel('رقم الجوال (اختياري)').fill('12345');
+      await page.getByLabel('رقم الجوال (اختياري)').blur();
+      await page.getByText('رقم الجوال غير صحيح', { exact: false }).first().waitFor();
+      assert.equal(await page.getByRole('button', { name: 'حفظ بياناتي', exact: true }).isDisabled(), true);
+      // Valid edit: both formats are accepted and the saved phone comes back normalised.
+      await page.getByLabel('الاسم الكامل').fill('  متدرب   الاختبار ');
+      await page.getByLabel('رقم الجوال (اختياري)').fill('0555000111');
+      await page.getByRole('button', { name: 'حفظ بياناتي', exact: true }).click();
+      await page.getByText('حُفظت بياناتك', { exact: false }).waitFor();
+      await page.reload();
+      assert.equal(await page.getByLabel('الاسم الكامل').inputValue(), 'متدرب الاختبار');
+      assert.equal(await page.getByLabel('رقم الجوال (اختياري)').inputValue(), '+966555000111');
+      await page.close();
+    });
+    await caseOf('profile-support-sees-staff-sections-only', async () => {
+      const { page, pagesList, has } = await profileSections('support', 'support@example.test');
+      assert.equal(await has('ملفي كمدرب'), false);
+      assert.equal(await has('عملي في المنصة'), true);
+      assert.deepEqual(pagesList, await sidebarLabels('support'));
+      await page.close();
+    });
+    await caseOf('profile-system-admin-page-list-matches-sidebar', async () => {
+      const { page, pagesList, has } = await profileSections('admin', 'admin@example.test');
+      assert.equal(await has('ملفي كمدرب'), false);
+      assert.equal(await has('عملي في المنصة'), true);
+      assert.deepEqual(pagesList, await sidebarLabels('admin'));
+      await page.close();
+    });
+    await caseOf('profile-trainer-revision-needs-approval', async () => {
+      const { page, pagesList, has } = await profileSections('trainer', 'trainer@example.test');
+      assert.equal(await has('ملفي كمدرب'), true);
+      assert.deepEqual(pagesList, await sidebarLabels('trainer'));
+      await page.getByLabel('الاسم المعروض في صفحات الدورات').fill('مدرب الاختبار المعتمد');
+      await page.getByLabel('التخصص').fill('اختبار الجودة');
+      await page.getByRole('button', { name: 'إرسال للاعتماد', exact: true }).click();
+      await page.getByText('أُرسل ملفك للاعتماد', { exact: false }).waitFor();
+      await page.reload();
+      await page.getByText('تعديل ينتظر الاعتماد', { exact: true }).waitFor();
+      // What learners see has not changed yet.
+      assert.equal(await page.locator('.account-trainer-view').getByText('مدرب الاختبار المعتمد').count(), 0);
+      await page.close();
+      const reviewer = await pageFor('training');
+      await reviewer.goto(appOrigin + '/admin/training/trainers');
+      await reviewer.getByRole('heading', { name: /طلبات تعديل ملفات المدربين/ }).waitFor();
+      await reviewer.getByText('مدرب الاختبار المعتمد').first().waitFor();
+      await reviewer.getByRole('button', { name: 'اعتماد', exact: true }).first().click();
+      await reviewer.getByText('اعتُمد الملف', { exact: false }).waitFor();
+      await reviewer.close();
+      const again = await pageFor('trainer');
+      await again.goto(appOrigin + '/account');
+      await again.locator('.account-trainer-view').getByText('مدرب الاختبار المعتمد').waitFor();
+      await again.getByText('معتمد', { exact: true }).first().waitFor();
+      await again.close();
+    });
     if (process.env.RAZ_PRODUCT_MODULES_ENABLED === 'true') {
       active = 'product-learning-journeys';
       const { checkProductBrowser } = await import('./check-product-browser.mjs');

@@ -13,7 +13,7 @@ export async function reviewTrainerProfile(_: ReviewResult, form: FormData): Pro
   const access = await readAccess();
   if (access.kind !== 'session') return { error: 'تعذر التحقق من الجلسة. أعد تسجيل الدخول ثم حاول مجددًا.' };
   if (access.context.must_change_password) return { error: 'غيّر كلمة المرور المؤقتة أولًا.' };
-  if (staffAccessDecision(access.context, 'training.manage', true) !== 'allow') return { error: 'هذه العملية غير متاحة لصلاحيات حسابك الحالية.' };
+  if (staffAccessDecision(access.context, 'training.manage') !== 'allow') return { error: 'هذه العملية غير متاحة لصلاحيات حسابك الحالية.' };
   const { error } = await access.db.rpc('trainer_profile_review', { revision_id: input.value.id, approve: input.value.approve, reason: input.value.reason ?? '' });
   if (error) {
     if (error.message.includes('Revision already decided')) revalidatePath('/admin/training/trainers');
