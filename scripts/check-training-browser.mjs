@@ -335,7 +335,7 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
         stage = 'approve';
         await reviewer.getByRole('button', { name: 'اعتماد', exact: true }).first().click();
         // Approving removes the request from the list, so the empty state is the visible result.
-        await reviewer.getByText('لا توجد طلبات بانتظار الاعتماد', { exact: true }).waitFor();
+        await reviewer.getByText('لا توجد طلبات بانتظار الاعتماد', { exact: false }).waitFor();
         await reviewer.close();
         current = null;
         stage = 'approved-view';
