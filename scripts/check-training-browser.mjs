@@ -30,6 +30,7 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
   let passed = 0;
   const contexts = [];
   const roleContexts = new Map();
+  const lastTouched = new Map();
   let browser;
   // Trust only the one-day fixture CA in this disposable runner. Never disable
   // TLS validation, use ignoreHTTPSErrors, or change application URL guards.
@@ -121,6 +122,11 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       }
       // Reuse this identity's current browser cookie jar, not its original
       // already-rotated refresh token. Roles still have separate contexts.
+      // The test stack's access token lives 60 seconds. An identity idle for longer than that would otherwise refresh inside
+      // a page load, where the document and its prefetches can race on one rotating refresh token and lose the cookies.
+      // One lone request through the proxy refreshes it first, so the page load starts with a fresh session.
+      if (role && Date.now() - (lastTouched.get(role) ?? 0) > 20_000) await context.request.get(appOrigin + '/access', { maxRedirects: 0 }).catch(() => undefined);
+      if (role) lastTouched.set(role, Date.now());
       const page = await context.newPage();
       await page.setViewportSize({ width, height: 900 });
       page.setDefaultTimeout(15000);
