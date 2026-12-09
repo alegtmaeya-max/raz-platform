@@ -1,12 +1,18 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { supabaseConfig } from '@/lib/config';
+import { authDiagnostics, authDiagnosticsEnabled } from '@/lib/supabase/auth-diagnostics';
 
 export async function proxy(request: NextRequest) {
   const config = supabaseConfig();
   if (!config) return NextResponse.next({ request });
+  if (authDiagnosticsEnabled()) {
+    request.headers.set('x-raz-path', request.nextUrl.pathname);
+    console.error(`AUTHDIAG ${new Date().toISOString()} proxy-hit path=${request.nextUrl.pathname}`);
+  }
   let response = NextResponse.next({ request });
   const client = createServerClient(config.url, config.key, {
+    ...authDiagnostics('proxy', request.nextUrl.pathname),
     cookies: {
       getAll: () => request.cookies.getAll(),
       setAll: (values) => {

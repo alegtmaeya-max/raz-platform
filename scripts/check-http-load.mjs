@@ -1,7 +1,7 @@
 // Imported only by the guarded disposable Auth runner; never targets a deployment.
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { createServer as httpsServer } from 'node:https';
@@ -65,7 +65,35 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, browserSes
   catch (error) {
     gateway.closeAllConnections(); gateway.close(); await rm(certificateDirectory, { recursive: true, force: true }); throw error;
   }
-  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3000'], { env, stdio: 'ignore' });
+  // The server's own output used to be discarded. Keep only fixed, non-sensitive diagnostics: Auth lookup failures (stage/code/status only),
+  // our own fixed error messages, and (when RAZ_AUTH_DIAG=1) the Auth refresh trace written by src/lib/supabase/auth-diagnostics.ts.
+  const diagnosticTrace = process.env.RAZ_AUTH_DIAG === '1';
+  const server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '--hostname', '127.0.0.1', '--port', '3000'],
+    { env: diagnosticTrace ? { ...env, RAZ_AUTH_DIAG: '1' } : env, stdio: ['ignore', 'pipe', 'pipe'] });
+  const traceLines = [];
+  const fixedLine = /^(access_lookup_unavailable\b|(?:⨯ )?Error: [A-Za-z ]{1,80} could not be [a-z]+\.?$)/;
+  for (const stream of [server.stdout, server.stderr]) {
+    let rest = ''; stream.setEncoding('utf8');
+    stream.on('data', chunk => {
+      const lines = (rest + chunk).split('\n'); rest = lines.pop() ?? '';
+      for (const raw of lines) {
+        const line = raw.trim();
+        if (line.startsWith('AUTHDIAG ')) { if (diagnosticTrace && traceLines.length < 60000) traceLines.push(line.slice(0, 200)); }
+        else if (fixedLine.test(line)) console.log(`SERVER ${line.slice(0, 200)}`);
+      }
+    });
+  }
+  async function flushTrace() {
+    if (!diagnosticTrace) return;
+    const counts = {};
+    for (const line of traceLines) {
+      const match = line.match(/^AUTHDIAG \S+ (proxy|server) path=\S+ (refresh|user) status=(\d+) code=(\S+)$/);
+      if (match) { const key = `${match[1]}.${match[2]}.${match[3]}.${match[4]}`; counts[key] = (counts[key] ?? 0) + 1; }
+    }
+    console.log(`AUTHDIAG_SUMMARY ${JSON.stringify({ lines: traceLines.length, counts })}`);
+    for (const line of traceLines.filter(line => !line.includes('proxy-hit')).slice(-120)) console.log(line);
+    if (process.env.RAZ_AUTH_DIAG_FILE) await writeFile(process.env.RAZ_AUTH_DIAG_FILE, traceLines.join('\n') + '\n').catch(() => {});
+  }
   const exit = once(server, 'exit');
   const hardStop = setTimeout(() => server.kill('SIGKILL'), 300000);
   const rows = [];
@@ -133,7 +161,7 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, browserSes
       // refresh token during long acceptance journeys. Both use real sign-ins.
       operatorSession: (await browserSessions(['training'])).training, certificate });
   } finally {
-    clearTimeout(hardStop); server.kill('SIGTERM');
+    clearTimeout(hardStop); await flushTrace(); server.kill('SIGTERM');
     const force = setTimeout(() => server.kill('SIGKILL'), 5000);
     try { await exit; } finally {
       clearTimeout(force); gateway.closeAllConnections(); gateway.close();
