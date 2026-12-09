@@ -156,10 +156,13 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, browserSes
     console.log(`HTTP_LOAD ${JSON.stringify({ scope: 'isolated CI baseline; no production SLA or edge/CDN/WAF acceptance',
       workers: 20, duration_seconds: Math.round((performance.now() - started) / 1000), maximum_requests: 1200,
       requests: rows.length, errors: 0, seeded_courses: 100, seeded_offerings: 200, seeded_sessions: 800, by_path: byPath })}`);
+    const reuseSeen = () => traceLines.filter(line => line.includes('code=refresh_token_already_used')).length;
     if (browserSessions) await checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions: await browserSessions(),
       // API fixtures and browser cookies must not independently rotate the same
       // refresh token during long acceptance journeys. Both use real sign-ins.
       operatorSession: (await browserSessions(['training'])).training, certificate });
+    // Reuse of a rotated refresh token makes Auth revoke the whole session. It means some code rotated a token it could not store.
+    if (diagnosticTrace && reuseSeen()) throw new Error(`Auth refresh-token reuse detected: ${reuseSeen()}`);
   } finally {
     clearTimeout(hardStop); await flushTrace(); server.kill('SIGTERM');
     const force = setTimeout(() => server.kill('SIGKILL'), 5000);
