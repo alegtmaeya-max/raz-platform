@@ -158,9 +158,10 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     assert.match(rowText, /٨٠ من ١٠٠/);
     assert.match(rowText, /ناجح/);
     // The facts grid shows the full score and the pass mark as two separate cells, never «70 / 100».
-    await reviewer.locator('.product-facts').getByText('الدرجة الكاملة', { exact: true }).waitFor();
-    await reviewer.locator('.product-facts').getByText('درجة الاجتياز', { exact: true }).waitFor();
-    assert.equal((await reviewer.locator('.product-facts').innerText()).includes('/'), false);
+    const fact = label => reviewer.locator('.product-facts > div').filter({ has: reviewer.getByText(label, { exact: true }) });
+    assert.match((await fact('الدرجة الكاملة').innerText()).replace(/\s+/g, ' '), /١٠٠/);
+    assert.match((await fact('درجة الاجتياز').innerText()).replace(/\s+/g, ' '), /٧٠/);
+    assert.equal((await fact('الدرجة الكاملة').innerText()).includes('٧٠'), false, 'the pass mark has its own cell');
     // The CSV is the same table, and a download is written to the audit log.
     const csv = await reviewer.request.get(`${appOrigin}/trainer/learning/${offering.id}/export/assignment/${assignment}`);
     assert.equal(csv.status(), 200);
@@ -194,7 +195,7 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     const form = workspace.feedback[0].id;
     await staff.goto(`${appOrigin}/admin/operations/${offering.id}/results/feedback/${form}`);
     await staff.getByRole('heading', { name: 'النتائج', exact: true }).waitFor();
-    const page = (await staff.locator('main').innerText()).replace(/\s+/g, ' ');
+    const page = (await staff.locator('body').innerText()).replace(/\s+/g, ' ');
     assert.match(page, /التقييم مجهول/);
     assert.equal(page.includes('متدرب اختبار التعلم'), false);
     await staff.goto(`${appOrigin}/admin/training/offerings/${offering.id}?tab=report`);

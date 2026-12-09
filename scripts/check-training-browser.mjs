@@ -167,7 +167,7 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       assert.equal(await create.locator('.training-advanced').count(), 0);
       await create.getByText('الحقول المعلّمة بـ * إلزامية.', { exact: false }).waitFor();
       await setWhen(create, 'بداية الدفعة', '2099-06-10', '09:00');
-      await create.locator('.training-datetime-readout').filter({ hasText: '10 يونيو، 9:00 ص' }).first().waitFor();
+      await create.locator('.training-datetime-readout').filter({ hasText: /10\s+يونيو\s+2099،?\s*9:00\s*ص/ }).first().waitFor();
       await eventually(async () => await create.locator('input[name="ends_at"]').inputValue() === '2099-06-10T10:00');
       // Closing is derived from the start (default «إغلاق التسجيل عند بداية الدفعة»): it is shown, never typed, and names the start itself.
       await create.locator('.training-derived').filter({ hasText: /10\s+يونيو\s+2099/ }).filter({ hasText: /9:00\s*ص/ }).first().waitFor();
