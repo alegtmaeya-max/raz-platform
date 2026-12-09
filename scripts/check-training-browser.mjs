@@ -172,6 +172,34 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       assert.equal(await create.locator('input[name="registration_closes_at"]').inputValue(), '2099-06-10T09:00');
       } finally { await create.close(); }
     });
+    // Package 10a-2 probe (information only, never fails): how do the start and the registration close move while a date is typed digit by digit,
+    // picked all at once, or changed twice in one task? Printed as PROBE lines so the cause of «closing already passed» is read from evidence.
+    await caseOf('probe-offering-dates-typing', async () => {
+      const probe = await pageFor('training');
+      const read = () => probe.evaluate(() => Object.fromEntries(['starts_at', 'ends_at', 'registration_opens_at', 'registration_closes_at']
+        .map(name => [name.replace('registration_', 'reg_').replace('_at', ''), document.querySelector(`input[name="${name}"]`)?.value ?? ''])));
+      const line = async (label) => console.log(`PROBE ${label} ${JSON.stringify(await read())}`);
+      try {
+        await probe.goto(`${appOrigin}/admin/training/courses/${course.id}/offerings/new`);
+        await probe.getByRole('button', { name: 'حفظ الموعد والمتابعة للجلسات والمدربين', exact: true }).waitFor();
+        await probe.waitForTimeout(1500);
+        console.log(`PROBE locale ${await probe.evaluate(() => `${navigator.language} ${new Intl.DateTimeFormat(navigator.language).resolvedOptions().locale}`)}`);
+        await line('initial');
+        const date = probe.getByLabel('بداية الدفعة — التاريخ', { exact: true });
+        await date.focus();
+        for (const key of '10122099') { await probe.keyboard.press(key); await line(`typed-${key}`); }
+        await probe.getByLabel('بداية الدفعة — الوقت', { exact: true }).selectOption('13:00', { timeout: 3000 });
+        await line('after-time-13:00');
+        await date.focus();
+        for (const key of '11') { await probe.keyboard.press(key); await line(`retype-day-${key}`); }
+        await date.evaluate(element => {
+          const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+          for (const value of ['2099-12-20', '2099-12-21']) { set.call(element, value); element.dispatchEvent(new Event('input', { bubbles: true })); }
+        });
+        await line('two-changes-in-one-task');
+      } catch (error) { console.log(`PROBE error ${error?.name}`); await line('at-error').catch(() => {}); }
+      finally { await probe.close(); }
+    });
     await caseOf('leave-draft-cancel-and-confirm', async () => {
       await title.fill('مسودة قبل المغادرة');
       const courses = page.getByRole('navigation', { name: 'أقسام إدارة التدريب' }).getByRole('link', { name: 'الدورات', exact: true });
