@@ -1,5 +1,5 @@
 import type { TrainingEntity } from './types';
-import { offeringDateErrors, formatInstantArabic } from './schedule-rules';
+import { offeringDateErrors, formatInstantArabic, instantToLocal, pastTimeNote } from './schedule-rules';
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const entities: TrainingEntity[] = ['category', 'trainer', 'course', 'offering', 'session'];
@@ -107,8 +107,13 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
       if (price_halalas === null || attendance_threshold_bps === null) throw new Error('أدخل سعرًا غير سالب ونسبة حضور من ٠ إلى ١٠٠، بمنزلتين عشريتين كحد أقصى.');
       const delivery_mode = stringValue(form, 'delivery_mode');
       if (!['online', 'in_person'].includes(delivery_mode)) throw new Error('اختر طريقة تقديم الدورة.');
-      const registration_opens_at = !id && !stringValue(form, 'registration_opens_at') ? new Date(Math.floor(now.getTime() / 60000) * 60000).toISOString() : date(form, 'registration_opens_at', Boolean(id));
-      const registration_closes_at = !id && !stringValue(form, 'registration_closes_at') ? String(payload.starts_at) : date(form, 'registration_closes_at', Boolean(id));
+      // «Open when saved» (new offerings only) and «close when the batch starts» are decided here, on the server, so a stale or hand-built form cannot leave the closing date behind the start.
+      const openNow = !id && stringValue(form, 'open_now') === 'true', closeAtStart = stringValue(form, 'close_at_start') === 'true';
+      const registration_opens_at = openNow || (!id && !stringValue(form, 'registration_opens_at')) ? new Date(Math.floor(now.getTime() / 60000) * 60000).toISOString() : date(form, 'registration_opens_at', Boolean(id));
+      const registration_closes_at = closeAtStart || (!id && !stringValue(form, 'registration_closes_at')) ? String(payload.starts_at) : date(form, 'registration_closes_at', Boolean(id));
+      if (!id && Date.parse(registration_closes_at) <= now.getTime()) {
+        throw new Error(`${pastTimeNote(instantToLocal(Date.parse(registration_closes_at)), now.getTime())}. موعد إغلاق التسجيل مضى؛ اختر موعدًا قادمًا.`);
+      }
       const windowErrors = offeringDateErrors({ starts: Date.parse(String(payload.starts_at)), opens: Date.parse(registration_opens_at), closes: Date.parse(registration_closes_at) });
       const windowMessage = windowErrors.registration_opens_at ?? windowErrors.registration_closes_at;
       if (windowMessage) throw new Error(windowMessage);

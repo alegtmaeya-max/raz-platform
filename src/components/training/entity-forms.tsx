@@ -6,8 +6,8 @@ import { toMakkahInput } from '@/lib/training/validation';
 import type { TrainingInputContext } from '@/lib/training/input-validation';
 import type { TrainingActionResult, TrainingCategory, TrainingTrainer, TrainingCourse, TrainingOffering, TrainingSession } from '@/lib/training/types';
 import { HiddenField, SelectField, TextField, TrainingForm, useTrainingFormApi } from './form';
-import { DateTimeField } from './date-time-field';
-import { addMinutes, DEFAULT_SESSION_MINUTES, followEnd } from '@/lib/training/schedule-rules';
+import { DateTimeField, MakkahNow } from './date-time-field';
+import { addMinutes, DEFAULT_SESSION_MINUTES, followEnd, formatInstantArabic, localToInstant, plausibleLocal } from '@/lib/training/schedule-rules';
 import { publishedCourseChangeConfirmation } from './form-controls';
 
 type SuccessHandler = { onSuccess?: (result: TrainingActionResult) => void };
@@ -37,19 +37,47 @@ function OfferingDates({ item, locked, activeSessions }: { item?: TrainingOfferi
   const originalStart = toMakkahInput(item?.starts_at ?? '');
   const startMoved = Boolean(item) && !locked && values.starts_at !== originalStart && Boolean(values.starts_at);
   const onStart = (next: string, previous: string) => {
-    if (!next) return;
-    if (!values.ends_at) setValue('ends_at', addMinutes(next, DEFAULT_SESSION_MINUTES));
+    // A half-typed year (0001, 0020, 0209) is not a date anyone means: it must not move the end. The closing date is never copied here: it is derived from the start on save.
+    if (!next || !plausibleLocal(next)) return;
+    if (!values.ends_at || !plausibleLocal(values.ends_at)) setValue('ends_at', addMinutes(next, DEFAULT_SESSION_MINUTES));
     else if (previous) setValue('ends_at', followEnd(previous, next, values.ends_at, endEditedByHand.current));
-    if (!values.registration_closes_at || values.registration_closes_at === previous) setValue('registration_closes_at', next);
   };
   return <>
     {locked && <p className="notice" role="status">المواعيد مقفلة لأن في الدفعة {item?.occupied_seats} متدرب مسجل. يمكنك تعديل فترة التسجيل والمقاعد.</p>}
+    <MakkahNow />
     <DateTimeField name="starts_at" label="بداية الدفعة" required readOnly={locked} onValueChange={onStart} />
     <DateTimeField name="ends_at" label="نهاية الدفعة" required readOnly={locked} onValueChange={() => { endEditedByHand.current = true; }} />
     {startMoved && activeSessions > 0 && <fieldset className="training-choice training-field-wide"><legend>للدفعة {activeSessions} جلسة قائمة، فماذا نفعل بها؟</legend>
       <label><input type="radio" name="session_mode" value="shift" checked={values.session_mode !== 'manual'} onChange={() => setValue('session_mode', 'shift')} /> انقل الجلسات بنفس الفارق الزمني</label>
       <label><input type="radio" name="session_mode" value="manual" checked={values.session_mode === 'manual'} onChange={() => setValue('session_mode', 'manual')} /> سأعدّل الجلسات يدويًا</label>
     </fieldset>}
+  </>;
+}
+
+/** A checkbox whose value is posted as «true»/«false» and also lives in the form state, so validation and the server read the same answer. */
+function ChoiceBox({ name, label, hint, disabled = false }: { name: string; label: string; hint?: string; disabled?: boolean }) {
+  const { values, setValue } = useTrainingFormApi();
+  return <div className="training-field training-field-wide training-checkbox">
+    <HiddenField name={name} value={values[name] === 'true' ? 'true' : 'false'} />
+    <label><input type="checkbox" checked={values[name] === 'true'} disabled={disabled} onChange={(event) => setValue(name, event.target.checked ? 'true' : 'false')} /> {label}</label>
+    {hint && <p className="hint">{hint}</p>}
+  </div>;
+}
+/**
+ * The registration window. By default registration opens when the offering is saved and closes when the batch starts: both dates are then derived
+ * (shown, never typed), so the closing time cannot drift from the start. Unchecking a box reveals its own date field.
+ */
+function RegistrationWindow({ item }: { item?: TrainingOffering }) {
+  const { values } = useTrainingFormApi();
+  const closeAtStart = values.close_at_start === 'true';
+  const startInstant = localToInstant(values.starts_at);
+  return <>
+    {!item && <ChoiceBox name="open_now" label="فتح التسجيل فور الحفظ" />}
+    {(item || values.open_now !== 'true') && <DateTimeField name="registration_opens_at" label="فتح التسجيل" required={Boolean(item)} />}
+    <ChoiceBox name="close_at_start" label="إغلاق التسجيل عند بداية الدفعة" hint={closeAtStart ? undefined : 'أُلغي الإغلاق التلقائي: حدّد موعد الإغلاق بنفسك، على ألا يتجاوز بداية الدفعة.'} />
+    {closeAtStart
+      ? <p className="training-field-wide training-derived" role="status">{startInstant === null ? 'يُغلق التسجيل عند بداية الدفعة بعد اختيار موعد البداية.' : `يُغلق التسجيل: ${formatInstantArabic(startInstant, true)} (بتوقيت مكة)، وهو بداية الدفعة.`}</p>
+      : <DateTimeField name="registration_closes_at" label="إغلاق التسجيل" required hint="عند بداية الدورة أو قبلها." />}
   </>;
 }
 
@@ -100,22 +128,21 @@ export function CourseForm({ item, categories, onSuccess, redirectOnCreate = tru
 
 export function OfferingForm({ item, courseId, sessions, onSuccess, redirectOnCreate = true, nowDefault = '' }: { item?: TrainingOffering; courseId: string; sessions?: TrainingSession[]; redirectOnCreate?: boolean; nowDefault?: string } & SuccessHandler) {
   if (item?.status === 'archived') return <p className="notice">الدفعة مؤرشفة ومحفوظة للقراءة. لا يمكن تعديل موعدها أو إعداداتها وهي مؤرشفة.</p>;
-  return <TrainingForm key={item?.id ?? 'new-offering'} action={saveTraining} validationContext={{ entity: 'offering', creating: !item, offering: item, sessions }} recordVersion={item?.version ?? 0} defaults={{ session_mode: 'shift', starts_at: toMakkahInput(item?.starts_at ?? ''), ends_at: toMakkahInput(item?.ends_at ?? ''), registration_opens_at: item ? toMakkahInput(item.registration_opens_at) : nowDefault, registration_closes_at: toMakkahInput(item?.registration_closes_at ?? ''), delivery_mode: item?.delivery_mode ?? 'online', location: item?.location ?? '', price_sar: item ? (item.price_halalas / 100).toFixed(2) : '0', capacity: String(item?.capacity ?? 20), attendance_percent: String((item?.attendance_threshold_bps ?? 8000) / 100), completion_requirements: item?.completion_requirements ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/offerings' : undefined} submitLabel={item ? 'حفظ موعد الدورة وإعداداتها' : 'حفظ الموعد والمتابعة للجلسات والمدربين'} requiredNote confirmationMessage={item?.status === 'published' ? 'ستظهر التغييرات المحفوظة فورًا للمتدربين في هذه الدفعة المنشورة. هل تريد حفظها الآن؟' : item?.status === 'closed' ? 'ستتغير بيانات الدفعة التي يطّلع عليها المسجلون الحاليون رغم إغلاق التسجيل. هل تريد حفظها الآن؟' : undefined}>
+  return <TrainingForm key={item?.id ?? 'new-offering'} action={saveTraining} validationContext={{ entity: 'offering', creating: !item, offering: item, sessions }} recordVersion={item?.version ?? 0} defaults={{ session_mode: 'shift', starts_at: toMakkahInput(item?.starts_at ?? ''), ends_at: toMakkahInput(item?.ends_at ?? ''), registration_opens_at: item ? toMakkahInput(item.registration_opens_at) : nowDefault, registration_closes_at: toMakkahInput(item?.registration_closes_at ?? ''), open_now: item ? 'false' : 'true', close_at_start: !item || Date.parse(item.registration_closes_at) === Date.parse(item.starts_at) ? 'true' : 'false', delivery_mode: item?.delivery_mode ?? 'online', location: item?.location ?? '', price_sar: item ? (item.price_halalas / 100).toFixed(2) : '0', capacity: String(item?.capacity ?? 20), attendance_percent: String((item?.attendance_threshold_bps ?? 8000) / 100), completion_requirements: item?.completion_requirements ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/offerings' : undefined} submitLabel={item ? 'حفظ موعد الدورة وإعداداتها' : 'حفظ الموعد والمتابعة للجلسات والمدربين'} requiredNote confirmationMessage={item?.status === 'published' ? 'ستظهر التغييرات المحفوظة فورًا للمتدربين في هذه الدفعة المنشورة. هل تريد حفظها الآن؟' : item?.status === 'closed' ? 'ستتغير بيانات الدفعة التي يطّلع عليها المسجلون الحاليون رغم إغلاق التسجيل. هل تريد حفظها الآن؟' : undefined}>
     <EntityIdentity entity="offering" item={item} /><DateSources item={item} /><HiddenField name="course_id" value={courseId} />
     <FormSection title="متى وأين تُقام الدورة؟" hint="جميع المواعيد بتوقيت مكة المكرمة.">
       <OfferingDates item={item} locked={Boolean(item?.occupied_seats)} activeSessions={(sessions ?? []).filter((session) => session.active).length} />
       <SelectField name="delivery_mode" label="طريقة التدريب" required disabled={Boolean(item?.occupied_seats)}><option value="online">عن بُعد</option><option value="in_person">حضوري</option></SelectField>
       <TextField name="location" label="مقر التدريب" maxLength={500} readOnly={Boolean(item?.occupied_seats)} hint="مطلوب للحضوري: اسم المدينة أو المقر. لا تضف رابط الاجتماع هنا." />
     </FormSection>
-    <FormSection title="التسجيل والمقاعد" hint={item ? undefined : 'يفتح التسجيل الآن ويُغلق عند بداية الدورة، ويمكنك تعديل الموعدين. لا يرى المتدرب الدفعة قبل نشرها.'}>
+    <FormSection title="التسجيل والمقاعد" hint={item ? undefined : 'يفتح التسجيل فور الحفظ ويُغلق عند بداية الدورة، ويمكنك تخصيص الموعدين. لا يرى المتدرب الدفعة قبل نشرها.'}>
       <TextField name="price_sar" label="رسوم التسجيل (ر.س)" required inputMode="decimal" dir="ltr" readOnly={Boolean(item?.occupied_seats)} hint="اترك السعر صفرًا إذا كانت الدورة مجانية." />
       <TextField name="capacity" label="عدد المقاعد" type="number" required min={Math.max(1, item?.occupied_seats ?? 0)} step={1} dir="ltr" hint={item ? `المقاعد المشغولة حاليًا: ${item.occupied_seats}` : undefined} />
-      <DateTimeField name="registration_opens_at" label="فتح التسجيل" required={Boolean(item)} />
-      <DateTimeField name="registration_closes_at" label="إغلاق التسجيل" required={Boolean(item)} hint="عند بداية الدورة أو قبلها." />
+      <RegistrationWindow item={item} />
     </FormSection>
-    <FormSection title="شروط إكمال الدورة" hint={`الحد الأدنى للحضور الافتراضي ${new Intl.NumberFormat('ar-SA').format((item?.attendance_threshold_bps ?? 8000) / 100)}٪. أضف وصف شروط الإكمال قبل نشر الدفعة.`}>
+    <FormSection title="شروط إكمال الدورة" hint={`الحد الأدنى للحضور الافتراضي ${new Intl.NumberFormat('ar-SA').format((item?.attendance_threshold_bps ?? 8000) / 100)}٪. اختياري: إن تركت الوصف فارغًا يظهر للمتدرب نص تلقائي بنسبة الحضور.`}>
       <TextField name="attendance_percent" label="الحد الأدنى للحضور (%)" type="number" min={0} max={100} step="0.01" required dir="ltr" readOnly={Boolean(item?.occupied_seats)} />
-      <TextField name="completion_requirements" label="شروط إكمال الدورة" multiline maxLength={4000} wide readOnly={Boolean(item?.occupied_seats)} hint="اكتب شروط الإكمال التي سيطّلع عليها المتدرب. مطلوبة قبل النشر." />
+      <TextField name="completion_requirements" label="شروط إكمال الدورة (اختياري)" multiline maxLength={4000} wide readOnly={Boolean(item?.occupied_seats)} hint="اتركه فارغًا ليُكتب تلقائيًا من نسبة الحضور، أو اكتب شروطًا إضافية يطّلع عليها المتدرب." />
     </FormSection>
   </TrainingForm>;
 }

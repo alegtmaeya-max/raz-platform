@@ -1,7 +1,19 @@
 'use client';
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { describedBy, FieldMark, FieldMessages, useField } from './form';
-import { addMinutes, followEnd, formatMakkahArabic, localToInstant, STEP_MINUTES } from '@/lib/training/schedule-rules';
+import { addMinutes, followEnd, formatInstantArabic, localToInstant, nowMakkahLine, pastTimeNote, STEP_MINUTES } from '@/lib/training/schedule-rules';
+
+/** The current time, refreshed every 30 seconds, so a time that passes while the form is open is flagged without a reload. */
+export function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const timer = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(timer); }, []);
+  return now;
+}
+/** «الوقت الآن بتوقيت مكة: الأربعاء 2:29 م», so the person can compare any chosen time with the clock the platform uses. */
+export function MakkahNow() {
+  const now = useNow();
+  return <p className="training-now-line training-field-wide" role="status">{nowMakkahLine(now)}</p>;
+}
 
 const TIMES = Array.from({ length: (24 * 60) / STEP_MINUTES }, (_, index) => {
   const minutes = index * STEP_MINUTES;
@@ -20,7 +32,10 @@ type InputProps = {
 /** The shared look and behaviour: a date, a time in 15-minute steps, and an Arabic readout in Makkah time. The posted value is «YYYY-MM-DDTHH:mm». */
 export function DateTimeInput({ id, name, label, value, onChange, onBlur, required, readOnly = false, min, max, invalid, describedBy: described, wide, children }: InputProps) {
   const [date = '', time = ''] = value.split('T');
-  const readout = useMemo(() => (localToInstant(value) === null ? '' : formatMakkahArabic(value)), [value]);
+  const now = useNow();
+  const instant = localToInstant(value);
+  const readout = useMemo(() => (instant === null ? '' : formatInstantArabic(instant, true)), [instant]);
+  const past = instant !== null && !readOnly ? pastTimeNote(value, now) : '';
   const times = time && !TIMES.includes(time) ? [...TIMES, time].sort() : TIMES;
   const change = (nextDate: string, nextTime: string) => onChange(nextDate ? `${nextDate}T${nextTime || '09:00'}` : '');
   const dateId = `${id}-date`, timeId = `${id}-time`;
@@ -37,6 +52,7 @@ export function DateTimeInput({ id, name, label, value, onChange, onBlur, requir
       </select>
     </div>
     {readout && <p className="training-datetime-readout" aria-live="polite">{readout} (بتوقيت مكة)</p>}
+    {past && <p className="training-datetime-past" role="status">{past}</p>}
     {children}
   </div>;
 }

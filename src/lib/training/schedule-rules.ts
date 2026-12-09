@@ -61,10 +61,50 @@ export function formatIsoArabic(iso: string): string {
  * Returns the end to show; keeps the current one when it cannot be computed.
  */
 export function followEnd(previousStart: string, nextStart: string, currentEnd: string, endEditedByHand: boolean): string {
-  if (endEditedByHand || !currentEnd) return currentEnd;
+  if (endEditedByHand || !currentEnd || !previousStart) return currentEnd;
+  // While a date is typed digit by digit the year passes through 0001, 0020, 0209…; those intermediate dates must not move the end.
+  if (!plausibleLocal(nextStart)) return currentEnd;
+  if (!plausibleLocal(previousStart)) return addMinutes(nextStart, DEFAULT_SESSION_MINUTES) || currentEnd;
   const delta = minutesBetween(previousStart, nextStart);
   if (delta === null) return currentEnd;
   return addMinutes(currentEnd, delta) || currentEnd;
+}
+/** A date a person could mean: a real date whose year is 2000–2199 (not the 0001 or 0209 a half-typed year passes through). */
+export function plausibleLocal(local: string): boolean {
+  const instant = localToInstant(local);
+  if (instant === null) return false;
+  const year = new Date(instant + MAKKAH_OFFSET_MS).getUTCFullYear();
+  return year >= 2000 && year <= 2199;
+}
+const arabicParts = (instant: number, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', ...options }).formatToParts(new Date(instant));
+const part = (parts: Intl.DateTimeFormatPart[], type: string) => parts.find(item => item.type === type)?.value ?? '';
+/** «الأربعاء 9 ديسمبر 2026»: the whole date with weekday and year, never a numeric dd/mm that reads two ways. */
+export function formatDateArabic(local: string): string {
+  const instant = localToInstant(local);
+  if (instant === null) return '';
+  const parts = arabicParts(instant, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return `${part(parts, 'weekday')} ${part(parts, 'day')} ${part(parts, 'month')} ${part(parts, 'year')}`;
+}
+/** «الوقت الآن بتوقيت مكة: الأربعاء 2:29 م» */
+export function nowMakkahLine(nowInstant: number): string {
+  const parts = arabicParts(nowInstant, { weekday: 'long', hour: 'numeric', minute: '2-digit', hour12: true });
+  return `الوقت الآن بتوقيت مكة: ${part(parts, 'weekday')} ${part(parts, 'hour')}:${part(parts, 'minute')} ${part(parts, 'dayPeriod')}`;
+}
+/** «هذا الوقت مضى (اليوم 9:00 ص، قبل 5 ساعات)», or an empty string when the time is still ahead (or not a date). */
+export function pastTimeNote(local: string, nowInstant: number): string {
+  const instant = localToInstant(local);
+  if (instant === null || instant > nowInstant) return '';
+  const day = (value: number) => instantToLocal(value).slice(0, 10);
+  const dayGap = Math.round((Date.parse(`${day(nowInstant)}T00:00:00Z`) - Date.parse(`${day(instant)}T00:00:00Z`)) / 86_400_000);
+  const parts = arabicParts(instant, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', hour12: true });
+  const clock = `${part(parts, 'hour')}:${part(parts, 'minute')} ${part(parts, 'dayPeriod')}`;
+  const when = dayGap === 0 ? 'اليوم' : dayGap === 1 ? 'أمس' : `${part(parts, 'weekday')} ${part(parts, 'day')} ${part(parts, 'month')}`;
+  const minutes = Math.max(1, Math.round((nowInstant - instant) / MINUTE));
+  const unit = (count: number, one: string, two: string, few: string, many: string) => count === 1 ? one : count === 2 ? two : `${count} ${count <= 10 ? few : many}`;
+  const ago = minutes < 60 ? `قبل ${unit(minutes, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة')}`
+    : minutes < 1440 ? `قبل ${unit(Math.floor(minutes / 60), 'ساعة', 'ساعتين', 'ساعات', 'ساعة')}`
+      : `قبل ${unit(Math.floor(minutes / 1440), 'يوم', 'يومين', 'أيام', 'يومًا')}`;
+  return `هذا الوقت مضى (${when} ${clock}، ${ago})`;
 }
 /** Defaults for a new session: it starts with the offering and lasts one hour. */
 export function sessionDefaults(offeringStart: string, minutes = DEFAULT_SESSION_MINUTES) {

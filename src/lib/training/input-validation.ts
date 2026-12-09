@@ -1,5 +1,5 @@
 import type { TrainingAssignment, TrainingCategory, TrainingCourse, TrainingEntity, TrainingOffering, TrainingSession, TrainingStatus, TrainingTrainer, TrainerAccount } from './types';
-import { offeringDateErrors, formatInstantArabic } from './schedule-rules';
+import { offeringDateErrors, formatInstantArabic, instantToLocal, pastTimeNote } from './schedule-rules';
 import { decimalHundredths, resolveMakkahInput, normalizeDigits, toMakkahInput, UUID_PATTERN } from './validation';
 
 export type TrainingInputContext = {
@@ -185,29 +185,39 @@ export function validateTrainingInput(values: Record<string, string>, context: T
     const siblings = (context.sessions ?? []).filter(session => session.active && (!offering || session.offering_id === offering.id));
     const occupied = context.occupiedSeats ?? offering?.occupied_seats ?? 0;
     if (context.entity === 'offering') {
-      const opens = date('registration_opens_at', 'موعد فتح التسجيل', !context.creating);
-      const closes = date('registration_closes_at', 'موعد إغلاق التسجيل', !context.creating);
+      // «Open now» and «close when the batch starts» are the defaults: the two dates are then derived, never typed, so they cannot drift from the start.
+      const openNow = value('open_now') === 'true', closeAtStart = value('close_at_start') === 'true';
+      const opens = openNow ? Math.floor(now / MINUTE) * MINUTE : date('registration_opens_at', 'موعد فتح التسجيل', !context.creating);
+      const closes = closeAtStart ? starts : date('registration_closes_at', 'موعد إغلاق التسجيل', !context.creating);
       // These defaults match parseTrainingChange. Optional blank fields are not made mandatory.
-      const effectiveOpens = context.creating && !value('registration_opens_at') ? Math.floor(now / MINUTE) * MINUTE : opens;
-      const effectiveCloses = context.creating && !value('registration_closes_at') ? starts : closes;
-      if (starts !== null) dateMax('registration_closes_at', starts);
+      const effectiveOpens = context.creating && !value('registration_opens_at') && !openNow ? Math.floor(now / MINUTE) * MINUTE : opens;
+      const effectiveCloses = context.creating && !value('registration_closes_at') && !closeAtStart ? starts : closes;
+      const closesDerived = closeAtStart || (context.creating && !value('registration_closes_at'));
+      const closesField = closesDerived ? 'starts_at' : 'registration_closes_at';
+      if (starts !== null && !closeAtStart) dateMax('registration_closes_at', starts);
       if (effectiveOpens !== null) {
-        dateMin('registration_closes_at', effectiveOpens + MINUTE);
+        if (!closeAtStart) dateMin('registration_closes_at', effectiveOpens + MINUTE);
         dateMin('starts_at', effectiveOpens + MINUTE);
       }
-      if (effectiveCloses !== null) dateMax('registration_opens_at', effectiveCloses - MINUTE);
-      if (closes !== null) dateMin('starts_at', closes);
-      if (effectiveOpens !== null && effectiveCloses !== null && effectiveOpens >= effectiveCloses) {
-        error('registration_opens_at', 'يجب فتح التسجيل قبل إغلاقه بدقيقة على الأقل.');
-        error('registration_closes_at', 'حدد إغلاق التسجيل بعد فتحه بدقيقة على الأقل.');
-        if (context.creating && !value('registration_closes_at')) error('starts_at', 'بداية الدفعة هي موعد إغلاق التسجيل الافتراضي؛ اجعلها بعد فتح التسجيل أو خصص فترة التسجيل.');
+      if (effectiveCloses !== null && !openNow) dateMax('registration_opens_at', effectiveCloses - MINUTE);
+      if (closes !== null && !closeAtStart) dateMin('starts_at', closes);
+      const pastClose = effectiveCloses !== null && effectiveCloses <= now && offering?.status !== 'closed' && offering?.status !== 'archived'
+        && (context.creating || effectiveCloses !== Date.parse(offering?.registration_closes_at ?? ''));
+      if (pastClose && effectiveCloses !== null) {
+        const note = pastTimeNote(instantToLocal(effectiveCloses), now);
+        error(closesField, closesDerived ? `${note}. التسجيل يُغلق عند بداية الدفعة، فاختر بداية قادمة.` : `${note}. اختر موعد إغلاق قادمًا لا يتجاوز بداية الدفعة.`);
+        if (closesDerived && !closeAtStart) error('registration_closes_at', `${note}.`);
+      } else if (effectiveOpens !== null && effectiveCloses !== null && effectiveOpens >= effectiveCloses) {
+        error(openNow ? closesField : 'registration_opens_at', 'يجب فتح التسجيل قبل إغلاقه بدقيقة على الأقل.');
+        if (!closeAtStart) error('registration_closes_at', 'حدد إغلاق التسجيل بعد فتحه بدقيقة على الأقل.');
+        if (closeAtStart || (context.creating && !value('registration_closes_at'))) error('starts_at', 'بداية الدفعة هي موعد إغلاق التسجيل الافتراضي؛ اجعلها بعد فتح التسجيل أو خصص فترة التسجيل.');
       }
       if (effectiveCloses !== null && starts !== null && effectiveCloses > starts) {
         error('registration_closes_at', offeringDateErrors({ starts, closes: effectiveCloses }).registration_closes_at ?? 'يجب إغلاق التسجيل عند بداية الدفعة أو قبلها.');
         error('starts_at', 'لا يمكن أن تبدأ الدفعة قبل إغلاق التسجيل. عدّل البداية أو موعد إغلاق التسجيل.');
       }
-      if (starts !== null && starts <= now) warnings.starts_at = 'هذا الموعد مضى. يمكنك حفظ المسودة، لكن يلزم موعد قادم لنشر الدفعة.';
-      if (effectiveCloses !== null && effectiveCloses <= now) warnings.registration_closes_at = 'موعد إغلاق التسجيل مضى. حدّد موعدًا قادمًا قبل نشر الدفعة أو إعادة فتح التسجيل.';
+      if (starts !== null && starts <= now) warnings.starts_at = `${pastTimeNote(instantToLocal(starts), now)}. اختر بداية قادمة.`;
+      if (!closeAtStart && effectiveCloses !== null && effectiveCloses <= now) warnings.registration_closes_at = `${pastTimeNote(instantToLocal(effectiveCloses), now)}.`;
       if (siblings.length) {
         const shiftMode = value('session_mode') === 'shift' && originalDates && 'starts_at' in originalDates;
         const originalStart = shiftMode ? Date.parse(originalDates.starts_at) : null;
@@ -240,9 +250,7 @@ export function validateTrainingInput(values: Record<string, string>, context: T
       text('completion_requirements', 'شروط إكمال الدورة', 0, 4000);
       const published = offering?.status === 'published' || offering?.status === 'closed';
       if (value('delivery_mode') === 'in_person' && !value('location')) publishRequirement('location', 'أدخل مقر التدريب الحضوري.', published);
-      if (!value('completion_requirements')) publishRequirement('completion_requirements', 'أضف وصف شروط إكمال الدورة.', published);
       required('location', published && value('delivery_mode') === 'in_person');
-      required('completion_requirements', published);
     } else {
       text('title', 'عنوان الجلسة', 2, 180);
       boolean('active');
