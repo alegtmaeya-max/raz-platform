@@ -29,8 +29,8 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
   let active = 'certificate-trust';
   let passed = 0;
   const contexts = [];
+  const keepAlives = [];
   const roleContexts = new Map();
-  const lastTouched = new Map();
   let browser;
   // Trust only the one-day fixture CA in this disposable runner. Never disable
   // TLS validation, use ignoreHTTPSErrors, or change application URL guards.
@@ -118,15 +118,16 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
           assert.equal((await client.auth.setSession(sessions[role])).error, null);
           await context.addCookies(Array.from(cookies, ([name, value]) => ({ name, value, url: appOrigin, sameSite: 'Lax' })));
           roleContexts.set(role, context);
+          // The test stack's access token lives 60 seconds, and some pages are reused after longer idle gaps. Left alone, the first request after
+          // the gap refreshes the session inside a page load, where the document and its prefetches race on one rotating refresh token and
+          // the cookies are lost. A lone request through the proxy every 20 seconds keeps each identity's session fresh instead.
+          const keepAlive = setInterval(() => { context.request.get(appOrigin + '/access', { maxRedirects: 0 }).catch(() => undefined); }, 20_000);
+          keepAlive.unref();
+          keepAlives.push(keepAlive);
         }
       }
       // Reuse this identity's current browser cookie jar, not its original
       // already-rotated refresh token. Roles still have separate contexts.
-      // The test stack's access token lives 60 seconds. An identity idle for longer than that would otherwise refresh inside
-      // a page load, where the document and its prefetches can race on one rotating refresh token and lose the cookies.
-      // One lone request through the proxy refreshes it first, so the page load starts with a fresh session.
-      if (role && Date.now() - (lastTouched.get(role) ?? 0) > 20_000) await context.request.get(appOrigin + '/access', { maxRedirects: 0 }).catch(() => undefined);
-      if (role) lastTouched.set(role, Date.now());
       const page = await context.newPage();
       await page.setViewportSize({ width, height: 900 });
       page.setDefaultTimeout(15000);
@@ -371,6 +372,7 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     const kind = error instanceof Error && /^[a-zA-Z]+$/.test(error.name) ? error.name : 'Error';
     throw new Error(`Disposable HTTP browser failed: ${active}:${kind}`);
   } finally {
+    for (const timer of keepAlives) clearInterval(timer);
     for (const context of contexts) await context.close().catch(() => {});
     await browser?.close();
     await run('certutil', ['-D', '-d', `sql:${nss}`, '-n', nickname]);
