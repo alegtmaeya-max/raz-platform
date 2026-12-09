@@ -146,6 +146,70 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     assert.match(await staff.locator('#feedback').innerText(), /عدد الاستجابات: 1/);
     assert.equal((await staff.locator('#feedback').innerText()).includes('متدرب اختبار التعلم'), false);
   });
+  // Package 10a-2, items 3 and 4: results as tables with a logged CSV, editing after a submission (limited), deleting refused, and the learning report.
+  await caseOf('product-results-table-csv-and-limited-edit-after-submission', async () => {
+    await reviewer.goto(trainerAssignment());
+    const results = reviewer.getByRole('region', { name: /^نتائج / });
+    await results.getByRole('heading', { name: 'النتائج', exact: true }).waitFor();
+    const row = results.locator('tbody tr').filter({ hasText: 'متدرب اختبار التعلم' });
+    await row.waitFor();
+    const rowText = (await row.innerText()).replace(/\s+/g, ' ');
+    assert.match(rowText, /معتمد/);
+    assert.match(rowText, /٨٠ من ١٠٠/);
+    assert.match(rowText, /ناجح/);
+    // The facts grid shows the full score and the pass mark as two separate cells, never «70 / 100».
+    await reviewer.locator('.product-facts').getByText('الدرجة الكاملة', { exact: true }).waitFor();
+    await reviewer.locator('.product-facts').getByText('درجة الاجتياز', { exact: true }).waitFor();
+    assert.equal((await reviewer.locator('.product-facts').innerText()).includes('/'), false);
+    // The CSV is the same table, and a download is written to the audit log.
+    const csv = await reviewer.request.get(`${appOrigin}/trainer/learning/${offering.id}/export/assignment/${assignment}`);
+    assert.equal(csv.status(), 200);
+    assert.match(csv.headers()['content-type'] ?? '', /text\/csv/);
+    assert.match(await csv.text(), /متدرب اختبار التعلم/);
+    // After a submission: title/instructions/extended dates are editable; scores are locked with the reason beside them; delete is refused.
+    await reviewer.locator('summary', { hasText: 'تعديل الواجب' }).click();
+    const edit = reviewer.locator('details.product-edit').filter({ hasText: 'تعديل الواجب' });
+    assert.equal(await edit.getByLabel('الدرجة الكاملة', { exact: true }).isDisabled(), true);
+    assert.equal(await edit.getByLabel('درجة الاجتياز', { exact: true }).isDisabled(), true);
+    await edit.getByText('مقفل بعد بدء المتدربين', { exact: false }).first().waitFor();
+    await edit.getByLabel('التعليمات ومعايير التصحيح').fill('اكتب إجابة تجريبية واضحة، ثم عدلها وفق تعليق المدرب. أضفنا توضيحًا للمعيار الثاني.');
+    await edit.getByLabel('سبب التعديل').fill('توضيح المعيار الثاني');
+    await edit.getByRole('button', { name: 'حفظ التعديل', exact: true }).click();
+    await reviewer.getByText('حُفظ التعديل كنسخة جديدة', { exact: false }).waitFor();
+    await reviewer.locator('summary', { hasText: /^حذف$/ }).click();
+    await reviewer.getByText('لا يمكن الحذف لأن متدربين بدأوا العمل', { exact: false }).waitFor();
+    // The learner sees that the instructions changed, and when.
+    await learner.goto(learnerAssignment());
+    await learner.getByText('عُدّلت التعليمات في', { exact: false }).waitFor();
+    // The audit log names both the edit (with its reason) and the download.
+    const audit = await pageFor('admin');
+    try {
+      await audit.goto(`${appOrigin}/admin/audit`);
+      await audit.getByText('تعديل واجب', { exact: false }).first().waitFor();
+      await audit.getByText('تنزيل نتائج المتدربين', { exact: false }).first().waitFor();
+    } finally { await audit.close(); }
+  });
+  await caseOf('product-feedback-results-without-names-and-learning-report', async () => {
+    const workspace = await rpc('activity_workspace', { target_offering: offering.id, learner_only: false });
+    const form = workspace.feedback[0].id;
+    await staff.goto(`${appOrigin}/admin/operations/${offering.id}/results/feedback/${form}`);
+    await staff.getByRole('heading', { name: 'النتائج', exact: true }).waitFor();
+    const page = (await staff.locator('main').innerText()).replace(/\s+/g, ' ');
+    assert.match(page, /التقييم مجهول/);
+    assert.equal(page.includes('متدرب اختبار التعلم'), false);
+    await staff.goto(`${appOrigin}/admin/training/offerings/${offering.id}?tab=report`);
+    const report = staff.getByRole('region', { name: 'تقرير التعلم' });
+    await report.getByRole('heading', { name: 'تقرير التعلم', exact: true }).waitFor();
+    await report.locator('tbody tr').filter({ hasText: 'متدرب اختبار التعلم' }).waitFor();
+    // A trainer who is not assigned to the offering reads no results and downloads nothing.
+    const denied = await pageFor('unassigned');
+    try {
+      const blocked = await denied.request.get(`${appOrigin}/trainer/learning/${offering.id}/export/assignment/${assignment}`);
+      assert.ok([403, 404].includes(blocked.status()), `status ${blocked.status()}`);
+      await denied.goto(`${appOrigin}/trainer/learning/${offering.id}/results/feedback/${form}`);
+      await denied.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
+    } finally { await denied.close(); }
+  });
   await caseOf('product-unassigned-trainer-and-unenrolled-account-denied', async () => {
     const denied = await pageFor('unassigned');
     await denied.goto(trainerAssignment());
@@ -306,5 +370,5 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     }
   });
   const { captureScreenshots } = await import('./capture-ui-screenshots.mjs');
-  await captureScreenshots({ appOrigin, pageFor, course, offering });
+  await captureScreenshots({ appOrigin, pageFor, course, offering, assignment });
 }

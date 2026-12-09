@@ -9,7 +9,7 @@ export function editFailure(error?: { code?: string; message?: string } | null):
   if (message.includes('Dates may only be extended')) return { error: 'بعد بدء عمل المتدربين يمكن تمديد المواعيد فقط: موعد نهاية لاحق، أو بداية أبكر، أو عدد محاولات أكبر.' };
   if (message.includes('Learner work exists')) return { error: 'لا يمكن حذف عنصر عمل عليه متدربون. أغلقه بدلًا من حذفه ليبقى السجل محفوظًا.' };
   if (error?.code === '22023' && message.includes('No changes')) return { error: 'لم تغيّر أي حقل. عدّل ما تريد ثم احفظ.' };
-  if (error?.code === '22023' && message.includes('question')) return { error: 'راجع الأسئلة: لكل سؤال نص وخياران على الأقل بلا تكرار وإجابة صحيحة واحدة.' };
+  if (error?.code === '22023' && /question|choice/i.test(message)) return { error: 'راجع الأسئلة: لكل سؤال نص وخياران على الأقل بلا تكرار وإجابة صحيحة واحدة.' };
   if (error?.code === '22023') return { error: 'العنصر غير متاح أو بياناته غير صالحة.' };
   if (error?.code === '23514') return { error: 'لا يسمح الوضع الحالي بهذا التعديل. راجع المواعيد والدرجات وحدّ التسليم.' };
   return { error: 'لم يُحفظ التعديل. تحقق من الحقول وحاول مجددًا.' };

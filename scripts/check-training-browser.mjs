@@ -169,7 +169,41 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       await setWhen(create, 'بداية الدفعة', '2099-06-10', '09:00');
       await create.locator('.training-datetime-readout').filter({ hasText: '10 يونيو، 9:00 ص' }).first().waitFor();
       await eventually(async () => await create.locator('input[name="ends_at"]').inputValue() === '2099-06-10T10:00');
-      assert.equal(await create.locator('input[name="registration_closes_at"]').inputValue(), '2099-06-10T09:00');
+      // Closing is derived from the start (default «إغلاق التسجيل عند بداية الدفعة»): it is shown, never typed, and names the start itself.
+      await create.locator('.training-derived').filter({ hasText: /10\s+يونيو\s+2099/ }).filter({ hasText: /9:00\s*ص/ }).first().waitFor();
+      assert.equal(await create.locator('input[name="registration_closes_at"]').count(), 0);
+      } finally { await create.close(); }
+    });
+    // Package 10a-2, item 1: whatever order the start is changed in (date, then time, then date again), the closing shown is the final start,
+    // dates read unambiguously (weekday, month name, year), the Makkah clock is on the page, and a time that has passed is flagged at once.
+    await caseOf('offering-closing-follows-start-date-then-time', async () => {
+      const create = await pageFor('training');
+      try {
+        await create.goto(`${appOrigin}/admin/training/courses/${course.id}/offerings/new`);
+        await create.getByRole('button', { name: 'حفظ الموعد والمتابعة للجلسات والمدربين', exact: true }).waitFor();
+        const closing = create.locator('.training-derived');
+        const shows = async (day, month, year, hour, period) => {
+          const text = (await closing.first().innerText()).replace(/\s+/g, ' ');
+          return new RegExp(`${day} ${month} ${year}`).test(text) && new RegExp(`${hour}:00 ${period}`).test(text);
+        };
+        await setWhen(create, 'بداية الدفعة', '2099-12-10', '09:00');
+        await eventually(() => shows(10, 'ديسمبر', 2099, 9, 'ص'));
+        // Date first, then the time: the closing must follow both changes.
+        await create.getByLabel('بداية الدفعة — التاريخ', { exact: true }).fill('2099-12-12');
+        await create.getByLabel('بداية الدفعة — الوقت', { exact: true }).selectOption('13:00');
+        await eventually(() => shows(12, 'ديسمبر', 2099, 1, 'م'));
+        assert.equal(await create.locator('input[name="starts_at"]').inputValue(), '2099-12-12T13:00');
+        // The readout names the weekday and the year, and the Makkah clock line is on the page.
+        await create.locator('.training-datetime-readout').filter({ hasText: /2099/ }).first().waitFor();
+        await create.getByText('الوقت الآن بتوقيت مكة', { exact: false }).first().waitFor();
+        // A custom closing: its own field appears; a time that has passed is flagged immediately, with how long ago.
+        await create.getByLabel('إغلاق التسجيل عند بداية الدفعة', { exact: true }).uncheck();
+        await create.locator('input[name="registration_closes_at"]').waitFor({ state: 'attached' });
+        await setWhen(create, 'إغلاق التسجيل', '2020-01-02', '09:00');
+        await create.getByText('هذا الوقت مضى', { exact: false }).first().waitFor();
+        // Checking the box again returns to the start-driven closing, which shows the latest start.
+        await create.getByLabel('إغلاق التسجيل عند بداية الدفعة', { exact: true }).check();
+        await eventually(() => shows(12, 'ديسمبر', 2099, 1, 'م'));
       } finally { await create.close(); }
     });
     // Package 10a-2 probe (information only, never fails): how do the start and the registration close move while a date is typed digit by digit,

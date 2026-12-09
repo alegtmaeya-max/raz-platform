@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { GUARD_WIDTHS, layoutProblems } from './ui-layout-guard.mjs';
 import { setWhen } from './browser-fields.mjs';
 
-export async function captureScreenshots({ appOrigin, pageFor, course, offering }) {
+export async function captureScreenshots({ appOrigin, pageFor, course, offering, assignment }) {
   if (process.env.GITHUB_ACTIONS !== 'true') return;
   const dir = process.env.RAZ_SCREENSHOT_DIR;
   if (dir) await mkdir(dir, { recursive: true });
@@ -53,6 +53,13 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering 
     ['admin', '19b-audit', '/admin/audit'],
     ['admin', '19c-security', '/admin/security'],
     ['trainer', '20-trainer', '/trainer'],
+    // Package 10a-2: the assignment page (facts grid, results table, edit) and the learning report.
+    ...(assignment ? [
+      ['trainer', '25-trainer-assignment-results', `/trainer/learning/${offering.id}/assignments/${assignment}`],
+      ['lifecycle', '25b-learner-assignment', `/my-courses/${offering.id}/assignments/${assignment}`],
+    ] : []),
+    ['trainer', '25c-trainer-learning-report', `/trainer/learning/${offering.id}`],
+    ['training', '25d-admin-learning-report', `/admin/training/offerings/${offering.id}?tab=report`],
   ];
   const failures = [];
   for (const width of GUARD_WIDTHS) {
