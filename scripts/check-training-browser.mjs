@@ -157,6 +157,21 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       await discard(courseForm);
       await eventually(() => publish.isEnabled());
     });
+    // Package 10a: every field is open (no collapsed advanced section), dates have a time step and an Arabic readout, and the defaults follow the start.
+    await caseOf('offering-create-page-open-fields-and-date-defaults', async () => {
+      const create = await pageFor('training');
+      try {
+      await create.goto(`${appOrigin}/admin/training/courses/${course.id}/offerings/new`);
+      await create.getByRole('button', { name: 'حفظ الموعد والمتابعة للجلسات والمدربين', exact: true }).waitFor();
+      assert.equal(await create.locator('.training-advanced').count(), 0);
+      await create.getByText('الحقول المعلّمة بـ * إلزامية.', { exact: false }).waitFor();
+      await create.getByLabel('بداية الدفعة — التاريخ', { exact: true }).fill('2099-06-10');
+      await create.getByLabel('بداية الدفعة — الوقت', { exact: true }).selectOption('09:00');
+      await create.locator('.training-datetime-readout').filter({ hasText: '10 يونيو، 9:00 ص' }).first().waitFor();
+      await eventually(async () => await create.locator('input[name="ends_at"]').inputValue() === '2099-06-10T10:00');
+      assert.equal(await create.locator('input[name="registration_closes_at"]').inputValue(), '2099-06-10T09:00');
+      } finally { await create.close(); }
+    });
     await caseOf('leave-draft-cancel-and-confirm', async () => {
       await title.fill('مسودة قبل المغادرة');
       const courses = page.getByRole('navigation', { name: 'أقسام إدارة التدريب' }).getByRole('link', { name: 'الدورات', exact: true });

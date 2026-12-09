@@ -2,6 +2,11 @@
 // confinement. Creates only synthetic fixtures in its disposable Supabase stack.
 import assert from 'node:assert/strict';
 
+// Package 10a: dates are a date input plus a 15-minute time list (Makkah time), not one datetime-local input.
+async function setWhen(form, label, date, time) {
+  await form.getByLabel(`${label} — التاريخ`, { exact: true }).fill(date);
+  await form.getByLabel(`${label} — الوقت`, { exact: true }).selectOption(time);
+}
 export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eventually, course, trainer }) {
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
   assert.equal(process.env.RAZ_PRODUCT_MODULES_ENABLED, 'true');
@@ -35,6 +40,12 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
   const learner = await pageFor('lifecycle', 360);
   const staff = await pageFor('training');
   const reviewer = await pageFor('trainer');
+  // Package 10a: a trainer of a published offering cannot enrol in it; the page says so and offers no enrolment button.
+  await caseOf('product-trainer-cannot-enroll-in-own-offering', async () => {
+    await reviewer.goto(`${appOrigin}/enroll/${offering.id}`);
+    await reviewer.getByText('أنت مدرب هذه الدفعة ولا يمكنك التسجيل فيها كمتدرب.', { exact: false }).first().waitFor();
+    assert.equal(await reviewer.getByRole('button', { name: 'تأكيد التسجيل المجاني', exact: true }).count(), 0);
+  });
   const learn = `/my-courses/${offering.id}/learn`;
   const operations = `/admin/operations/${offering.id}`;
   const answer = 'إجابة تجريبية محفوظة ثم مقدمة للمراجعة.';
@@ -55,8 +66,8 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     const form = staff.locator('#assignments form');
     await form.getByLabel('عنوان الواجب').fill('واجب تطبيقي تجريبي');
     await form.getByLabel('التعليمات ومعايير التصحيح').fill('اكتب إجابة تجريبية واضحة، ثم عدلها وفق تعليق المدرب.');
-    await form.getByLabel('بداية الإتاحة بتوقيت مكة').fill('2020-01-01T03:00');
-    await form.getByLabel('آخر موعد للتسليم بتوقيت مكة').fill('2099-05-11T03:00');
+    await setWhen(form, 'بداية الإتاحة', '2020-01-01', '03:00');
+    await setWhen(form, 'آخر موعد للتسليم', '2099-05-11', '03:00');
     await form.getByLabel('الدرجة الكاملة', { exact: true }).fill('100');
     await form.getByLabel('درجة الاجتياز', { exact: true }).fill('70');
     await form.getByLabel('عدد نسخ التسليم المسموح').selectOption('2');
@@ -123,8 +134,8 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     const form = staff.locator('#feedback form');
     await form.getByLabel('عنوان التقييم').fill('تقييم تجربة الواجب التجريبي');
     await form.getByLabel('سؤال التقييم').fill('ما درجة وضوح تعليمات الواجب؟');
-    await form.getByLabel('بداية الإتاحة بتوقيت مكة').fill('2020-01-01T03:00');
-    await form.getByLabel('نهاية الإتاحة بتوقيت مكة').fill('2099-05-11T03:00');
+    await setWhen(form, 'بداية الإتاحة', '2020-01-01', '03:00');
+    await setWhen(form, 'نهاية الإتاحة', '2099-05-11', '03:00');
     await form.getByRole('checkbox').check();
     await form.getByRole('button', { name: 'نشر تقييم التجربة', exact: true }).click();
     await staff.getByRole('heading', { name: 'تقييم تجربة الواجب التجريبي', exact: true }).waitFor();

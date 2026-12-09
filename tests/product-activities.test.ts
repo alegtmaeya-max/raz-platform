@@ -114,8 +114,9 @@ test('optional feedback is idempotent, bounded, private and independent of enrol
 test('a dual-role learner cannot review their own work and learner mode never exposes a review queue',async()=>{
   const {db,offering,assignment}=await fixture();
   try{
-    await db.exec('reset role');await db.query('update public.offerings set capacity=2 where id=$1',[offering.id]);await asUser(db,3,{aal:'aal2'});
-    const ctx=await rpc(db,'registration_context($1)',[offering.id]);await rpc(db,'registration_enroll_free($1,$2,$3,$4,true)',[offering.id,ctx.terms_id,ctx.policy.id,'Dual role learner']);
+    // Package 10: a trainer can no longer enrol in their own offering, so this models an enrolment that predates the rule (legacy data).
+    await db.exec('reset role');await db.query('update public.offerings set capacity=2 where id=$1',[offering.id]);
+    await db.query("insert into public.enrollments(learner_id,offering_id,status) values ($1,$2,'active')",[userId(3),offering.id]);await asUser(db,3,{aal:'aal2'});
     const id=randomUUID();await rpc(db,'assignment_write($1,$2,$3,0,true)',[assignment,id,'My own assignment']);
     await assert.rejects(rpc(db,'assignment_review($1,0,$2,100,$3,$4)',[id,'graded','Self approval','Conflict of interest']),{code:'42501'});
     const detail=await rpc(db,'assignment_detail($1,true)',[assignment]);assert.equal(detail.can_edit,false);assert.equal(detail.submissions.length,1);

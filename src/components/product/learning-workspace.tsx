@@ -2,6 +2,8 @@ import { ActionForm } from './action-form';
 import { AttendanceSheet } from './attendance-sheet';
 import { saveMaterial } from '@/lib/product/actions';
 import { toMakkahInput } from '@/lib/training/validation';
+import { WindowFields } from '@/components/training/date-time-field';
+import { windowDefaults } from '@/lib/training/schedule-rules';
 import type { LearningWorkspace,LearningMaterial } from '@/lib/product/types';
 import { serverSupabase } from '@/lib/supabase/server';
 import { listFiles } from '@/lib/product/files';
@@ -15,8 +17,7 @@ function MaterialForm({offering,material}:{offering:string;material?:LearningMat
     <label>محتوى المادة أو إرشاداتها<textarea name="body" maxLength={20000} rows={5} defaultValue={material?.body??''}/></label>
     <label>رابط مصدر خارجي اختياري (HTTPS)<input name="url" type="url" maxLength={2000} defaultValue={material?.url??''}/></label>
     <p className="hint">استخدم رابطًا مصرحًا بمشاركته مع المتدربين. صلاحية الوصول في المصدر الخارجي تُدار لدى مزوده.</p>
-    <label>بداية الإتاحة بتوقيت مكة<input type="datetime-local" name="available_from" required defaultValue={toMakkahInput(material?.available_from??new Date().toISOString())}/></label>
-    <label>نهاية الإتاحة (اختياري)<input type="datetime-local" name="available_until" defaultValue={toMakkahInput(material?.available_until)}/></label>
+    <WindowFields startName="available_from" endName="available_until" startLabel="بداية الإتاحة" endLabel="نهاية الإتاحة" endRequired={false} startDefault={material?toMakkahInput(material.available_from):windowDefaults(0).start} endDefault={material?toMakkahInput(material.available_until):''} endHint="اتركها فارغة لتبقى المادة متاحة دون موعد نهاية."/>
     <label className="product-check"><input type="checkbox" name="published" defaultChecked={material?.published??false}/>نشر المادة للمتدربين المسجلين خلال فترة الإتاحة</label>
   </ActionForm>;
 }

@@ -30,9 +30,9 @@ function focusValidationSummary(form: HTMLFormElement, id: string) {
   summary.focus();
 }
 
-export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ التغييرات', resetOnSuccess = false, createHref, onSuccess, recordVersion, submitTone = 'primary', submitDisabled = false, validationContext, requiredFields, blockWhenDirty = false, validationPresentation = 'fields', confirmationMessage }: {
+export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ التغييرات', resetOnSuccess = false, createHref, onSuccess, recordVersion, submitTone = 'primary', submitDisabled = false, requiredNote = false, validationContext, requiredFields, blockWhenDirty = false, validationPresentation = 'fields', confirmationMessage }: {
   action: TrainingAction; defaults: Fields; children: React.ReactNode; submitLabel?: string; resetOnSuccess?: boolean; createHref?: string;
-  onSuccess?: (result: TrainingActionResult) => void; recordVersion?: number; submitTone?: 'primary' | 'secondary' | 'danger'; submitDisabled?: boolean;
+  onSuccess?: (result: TrainingActionResult) => void; recordVersion?: number; submitTone?: 'primary' | 'secondary' | 'danger'; submitDisabled?: boolean; requiredNote?: boolean;
   validationContext?: TrainingInputContext; requiredFields?: Record<string, string>; blockWhenDirty?: boolean; validationPresentation?: 'fields' | 'action'; confirmationMessage?: string | ((form: FormData) => string | undefined);
 }) {
   const [draft, dispatch] = useReducer(trainingDraftReducer, { defaults, recordVersion }, (initial) => createTrainingDraft(initial.defaults, initial.recordVersion));
@@ -123,7 +123,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
         dispatch({ type: 'discard', defaults, version: recordVersion });
         setDraftDirty(prefix, false); setTouched({}); setAttempted(false); setSubmittedValues(null); feedback(TRAINING_DRAFT_DISCARDED_MESSAGE); router.refresh();
       }}>التراجع عن التعديلات</button></div>}
-      <fieldset disabled={pending}>{children}</fieldset>
+      <fieldset disabled={pending}>{requiredNote && <RequiredNote />}{children}</fieldset>
       {blockedByDraft && <p className="training-field-warning" id={`${prefix}-draft-blocker`}>احفظ التعديلات أو تراجع عنها لإتاحة هذا الإجراء.</p>}
       {errorEntries.length > 0 && <div className="training-validation-summary" id={validationId} tabIndex={validationPresentation === 'action' ? -1 : undefined}>
         {validationPresentation === 'action' ? errorEntries.map(([name, message]) => <p key={name}>{message}</p>) : <>
@@ -137,7 +137,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
   </FormContext.Provider>;
 }
 
-function useField(name: string) {
+export function useField(name: string) {
   const form = useContext(FormContext);
   if (!form) throw new Error('Training fields require a TrainingForm');
   return {
@@ -146,14 +146,31 @@ function useField(name: string) {
     warning: form.validation.warnings[name], bounds: form.validation.bounds[name] ?? {},
   };
 }
-function FieldMessages({ field, hint }: { field: ReturnType<typeof useField>; hint?: string }) {
+/** Read and write other fields of the surrounding TrainingForm (used by date fields that move each other). */
+export function useTrainingFormApi() {
+  const form = useContext(FormContext);
+  if (!form) throw new Error('Training fields require a TrainingForm');
+  return { values: form.values, setValue: form.setValue };
+}
+export function FieldMessages({ field, hint }: { field: ReturnType<typeof useField>; hint?: string }) {
   return <>{hint && <p className="hint" id={`${field.id}-hint`}>{hint}</p>}<div className="training-field-feedback" aria-live="polite" aria-atomic="true">
     {field.error && <p className="training-field-error" id={`${field.id}-error`}>{field.error}</p>}
     {field.warning && <p className="training-field-warning" id={`${field.id}-warning`}>{field.warning}</p>}
   </div></>;
 }
-function describedBy(field: ReturnType<typeof useField>, hint?: string) {
+export function describedBy(field: ReturnType<typeof useField>, hint?: string) {
   return [hint && `${field.id}-hint`, field.error && `${field.id}-error`, field.warning && `${field.id}-warning`].filter(Boolean).join(' ') || undefined;
+}
+
+/** One labelling rule for every form: required = red *, optional = «(اختياري)», nothing on read-only fields. */
+export function FieldMark({ required, readOnly = false }: { required: boolean; readOnly?: boolean }) {
+  if (readOnly) return null;
+  return required
+    ? <><span className="training-required" aria-hidden="true"> *</span><span className="training-sr-only"> (إلزامي)</span></>
+    : <span className="training-optional"> (اختياري)</span>;
+}
+export function RequiredNote() {
+  return <p className="training-required-note"><span className="training-required" aria-hidden="true">*</span> الحقول المعلّمة بـ * إلزامية.</p>;
 }
 
 export function HiddenField({ name, value }: { name: string; value: string | number }) {
@@ -167,7 +184,7 @@ export function TextField({ name, label, hint, multiline = false, wide = false, 
 }) {
   const field = useField(name);
   const common = { id: field.id, name, value: field.value, onBlur: field.blur, 'aria-invalid': field.error ? true : undefined, 'aria-describedby': describedBy(field, hint) };
-  return <div className={`training-field${wide ? ' training-field-wide' : ''}`}><label htmlFor={field.id}>{label}{(field.bounds.required ?? inputProps.required) && <span className="training-required">مطلوب</span>}</label>
+  return <div className={`training-field${wide ? ' training-field-wide' : ''}`}><label htmlFor={field.id}>{label}<FieldMark required={Boolean(field.bounds.required ?? inputProps.required)} readOnly={inputProps.readOnly} /></label>
     {multiline ? <textarea {...common} required={field.bounds.required ?? inputProps.required} minLength={inputProps.minLength} maxLength={inputProps.maxLength} placeholder={inputProps.placeholder} dir={inputProps.dir} readOnly={inputProps.readOnly} autoFocus={inputProps.autoFocus} onChange={(event) => field.set(event.target.value)} rows={4} />
       : <input {...common} {...inputProps} {...field.bounds} onChange={(event) => field.set(event.target.value)} />}
     <FieldMessages field={field} hint={hint} />
@@ -176,5 +193,5 @@ export function TextField({ name, label, hint, multiline = false, wide = false, 
 
 export function SelectField({ name, label, children, hint, required = false, wide = false, disabled = false }: { name: string; label: string; children: React.ReactNode; hint?: string; required?: boolean; wide?: boolean; disabled?: boolean }) {
   const field = useField(name);
-  return <div className={`training-field${wide ? ' training-field-wide' : ''}`}><label htmlFor={field.id}>{label}{(field.bounds.required ?? required) && <span className="training-required">مطلوب</span>}</label><select id={field.id} name={name} value={field.value} onChange={(event) => field.set(event.target.value)} onBlur={field.blur} required={field.bounds.required ?? required} disabled={disabled} aria-invalid={field.error ? true : undefined} aria-describedby={describedBy(field, hint)}>{children}</select>{disabled && <input type="hidden" name={name} value={field.value} />}<FieldMessages field={field} hint={hint} /></div>;
+  return <div className={`training-field${wide ? ' training-field-wide' : ''}`}><label htmlFor={field.id}>{label}<FieldMark required={Boolean(field.bounds.required ?? required)} readOnly={disabled} /></label><select id={field.id} name={name} value={field.value} onChange={(event) => field.set(event.target.value)} onBlur={field.blur} required={field.bounds.required ?? required} disabled={disabled} aria-invalid={field.error ? true : undefined} aria-describedby={describedBy(field, hint)}>{children}</select>{disabled && <input type="hidden" name={name} value={field.value} />}<FieldMessages field={field} hint={hint} /></div>;
 }

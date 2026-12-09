@@ -14,9 +14,9 @@ export function RoleEditor({ role }: { role?: RoleSummary }) {
   const chosen = new Set(role?.permissions ?? []);
   return <form action={formAction} className="form-stack role-form" aria-busy={pending}>
     {role && <><input type="hidden" name="name" value={role.name} /><input type="hidden" name="version" value={role.version} /></>}
-    <label htmlFor={`${id}-label`}>اسم الدور</label>
+    <label htmlFor={`${id}-label`}>اسم الدور <span className="training-required" aria-hidden="true">*</span></label>
     <input id={`${id}-label`} name="label" required minLength={2} maxLength={60} defaultValue={role?.label ?? ''} disabled={pending || fixed} />
-    <label htmlFor={`${id}-description`}>وصف مختصر (اختياري)</label>
+    <label htmlFor={`${id}-description`}>وصف مختصر <span className="training-optional">(اختياري)</span></label>
     <textarea id={`${id}-description`} name="description" maxLength={300} rows={2} defaultValue={role?.description ?? ''} disabled={pending || fixed} />
     {permissionsByGroup().map((group) => <fieldset key={group.group} className="role-permissions" disabled={pending || fixed}>
       <legend>{group.label}</legend>

@@ -1,4 +1,5 @@
 import type { TrainingAssignment, TrainingCategory, TrainingCourse, TrainingEntity, TrainingOffering, TrainingSession, TrainingStatus, TrainingTrainer, TrainerAccount } from './types';
+import { offeringDateErrors, formatInstantArabic } from './schedule-rules';
 import { decimalHundredths, resolveMakkahInput, normalizeDigits, toMakkahInput, UUID_PATTERN } from './validation';
 
 export type TrainingInputContext = {
@@ -202,18 +203,26 @@ export function validateTrainingInput(values: Record<string, string>, context: T
         if (context.creating && !value('registration_closes_at')) error('starts_at', 'بداية الدفعة هي موعد إغلاق التسجيل الافتراضي؛ اجعلها بعد فتح التسجيل أو خصص فترة التسجيل.');
       }
       if (effectiveCloses !== null && starts !== null && effectiveCloses > starts) {
-        error('registration_closes_at', 'يجب إغلاق التسجيل عند بداية الدفعة أو قبلها.');
+        error('registration_closes_at', offeringDateErrors({ starts, closes: effectiveCloses }).registration_closes_at ?? 'يجب إغلاق التسجيل عند بداية الدفعة أو قبلها.');
         error('starts_at', 'لا يمكن أن تبدأ الدفعة قبل إغلاق التسجيل. عدّل البداية أو موعد إغلاق التسجيل.');
       }
       if (starts !== null && starts <= now) warnings.starts_at = 'هذا الموعد مضى. يمكنك حفظ المسودة، لكن يلزم موعد قادم لنشر الدفعة.';
       if (effectiveCloses !== null && effectiveCloses <= now) warnings.registration_closes_at = 'موعد إغلاق التسجيل مضى. حدّد موعدًا قادمًا قبل نشر الدفعة أو إعادة فتح التسجيل.';
       if (siblings.length) {
-        const firstStart = Math.min(...siblings.map(session => Date.parse(session.starts_at)));
-        const lastEnd = Math.max(...siblings.map(session => Date.parse(session.ends_at)));
-        dateMax('starts_at', firstStart);
-        dateMin('ends_at', lastEnd);
-        if (starts !== null && starts > firstStart) error('starts_at', 'توجد جلسة تبدأ قبل هذا الموعد. قدّم بداية الدفعة أو عدّل موعد الجلسة أولًا.');
-        if (ends !== null && ends < lastEnd) error('ends_at', 'توجد جلسة تنتهي بعد هذا الموعد. أخّر نهاية الدفعة أو عدّل موعد الجلسة أولًا.');
+        const shiftMode = value('session_mode') === 'shift' && originalDates && 'starts_at' in originalDates;
+        const originalStart = shiftMode ? Date.parse(originalDates.starts_at) : null;
+        const delta = shiftMode && starts !== null && originalStart !== null ? starts - originalStart : 0;
+        // When the sessions are moved with the offering, the check applies to where they will be, not to where they are now.
+        const planned = siblings.map(session => ({ title: session.title, starts: Date.parse(session.starts_at) + delta, ends: Date.parse(session.ends_at) + delta }));
+        const firstStart = Math.min(...planned.map(session => session.starts));
+        const lastEnd = Math.max(...planned.map(session => session.ends));
+        const when = (session: { starts: number; ends: number }) => `${formatInstantArabic(session.starts)} – ${formatInstantArabic(session.ends)}`;
+        if (!shiftMode) { dateMax('starts_at', firstStart); dateMin('ends_at', lastEnd); }
+        const early = planned.find(session => session.starts === firstStart);
+        const late = planned.find(session => session.ends === lastEnd);
+        const fix = shiftMode ? 'عدّل موعد الجلسة أولًا.' : 'اختر «انقل الجلسات بنفس الفارق» أو عدّل موعد الجلسة أولًا.';
+        if (starts !== null && starts > firstStart && early) error('starts_at', `توجد جلسة تبدأ قبل هذا الموعد: «${early.title}» (${when(early)}). قدّم بداية الدفعة أو ${fix}`);
+        if (ends !== null && ends < lastEnd && late) error('ends_at', `توجد جلسة تنتهي بعد هذا الموعد: «${late.title}» (${when(late)}). أخّر نهاية الدفعة أو ${fix}`);
       }
       const capacity = normalizeDigits(value('capacity'));
       const minimumCapacity = Math.max(1, occupied);
@@ -245,13 +254,13 @@ export function validateTrainingInput(values: Record<string, string>, context: T
         dateMax('starts_at', parentEnd - MINUTE);
         dateMin('ends_at', parentStart + MINUTE);
         dateMax('ends_at', parentEnd);
-        if (starts !== null && (starts < parentStart || starts >= parentEnd)) error('starts_at', 'يجب أن تبدأ الجلسة ضمن مواعيد الدفعة وقبل نهايتها.');
-        if (ends !== null && (ends > parentEnd || ends <= parentStart)) error('ends_at', 'يجب أن تنتهي الجلسة ضمن مواعيد الدفعة وبعد بدايتها.');
+        if (starts !== null && (starts < parentStart || starts >= parentEnd)) error('starts_at', `يجب أن تبدأ الجلسة ضمن مواعيد الدفعة (من ${formatInstantArabic(parentStart)} إلى ${formatInstantArabic(parentEnd)}).`);
+        if (ends !== null && (ends > parentEnd || ends <= parentStart)) error('ends_at', `يجب أن تنتهي الجلسة ضمن مواعيد الدفعة (من ${formatInstantArabic(parentStart)} إلى ${formatInstantArabic(parentEnd)}).`);
       }
       if (active && starts !== null && ends !== null && starts < ends) {
         const overlap = siblings.find(session => session.id !== ownId && starts < Date.parse(session.ends_at) && Date.parse(session.starts_at) < ends);
         const trainerOverlap = (context.crossTrainerSessions ?? []).find(session => session.active && session.id !== ownId && starts < Date.parse(session.ends_at) && Date.parse(session.starts_at) < ends);
-        const message = overlap ? `يتداخل الموعد مع جلسة «${overlap.title}». اختر موعدًا لا يتداخل معها.` : trainerOverlap ? `المدرب مسند إلى جلسة أخرى «${trainerOverlap.title}» في هذا الموعد. اختر موعدًا آخر.` : null;
+        const message = overlap ? `يتداخل الموعد مع جلسة «${overlap.title}» (${formatInstantArabic(Date.parse(overlap.starts_at))} – ${formatInstantArabic(Date.parse(overlap.ends_at))}). اختر موعدًا لا يتداخل معها.` : trainerOverlap ? `المدرب مسند إلى جلسة أخرى «${trainerOverlap.title}» في هذا الموعد. اختر موعدًا آخر.` : null;
         if (message) { error('starts_at', message); error('ends_at', message); }
       }
       if (!active && (offering?.status === 'published' || offering?.status === 'closed') && !siblings.some(session => session.id !== ownId)) {

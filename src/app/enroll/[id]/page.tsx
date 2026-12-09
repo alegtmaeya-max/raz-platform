@@ -5,6 +5,7 @@ import { UUID_PATTERN } from '@/lib/training/validation';
 import { formatMakkahDate } from '@/lib/catalog-data';
 import { productModulesEnabled } from '@/lib/product/config';
 import { enrollFree } from '@/lib/product/actions';
+import { readOfferingViewer } from '@/lib/training/viewer';
 import type { RegistrationContext } from '@/lib/product/types';
 import { ActionForm } from '@/components/product/action-form';
 import { LegalText } from '@/components/legal/legal-text';
@@ -23,7 +24,8 @@ export default async function Enroll({ params }: { params: Promise<{ id: string 
   const { terms } = context;
   const legal = context.legal;
   const legalReady = Boolean(legal?.privacy && legal?.terms);
-  const ready = !context.enrollment && context.enabled && context.policy && legalReady && terms.price_halalas === 0 && context.open && context.remaining > 0;
+  const viewer = await readOfferingViewer(id);
+  const ready = !viewer.trainer && !context.enrollment && context.enabled && context.policy && legalReady && terms.price_halalas === 0 && context.open && context.remaining > 0;
   const steps = [['الموعد', 'done'], ['الحساب', 'done'], ['التأكيد', context.enrollment ? 'done' : 'current'], ['تم', context.enrollment ? 'current' : 'todo']] as const;
   return <main id="main" tabIndex={-1} className="container section product-shell enroll-shell">
     <Link href="/courses">← الدورات</Link>
@@ -39,7 +41,8 @@ export default async function Enroll({ params }: { params: Promise<{ id: string 
         <div><dt>للحصول على الشهادة</dt><dd>حضور {terms.attendance_threshold_bps / 100}% على الأقل{terms.completion_requirements ? ` — ${terms.completion_requirements}` : ''}</dd></div>
       </dl>
     </section>
-    {context.enrollment ? <section className="panel enroll-done" role="status"><h2>يوجد تسجيل سابق لهذه الدفعة.</h2><p>تجد الدورة وجلساتها في صفحة «دوراتي».</p><Link className="button large" href="/my-courses">عرض دوراتي</Link></section>
+    {viewer.trainer ? <section className="panel enroll-done" role="status"><h2>أنت مدرب هذه الدفعة ولا يمكنك التسجيل فيها كمتدرب.</h2><p>تجد الدفعة وجلساتها في مساحة المدرب.</p><Link className="button large" href={`/trainer/offerings/${id}`}>افتح مساحة المدرب</Link></section>
+      : context.enrollment ? <section className="panel enroll-done" role="status"><h2>يوجد تسجيل سابق لهذه الدفعة.</h2><p>تجد الدورة وجلساتها في صفحة «دوراتي».</p><Link className="button large" href="/my-courses">عرض دوراتي</Link></section>
       : !context.enabled || !context.policy ? <p className="booking-note" role="status">التسجيل الإلكتروني غير متاح حاليًا. تواصل مع المركز.</p>
       : terms.price_halalas !== 0 ? <p className="booking-note" role="status">التسجيل الإلكتروني في الدورات المدفوعة يُفعّل قريبًا. تواصل مع المركز للتسجيل.</p>
       : !legalReady ? <p className="booking-note" role="status">التسجيل الإلكتروني غير متاح حاليًا حتى تُعتمد سياسة الخصوصية والشروط والأحكام. تواصل مع المركز.</p>

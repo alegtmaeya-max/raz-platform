@@ -1,4 +1,5 @@
 import type { TrainingEntity } from './types';
+import { offeringDateErrors, formatInstantArabic } from './schedule-rules';
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const entities: TrainingEntity[] = ['category', 'trainer', 'course', 'offering', 'session'];
@@ -97,7 +98,7 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
     }
     if (entity === 'offering' || entity === 'session') {
       const starts_at = date(form, 'starts_at', Boolean(id)), ends_at = date(form, 'ends_at', Boolean(id));
-      if (Date.parse(ends_at) <= Date.parse(starts_at)) throw new Error('موعد النهاية يجب أن يكون بعد البداية.');
+      if (Date.parse(ends_at) <= Date.parse(starts_at)) throw new Error(`النهاية (${formatInstantArabic(Date.parse(ends_at))}) يجب أن تكون بعد البداية (${formatInstantArabic(Date.parse(starts_at))}).`);
       Object.assign(payload, { starts_at, ends_at });
     }
     if (entity === 'offering') {
@@ -108,10 +109,15 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
       if (!['online', 'in_person'].includes(delivery_mode)) throw new Error('اختر طريقة تقديم الدورة.');
       const registration_opens_at = !id && !stringValue(form, 'registration_opens_at') ? new Date(Math.floor(now.getTime() / 60000) * 60000).toISOString() : date(form, 'registration_opens_at', Boolean(id));
       const registration_closes_at = !id && !stringValue(form, 'registration_closes_at') ? String(payload.starts_at) : date(form, 'registration_closes_at', Boolean(id));
-      if (Date.parse(registration_opens_at) >= Date.parse(registration_closes_at) || Date.parse(registration_closes_at) > Date.parse(String(payload.starts_at))) throw new Error('نافذة التسجيل يجب أن تنتهي بعد فتحها وقبل بدء الدفعة أو عند بدئها.');
+      const windowErrors = offeringDateErrors({ starts: Date.parse(String(payload.starts_at)), opens: Date.parse(registration_opens_at), closes: Date.parse(registration_closes_at) });
+      const windowMessage = windowErrors.registration_opens_at ?? windowErrors.registration_closes_at;
+      if (windowMessage) throw new Error(windowMessage);
       Object.assign(payload, { course_id: uuid(form, 'course_id'), registration_opens_at, registration_closes_at, delivery_mode, location: bounded(form, 'location', 0, 500), price_halalas, capacity: integer(form, 'capacity', 1, 2147483647), attendance_threshold_bps, completion_requirements: bounded(form, 'completion_requirements', 0, 4000) });
     }
     if (entity === 'session') Object.assign(payload, { offering_id: uuid(form, 'offering_id'), title: bounded(form, 'title', 2, 180), active: boolean(form, 'active') });
-    return { params: { entity, payload, expected_version } };
+    // An offering whose start moved while the user chose «انقل الجلسات بنفس الفارق»: one call saves the offering and moves its sessions (one transaction).
+    const shift = entity === 'offering' && id && stringValue(form, 'session_mode') === 'shift'
+      && Date.parse(String(payload.starts_at)) !== Date.parse(stringValue(form, 'original_starts_at'));
+    return { params: { entity, payload, expected_version }, shiftParams: shift ? { payload, expected_version, shift_sessions: true } : undefined };
   } catch (error) { return { error: error instanceof Error ? error.message : 'راجع البيانات المدخلة.' }; }
 }
