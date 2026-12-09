@@ -11,7 +11,7 @@ export default async function RolesPage() {
       <p>أنشئ أدوارًا جديدة وحدّد صلاحيات كل دور. تُمنح الأدوار للأشخاص من صفحة <Link href="/admin/accounts">الفريق والصلاحيات</Link>.</p></div>
     {!context.mfa_recent && <div className="notice workspace-note"><p>سجّل الدخول مجددًا قبل تعديل دور.</p><Link href="/staff/access">تسجيل الدخول</Link></div>}
     <section className="panel workspace-note" aria-labelledby="new-role-heading">
-      <details><summary id="new-role-heading"><strong>إنشاء دور جديد</strong></summary><RoleEditor /></details>
+      <h2 id="new-role-heading">إنشاء دور جديد</h2><RoleEditor />
     </section>
     <div className="role-list workspace-note">{roles.map((role) => <article className="panel role-card" key={role.name}>
       <details>

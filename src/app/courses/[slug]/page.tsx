@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { getCourse } from '@/lib/catalog';
 import { productModulesEnabled } from '@/lib/product/config';
+import { readOfferingViewer } from '@/lib/training/viewer';
 import { formatHalalas, formatMakkahDate, registrationWindow, type Offering } from '@/lib/catalog-data';
 import { coursePageHref, readCoursePageQuery, type CoursePageQuery, type PublicCourseResult } from '@/lib/catalog-pages';
 import styles from '@/components/catalog.module.css';
@@ -37,12 +38,14 @@ const sessionsLabel = (n: number, more: boolean) => more ? `${count(n)}+ جلس�
 const modeLabel = (offering: Offering) => offering.delivery_mode === 'online' ? 'عن بُعد' : 'حضوري';
 const percent = (bps: number) => new Intl.NumberFormat('ar-SA', { style: 'percent', maximumFractionDigits: 2 }).format(bps / 10000);
 
-function RegistrationAction({ offering, now }: { offering: Offering; now: Date }) {
+async function RegistrationAction({ offering, now }: { offering: Offering; now: Date }) {
   const window = registrationWindow(offering, now);
   if (window === 'upcoming') return <p className="booking-note" role="status">يفتح التسجيل في {offering.registration_opens_at ? <time dateTime={offering.registration_opens_at}>{formatMakkahDate(offering.registration_opens_at, true)}</time> : 'موعد يُعلن قريبًا'}.</p>;
   if (window === 'closed') return <p className="booking-note" role="status">التسجيل مغلق لهذا الموعد. اختر موعدًا آخر إن وُجد.</p>;
   if (!productModulesEnabled()) return <p className="booking-note" role="status">خدمة التسجيل الإلكتروني غير متاحة حاليًا.</p>;
   if (offering.price_halalas !== 0) return <p className="booking-note" role="status">التسجيل الإلكتروني في الدورات المدفوعة يُفعّل قريبًا. تواصل مع المركز للتسجيل.</p>;
+  const viewer = await readOfferingViewer(offering.id);
+  if (viewer.trainer) return <p className="booking-note" role="status">أنت مدرب هذه الدفعة ولا يمكنك التسجيل فيها كمتدرب. <Link href={`/trainer/offerings/${offering.id}`}>افتح الدفعة في مساحة المدرب</Link></p>;
   return <>
     <Link className="button large block" href={`/enroll/${offering.id}`}>سجّل في هذا الموعد</Link>
     {offering.registration_closes_at && <p className="hint booking-center">يغلق التسجيل في <time dateTime={offering.registration_closes_at}>{formatMakkahDate(offering.registration_closes_at, true)}</time></p>}

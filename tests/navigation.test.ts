@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {availablePages,staffNavLinks,trainerNavLinks,learnerNavLinks,PROFILE_LINK} from '../src/lib/access/navigation';
+import {availablePages,staffNavLinks,trainerNavLinks,learnerNavLinks,showLearnerSection,PROFILE_LINK} from '../src/lib/access/navigation';
 import {PERMISSIONS} from '../src/lib/access/permissions';
 
 const ctx=(roles:string[],permissions:string[]=[])=>({roles,permissions});
@@ -35,7 +35,28 @@ test('a learner sees only learner pages; nothing administrative leaks',()=>{
 test('pages follow the permissions: a support-only account has no training or user pages; a system administrator has every section',()=>{
   const support=hrefs(availablePages({...ctx(['support'],['support.reply']),staff_verified:true},true));
   assert.ok(support.includes('/admin/support'));assert.ok(!support.includes('/admin/training')&&!support.includes('/admin/users')&&!support.includes('/trainer'));
-  const admin=hrefs(availablePages({...ctx(['system_admin']),staff_verified:true},true));
+  const admin=hrefs(availablePages({...ctx(['system_admin']),staff_verified:true},true,1));
   for(const href of ['/admin','/admin/training','/admin/certificates','/admin/support','/trainer','/admin/operations','/admin/organization','/admin/legal','/admin/users','/admin/roles','/admin/audit','/admin/security','/my-courses'])assert.ok(admin.includes(href),href);
   assert.ok(PERMISSIONS.length>0);
+});
+
+test('the learner section follows one rule: an account with a staff role sees it only after enrolling; a roleless account always does',()=>{
+  assert.equal(showLearnerSection([],0),true);
+  assert.equal(showLearnerSection(['trainer'],0),false);
+  assert.equal(showLearnerSection(['trainer'],1),true);
+  assert.equal(showLearnerSection(['system_admin','trainer'],0),false);
+  const staff=ctx(['training_admin'],['training.manage']);
+  assert.ok(!hrefs(staffNavLinks(staff,true,0)).includes('/my-courses'));
+  assert.ok(hrefs(staffNavLinks(staff,true,2)).includes('/my-courses'));
+  assert.ok(!hrefs(trainerNavLinks(0)).includes('/my-courses'));
+  assert.ok(hrefs(trainerNavLinks(1)).includes('/my-courses'));
+  assert.ok(!hrefs(availablePages({...staff,staff_verified:true},true,0)).includes('/my-courses'));
+  assert.ok(hrefs(availablePages({...staff,staff_verified:true},true,1)).includes('/my-courses'));
+  // the sidebar and the profile page list stay identical in both states
+  for(const count of [0,3]){
+    const sidebar=staffNavLinks(staff,true,count).filter((item)=>item.href!=='/account'&&item.href!=='/').map((item)=>item.label);
+    assert.deepEqual(availablePages({...staff,staff_verified:true},true,count).map((item)=>item.label),sidebar);
+  }
+  // a roleless learner keeps every learner page with no enrolments yet
+  assert.deepEqual(hrefs(availablePages({roles:[],permissions:[]},true,0)),['/my-courses','/my-courses/certificates','/help']);
 });

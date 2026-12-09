@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireLearner } from '@/lib/access/server';
-import { availablePages } from '@/lib/access/navigation';
+import { availablePages, showLearnerSection } from '@/lib/access/navigation';
 import { actionNames } from '@/lib/access/action-labels';
 import { productModulesEnabled } from '@/lib/product/config';
 import { parseOwnProfile } from '@/lib/profile/server';
@@ -23,14 +23,16 @@ export default async function AccountPage() {
   const profile = error ? null : parseOwnProfile(data);
   if (!profile) throw new Error('Profile could not be loaded');
   const product = productModulesEnabled();
-  const pages = availablePages(context, product);
+  const enrollments = profile.learner.active + profile.learner.completed + profile.learner.cancelled;
+  const showLearner = showLearnerSection(context.roles, enrollments);
+  const pages = availablePages(context, product, enrollments);
   const staff = profile.is_staff;
   const trainer = profile.trainer;
   const groups = new Map<string, string[]>();
   for (const permission of profile.permissions) groups.set(permission.group, [...(groups.get(permission.group) ?? []), permission.label]);
   const bundle = profile.user;
   return <main id="main" tabIndex={-1}>
-    <section className="learner-hero"><div className="container learner-hero-inner">
+    <section className="account-hero"><div className="container learner-hero-inner">
       <div><span className="eyebrow">حسابي</span><h1>ملفي الشخصي</h1><p>بياناتك وأدوارك والصفحات المتاحة لك في مكان واحد.</p></div>
     </div></section>
     <div className="container section account-body">
@@ -50,7 +52,7 @@ export default async function AccountPage() {
         <nav aria-label="الصفحات المتاحة لي"><ul className="account-pages">{pages.map((page) => <li key={page.href}><Link href={page.href}>{page.label}</Link></li>)}</ul></nav>
       </section>
 
-      <section className="panel account-panel" aria-labelledby="account-learner"><h2 id="account-learner">دوراتي وشهاداتي</h2>
+      {showLearner && <section className="panel account-panel" aria-labelledby="account-learner"><h2 id="account-learner">دوراتي وشهاداتي</h2>
         <dl className="account-counts">
           <div><dt>تسجيلات جارية</dt><dd>{num(profile.learner.active)}</dd></div>
           <div><dt>دورات مكتملة</dt><dd>{num(profile.learner.completed)}</dd></div>
@@ -58,7 +60,7 @@ export default async function AccountPage() {
           <div><dt>شهاداتي</dt><dd>{num(profile.learner.certificates)}</dd></div>
         </dl>
         <p className="account-links"><Link className="button secondary" href="/my-courses">دوراتي</Link>{product && <Link className="button secondary" href="/my-courses/certificates">شهاداتي</Link>}</p>
-      </section>
+      </section>}
 
       {trainer && <section className="panel account-panel" aria-labelledby="account-trainer"><h2 id="account-trainer">ملفي كمدرب</h2>
         <p>لديك {num(trainer.assigned_offerings)} {trainer.assigned_offerings === 1 ? 'دفعة مسندة' : 'دفعات مسندة'}. <Link href="/trainer">فتح مساحة المدرب</Link></p>

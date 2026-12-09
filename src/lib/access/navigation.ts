@@ -8,9 +8,17 @@ import { hasPermission, type AccessContext } from './types';
  */
 type NavContext = Pick<AccessContext, 'permissions' | 'roles'>;
 
+/**
+ * The one rule for «دوراتي» and «شهاداتي» in the header, the sidebars and the profile page: a person with a staff role sees the learner
+ * sections only after enrolling in at least one course; an account without a role is a learner and always sees them.
+ */
+export function showLearnerSection(roles: readonly string[], enrollments: number): boolean {
+  return roles.length === 0 || enrollments > 0;
+}
+
 export const PROFILE_LINK: WorkspaceNavItem = { href: '/account', label: 'ملفي الشخصي', icon: 'learner', group: 'account' };
 
-export function staffNavLinks(context: NavContext, product: boolean): WorkspaceNavItem[] {
+export function staffNavLinks(context: NavContext, product: boolean, enrollments = 0): WorkspaceNavItem[] {
   const can = (key: Permission) => hasPermission(context, key);
   return [
     { href: '/admin', label: 'الرئيسية', icon: 'home' },
@@ -26,17 +34,18 @@ export function staffNavLinks(context: NavContext, product: boolean): WorkspaceN
     ...(can('audit.view') ? [{ href: '/admin/audit', label: 'سجل الإجراءات', icon: 'audit' as const }] : []),
     PROFILE_LINK,
     { href: '/admin/security', label: 'أمان الحساب', icon: 'security', group: 'account' },
-    { href: '/my-courses', label: 'دوراتي كمتدرب', match: 'section', icon: 'learner', group: 'account' },
+    ...(showLearnerSection(context.roles, enrollments) ? [{ href: '/my-courses', label: 'دوراتي كمتدرب', match: 'section' as const, icon: 'learner' as const, group: 'account' as const }] : []),
     { href: '/', label: 'عرض الموقع', icon: 'site', group: 'account' },
   ];
 }
 
-export function trainerNavLinks(): WorkspaceNavItem[] {
+export function trainerNavLinks(enrollments = 0): WorkspaceNavItem[] {
   return [
     { href: '/trainer', label: 'دفعاتي', match: 'section', icon: 'trainer' },
     { href: '/admin', label: 'الرئيسية', icon: 'home' },
     PROFILE_LINK,
     { href: '/admin/security', label: 'أمان الحساب', icon: 'security', group: 'account' },
+    ...(showLearnerSection(['trainer'], enrollments) ? [{ href: '/my-courses', label: 'دوراتي كمتدرب', match: 'section' as const, icon: 'learner' as const, group: 'account' as const }] : []),
     { href: '/', label: 'عرض الموقع', icon: 'site', group: 'account' },
   ];
 }
@@ -49,9 +58,9 @@ export function learnerNavLinks(product: boolean): WorkspaceNavItem[] {
 }
 
 /** Staff see exactly the staff sidebar (without the profile page itself and the public site link); everyone else sees the learner pages. */
-export function availablePages(context: NavContext & { staff_verified?: boolean }, product: boolean): Array<{ href: string; label: string }> {
+export function availablePages(context: NavContext & { staff_verified?: boolean }, product: boolean, enrollments = 0): Array<{ href: string; label: string }> {
   const staff = context.roles.length > 0 && context.staff_verified !== false;
-  const links = staff ? staffNavLinks(context, product) : learnerNavLinks(product);
+  const links = staff ? staffNavLinks(context, product, enrollments) : learnerNavLinks(product);
   const seen = new Set<string>();
   return links.filter((item) => item.href !== '/account' && item.href !== '/').filter((item) => !seen.has(item.href) && Boolean(seen.add(item.href)))
     .map(({ href, label }) => ({ href, label }));

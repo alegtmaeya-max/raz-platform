@@ -57,7 +57,7 @@
 .training-workspace h3{font-size:1.1rem}
 .training-workspace .button,.training-field label{font-size:.9375rem}
 .training-field label{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
-.training-required{font-size:.8125rem;font-weight:400;color:var(--muted)}
+.training-required{font-size:1rem;font-weight:700;color:#b42318}.training-optional{font-size:.8125rem;font-weight:400;color:var(--muted)}.training-required-note{margin:0;font-size:.875rem;color:var(--muted)}.training-datetime{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:.5rem}.training-datetime select,.training-datetime input{inline-size:100%}.training-datetime-readout{margin:.25rem 0 0;font-size:.875rem;font-weight:600;color:var(--ink,inherit)}
 .training-field input,.training-field textarea,.training-field select,.training-field input[type=datetime-local],.training-filters input,.training-filters select{font-size:1rem;min-height:48px}
 .training-field input::placeholder,.training-field textarea::placeholder{color:var(--muted);font-size:.9375rem}
 .training-field .hint,.training-field-error,.training-field-warning{font-size:.875rem;line-height:1.85}
@@ -124,3 +124,5 @@ a.training-journey-item:hover{border-color:var(--teal);color:var(--ink)}
 .account-controls details{padding-block-start:.5rem}
 .account-controls details[open]{grid-column:1/-1}
 @media(max-width:900px){.account-controls{grid-template-columns:1fr}}
+
+.training-offering-create .training-form-footer{position:sticky;inset-block-end:0;background:#fff;padding-block:.75rem;border-block-start:1px solid #e8eff2;z-index:2}.training-choice{border:1px solid #d1e0e4;border-radius:12px;padding:.8rem 1rem;display:grid;gap:.5rem}.training-choice legend{font-weight:700;padding-inline:.4rem}.training-choice label{display:flex;gap:.5rem;align-items:center}

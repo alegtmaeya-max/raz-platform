@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useRef, useEffect, useSyncExternalStore } from 'react';
+import { useRef, useEffect, useState, useSyncExternalStore } from 'react';
 import { brandParts, telHref, type Organization } from '@/lib/organization-data';
 import './header-navigation.css';
 
@@ -16,14 +16,14 @@ export function inWorkspace(pathname: string) {
 const hasSessionCookie = () => typeof document !== 'undefined' && /(?:^|;\s*)sb-[^=;]+-auth-token/.test(document.cookie);
 const noSubscription = () => () => {};
 
-function AccountMenu({ pathname }: { pathname: string }) {
+function AccountMenu({ pathname, learner }: { pathname: string; learner: boolean }) {
   const menu = useRef<HTMLDetailsElement>(null);
   useEffect(() => { if (menu.current) menu.current.open = false; }, [pathname]);
   return <details className="header-account-menu" ref={menu}>
     <summary className="button header-account-link">حسابي</summary>
     <div className="header-account-list">
       <Link href="/account" aria-current={pathname === '/account' ? 'page' : undefined}>ملفي الشخصي</Link>
-      <Link href="/my-courses" aria-current={pathname === '/my-courses' ? 'page' : undefined}>دوراتي</Link>
+      {learner && <Link href="/my-courses" aria-current={pathname === '/my-courses' ? 'page' : undefined}>دوراتي</Link>}
     </div>
   </details>;
 }
@@ -37,6 +37,15 @@ const LINKS = [
 export function Header({ organization }: { organization: Organization }) {
   const pathname = usePathname();
   const signedIn = useSyncExternalStore(noSubscription, hasSessionCookie, () => false);
+  // Same rule as the sidebars and the profile page; shown until the server says a staff account has no enrolment.
+  const [learner, setLearner] = useState(true);
+  useEffect(() => {
+    if (!signedIn) return;
+    let current = true;
+    fetch('/api/learner-section', { credentials: 'same-origin' }).then((response) => response.ok ? response.json() : null)
+      .then((body: { show?: boolean } | null) => { if (current && body && body.show === false) setLearner(false); }).catch(() => undefined);
+    return () => { current = false; };
+  }, [signedIn]);
   if (inWorkspace(pathname)) return null;
   const inSection = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   return <header className="site-header"><div className="container header-inner">
@@ -44,10 +53,10 @@ export function Header({ organization }: { organization: Organization }) {
       <Image src="/raz-logo.png" alt="" width={52} height={52} priority />
       <span><strong>{brandParts(organization.name).main}</strong>{brandParts(organization.name).sub && <small>{brandParts(organization.name).sub}</small>}</span>
     </Link>
-    <nav className="header-navigation" aria-label="القائمة الرئيسية">{LINKS.map(link => <Link href={link.href} key={link.href} aria-current={inSection(link.href) ? 'page' : undefined}>{link.label}</Link>)}</nav>
+    <nav className="header-navigation" aria-label="القائمة الرئيسية">{LINKS.filter(link => learner || link.href !== '/my-courses').map(link => <Link href={link.href} key={link.href} aria-current={inSection(link.href) ? 'page' : undefined}>{link.label}</Link>)}</nav>
     <div className="header-actions">
       <Link className="header-staff-link" href="/staff/access" aria-current={pathname === '/staff/access' ? 'page' : undefined}>دخول لوحة التحكم</Link>
-      {signedIn ? <AccountMenu pathname={pathname} />
+      {signedIn ? <AccountMenu pathname={pathname} learner={learner} />
         : <Link className="button header-account-link" href="/access" aria-current={pathname === '/access' ? 'page' : undefined}>دخول المتدرب</Link>}
     </div>
   </div></header>;

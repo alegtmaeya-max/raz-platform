@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { readAccess } from '@/lib/access/server';
 import { staffAccessDecision } from '@/lib/access/types';
 import { parseTrainingChange } from './validation';
+import { formatIsoArabic } from './schedule-rules';
 import type { TrainingActionResult } from './types';
 
 const validationMessages: Record<string, string> = {
@@ -18,18 +19,34 @@ const validationMessages: Record<string, string> = {
   'Offering requires an active assigned trainer': 'أسند مدربًا مفعّلًا إلى هذه الدفعة قبل النشر. لا يمكن إزالة آخر مدرب من دفعة منشورة.',
   'Offering requires an active session': 'أضف جلسة قائمة قبل النشر. يجب أن تحتفظ الدفعة المنشورة بجلسة واحدة على الأقل.',
   'Offering requires completion terms, location and future registration deadline': 'راجع متطلبات الإكمال وموقع التدريب الحضوري، وتأكد أن موعد إغلاق التسجيل لم يمضِ.',
-  'Sessions must be within offering dates': 'يجب أن تقع جميع الجلسات داخل مواعيد بداية الدفعة ونهايتها.',
+  'Sessions must be within offering dates': 'توجد جلسة خارج مواعيد الدفعة الجديدة. اختر «انقل الجلسات بنفس الفارق» أو عدّل موعد الجلسة أولًا.',
+  'Trainer cannot enroll in own offering': 'أنت مدرب هذه الدفعة ولا يمكنك التسجيل فيها كمتدرب.',
+  'Enrolled learner cannot be assigned as trainer': 'هذا الحساب متدرب مسجل في هذه الدفعة؛ لا يمكن إسناده مدربًا لها.',
+  'Editable offering required': 'الدفعة مؤرشفة. استعدها كمسودة قبل تعديل مواعيدها.',
   'Offering sessions overlap': 'يوجد تداخل بين جلستين في هذه الدفعة. عدّل موعد إحداهما.',
   'Trainer has an overlapping assigned session': 'لدى أحد المدربين جلسة متعارضة في دفعة أخرى. عدّل الموعد أو إسناد المدرب.',
   'Capacity is below occupied seats': 'لا يمكن خفض السعة إلى أقل من عدد المقاعد المشغولة بالتسجيلات القائمة.',
-  'Occupied offering terms require the future enrollment change workflow': 'لهذه الدفعة تسجيلات قائمة؛ لا يمكن تغيير سعرها أو مواعيدها أو مكانها أو شروط إكمالها حاليًا.',
+  'Occupied offering terms require the future enrollment change workflow': 'المواعيد مقفلة لأن في الدفعة متدربين مسجلين؛ لا يمكن تغيير سعرها أو مواعيدها أو مكانها أو شروط إكمالها حاليًا.',
   'Occupied offering schedule requires the future enrollment change workflow': 'لهذه الدفعة تسجيلات قائمة؛ يمكن تعديل عنوان الجلسة، ويظل جدولها وحالتها محفوظين.',
   'Archive published courses before disabling their category': 'أرشف الدورات المنشورة التابعة لهذا التصنيف أو انقلها إلى تصنيف آخر قبل تعطيله.',
   'Unassign trainer from published offerings before disabling profile': 'أزل إسناد المدرب من الدفعات المنشورة والمغلقة قبل تعطيل ملفه، مع توفير بديل عند الحاجة.',
   'Linked account requires active verified trainer role': 'اختر حسابًا مفعّلًا وبريده مؤكد وله دور المدرب، أو احفظ ملف العرض دون ربط حساب.',
 };
-function databaseMessage(code?: string, message?: string) {
+/** The session a schedule error is about: title and time come from the database detail and are rendered here, never forwarded raw. */
+function sessionDetail(detail?: string) {
+  try {
+    const parsed = JSON.parse(detail ?? '') as { title?: unknown; starts_at?: unknown; ends_at?: unknown };
+    if (typeof parsed.title !== 'string' || typeof parsed.starts_at !== 'string' || typeof parsed.ends_at !== 'string') return null;
+    const when = `${formatIsoArabic(parsed.starts_at)} – ${formatIsoArabic(parsed.ends_at)}`;
+    return `الجلسة «${parsed.title.slice(0, 180)}» (${when})`;
+  } catch { return null; }
+}
+function databaseMessage(code?: string, message?: string, detail?: string) {
   // Only fixed messages are translated. Never forward raw SQL/provider details.
+  if (message === 'Sessions must be within offering dates') {
+    const session = sessionDetail(detail);
+    if (session) return `${session} تقع خارج مواعيد الدفعة الجديدة. اختر «انقل الجلسات بنفس الفارق»، أو عدّل موعد الجلسة أولًا.`;
+  }
   if (message && validationMessages[message]) return validationMessages[message];
   if (code === '40001') return 'تغيّر السجل بعد فتح هذه الصفحة. حدّث الصفحة وراجع آخر نسخة قبل إعادة الحفظ.';
   if (code === '23505') return 'هذا الرابط المختصر أو السجل مستخدم بالفعل. اختر قيمة أخرى.';
@@ -45,8 +62,16 @@ async function changeTraining(form: FormData, kind: 'save' | 'transition' | 'ass
   if (staffAccessDecision(access.context, 'training.manage') !== 'allow') return { error: 'تحتاج إلى دور إدارة التدريب لإجراء هذا التغيير.' };
   try {
     const rpc = kind === 'save' ? 'training_save' : kind === 'transition' ? 'training_transition' : kind === 'publish' ? 'training_publish_offering' : 'training_assign_trainer';
-    const { data, error } = await access.db.rpc(rpc, input.params);
-    if (error) return { error: databaseMessage(error.code, error.message) };
+    const params: Record<string, unknown> = { ...input.params };
+    // Moving an offering's dates: the sessions move with it in one transaction (training_reschedule_offering), then the other fields are saved.
+    if (kind === 'save' && input.reschedule) {
+      const moved = await access.db.rpc('training_reschedule_offering', input.reschedule);
+      if (moved.error) return { error: databaseMessage(moved.error.code, moved.error.message, moved.error.details) };
+      if (!moved.data || !Number.isInteger(moved.data.version)) return { error: 'تعذر تأكيد نقل الجلسات. حدّث الصفحة للتحقق من السجل.' };
+      params.expected_version = moved.data.version;
+    }
+    const { data, error } = await access.db.rpc(rpc, params);
+    if (error) return { error: input.reschedule ? `نُقلت المواعيد والجلسات، لكن لم تُحفظ بقية التغييرات: ${databaseMessage(error.code, error.message, error.details)}` : databaseMessage(error.code, error.message, error.details) };
     if (!data || typeof data.id !== 'string' || !Number.isInteger(data.version)) return { error: 'تعذر تأكيد نتيجة الحفظ. حدّث الصفحة للتحقق من السجل.' };
     revalidatePath('/admin/training', 'layout'); revalidatePath('/admin/audit');
     revalidatePath('/courses', 'layout'); revalidatePath('/'); revalidatePath('/trainer', 'layout'); revalidatePath('/my-courses', 'layout');

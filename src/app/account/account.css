@@ -1,4 +1,8 @@
-.account-body{margin-block-start:-2.25rem;padding-block-start:0;display:grid;gap:1.25rem;align-content:start;max-width:56rem}
+.account-hero{background:var(--deep);color:#fff;padding-block:2rem 3.25rem}
+.account-hero .learner-hero-inner{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap}
+.account-hero h1{color:#fff;font-size:clamp(1.8rem,4vw,2.4rem);margin-block:.25rem .5rem}.account-hero p{color:var(--lime-ink);margin:0}.account-hero .eyebrow{color:var(--lime-ink)}
+.account-body{margin-block-start:0;padding-block-start:1.5rem;display:grid;gap:1.25rem;align-content:start;max-width:56rem}
+@media(min-width:768px){.account-body{margin-block-start:-1.5rem;padding-block-start:0}}
 .account-panel{display:grid;gap:.85rem;min-width:0}
 .account-panel h2{margin:0}.account-panel h3{margin:.4rem 0 0;font-size:1.05rem}
 .account-body .form-stack input,.account-body .form-stack textarea{min-height:48px}
