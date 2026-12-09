@@ -79,7 +79,7 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
           console.log(`SHOT ${width}-${name}`);
         }
       } catch (error) {
-        console.log(`SKIP ${width}-${name}: ${error instanceof Error ? error.name : 'Error'}`);
+        console.log(`SKIP ${width}-${name}: ${error instanceof Error ? error.name : 'Error'} ${String(error?.message ?? '').split('\n')[0].replace(/https?:\/\/\S+/g, '<url>').slice(0, 140)}`);
       }
     }
   }
@@ -91,12 +91,14 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
         await page.setViewportSize({ width, height: 900 });
         await page.goto(`${appOrigin}/admin/training/courses/${course.id}/offerings/new`, { waitUntil: 'networkidle' });
         await setWhen(page, 'بداية الدفعة', '2099-06-10', '09:00');
+        // Closing follows the start by default; unchecking the box reveals its own field, which may not pass the start.
+        await page.getByLabel('إغلاق التسجيل عند بداية الدفعة', { exact: true }).uncheck();
         await setWhen(page, 'إغلاق التسجيل', '2099-06-12', '09:00');
         await page.getByLabel('إغلاق التسجيل — الوقت', { exact: true }).blur();
         await page.screenshot({ path: join(dir, `${width}-13c-date-field-error.png`), fullPage: true });
         console.log(`SHOT ${width}-13c-date-field-error`);
       } catch (error) {
-        console.log(`SKIP ${width}-13c-date-field-error: ${error instanceof Error ? error.name : 'Error'}`);
+        console.log(`SKIP ${width}-13c-date-field-error: ${error instanceof Error ? error.name : 'Error'} ${String(error?.message ?? '').split('\n')[0].slice(0, 140)}`);
       }
     }
   }
