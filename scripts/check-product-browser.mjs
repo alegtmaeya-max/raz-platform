@@ -211,6 +211,51 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
       await denied.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
     } finally { await denied.close(); }
   });
+  // Package 10b: delivery status, the start window, the trainer's roster (search, CSV, audit) and who may not read it.
+  await caseOf('product-trainer-deliveries-roster-and-denied-access', async () => {
+    await reviewer.goto(`${appOrigin}/trainer/offerings/${offering.id}`);
+    const deliveries = reviewer.getByRole('region', { name: 'تنفيذ الجلسات' });
+    await deliveries.getByRole('heading', { name: 'تنفيذ الجلسات', exact: true }).waitFor();
+    const card = deliveries.locator('li').filter({ hasText: 'جلسة التعلم التجريبية' });
+    await card.getByText('لم تبدأ', { exact: true }).waitFor();
+    // The session is in 2099: the 15-minute window is far away, so there is no start button (and the database would refuse it anyway).
+    assert.equal(await card.getByRole('button', { name: 'بدء الجلسة', exact: true }).count(), 0);
+    const roster = reviewer.getByRole('region', { name: 'المتدربون المسجلون' });
+    await roster.getByRole('heading', { name: 'المتدربون المسجلون', exact: true }).waitFor();
+    const row = roster.locator('tbody tr').filter({ hasText: 'متدرب اختبار التعلم' });
+    await row.waitFor();
+    assert.match((await row.innerText()).replace(/\s+/g, ' '), /نشط|أتمّ الدورة/);
+    await roster.getByText('تُستخدم لأغراض التدريب وحدها', { exact: false }).waitFor();
+    // Search narrows the table; a name that matches nobody says so.
+    await roster.getByLabel('بحث بالاسم أو البريد أو الجوال').fill('لا يوجد أحد بهذا الاسم');
+    await roster.getByRole('button', { name: 'بحث', exact: true }).click();
+    await reviewer.getByText('لا يوجد متدرب يطابق البحث.', { exact: true }).waitFor();
+    await reviewer.goto(`${appOrigin}/trainer/offerings/${offering.id}?q=${encodeURIComponent('اختبار التعلم')}`);
+    await reviewer.getByRole('region', { name: 'المتدربون المسجلون' }).locator('tbody tr').filter({ hasText: 'متدرب اختبار التعلم' }).waitFor();
+    // The CSV lists the offering's learners and its download is audited.
+    const csv = await reviewer.request.get(`${appOrigin}/trainer/offerings/${offering.id}/roster/export`);
+    assert.equal(csv.status(), 200);
+    assert.match(csv.headers()['content-type'] ?? '', /text\/csv/);
+    assert.match(await csv.text(), /متدرب اختبار التعلم/);
+    const audit = await pageFor('admin');
+    try {
+      await audit.goto(`${appOrigin}/admin/audit`);
+      await audit.getByText('تنزيل كشف المتدربين', { exact: false }).first().waitFor();
+    } finally { await audit.close(); }
+    // Administration sees the same session table with the correction control; a trainer of another offering reads neither page nor file.
+    await staff.goto(`${appOrigin}/admin/training/offerings/${offering.id}?tab=attendance`);
+    const adminDeliveries = staff.getByRole('region', { name: 'تنفيذ الجلسات' });
+    await adminDeliveries.getByText('لم تبدأ', { exact: true }).waitFor();
+    await adminDeliveries.locator('summary', { hasText: 'تصحيح السجل' }).waitFor();
+    const denied = await pageFor('unassigned');
+    try {
+      const blocked = await denied.request.get(`${appOrigin}/trainer/offerings/${offering.id}/roster/export`);
+      assert.ok([403, 404].includes(blocked.status()), `status ${blocked.status()}`);
+      await denied.goto(`${appOrigin}/trainer/offerings/${offering.id}`);
+      await denied.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
+      assert.equal((await denied.locator('body').innerText()).includes('متدرب اختبار التعلم'), false);
+    } finally { await denied.close(); }
+  });
   await caseOf('product-unassigned-trainer-and-unenrolled-account-denied', async () => {
     const denied = await pageFor('unassigned');
     await denied.goto(trainerAssignment());

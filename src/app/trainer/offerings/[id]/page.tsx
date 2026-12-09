@@ -3,10 +3,16 @@ import Link from 'next/link';
 import { productModulesEnabled } from '@/lib/product/config';
 import { readOfferingContext } from '@/lib/training/server';
 import { OfferingOverview } from '@/components/training-shared/offering-overview';
-export default async function TrainerOffering({ params }: { params: Promise<{ id: string }> }) {
+import { SessionDeliveries } from '@/components/product/session-deliveries';
+import { TrainerRoster } from '@/components/product/trainer-roster';
+import '@/components/product/product.css';
+export const dynamic = 'force-dynamic';
+export default async function TrainerOffering({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string | string[] }> }) {
   const { id } = await params;
+  const { q } = await searchParams;
   const value = await readOfferingContext(id, 'trainer');
   if (!value) notFound();
-  return <>{productModulesEnabled()&&<p><Link className="button" href={`/trainer/learning/${id}`}>إدارة المواد والحضور والاختبارات</Link></p>}<OfferingOverview value={value} /></>;
+  const product = productModulesEnabled();
+  return <>{product && <p><Link className="button" href={`/trainer/learning/${id}`}>إدارة المواد والحضور والاختبارات</Link></p>}<OfferingOverview value={value} />
+    {product && <div className="product-shell" style={{ marginBlockStart: '1.5rem' }}><SessionDeliveries offering={id} portal="trainer" /><TrainerRoster offering={id} query={typeof q === 'string' ? q.slice(0, 80) : ''} /></div>}</>;
 }
-
