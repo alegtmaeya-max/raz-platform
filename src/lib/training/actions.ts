@@ -62,16 +62,10 @@ async function changeTraining(form: FormData, kind: 'save' | 'transition' | 'ass
   if (staffAccessDecision(access.context, 'training.manage') !== 'allow') return { error: 'تحتاج إلى دور إدارة التدريب لإجراء هذا التغيير.' };
   try {
     const rpc = kind === 'save' ? 'training_save' : kind === 'transition' ? 'training_transition' : kind === 'publish' ? 'training_publish_offering' : 'training_assign_trainer';
-    const params: Record<string, unknown> = { ...input.params };
-    // Moving an offering's dates: the sessions move with it in one transaction (training_reschedule_offering), then the other fields are saved.
-    if (kind === 'save' && input.reschedule) {
-      const moved = await access.db.rpc('training_reschedule_offering', input.reschedule);
-      if (moved.error) return { error: databaseMessage(moved.error.code, moved.error.message, moved.error.details) };
-      if (!moved.data || !Number.isInteger(moved.data.version)) return { error: 'تعذر تأكيد نقل الجلسات. حدّث الصفحة للتحقق من السجل.' };
-      params.expected_version = moved.data.version;
-    }
-    const { data, error } = await access.db.rpc(rpc, params);
-    if (error) return { error: input.reschedule ? `نُقلت المواعيد والجلسات، لكن لم تُحفظ بقية التغييرات: ${databaseMessage(error.code, error.message, error.details)}` : databaseMessage(error.code, error.message, error.details) };
+    // Moving an offering's start with «انقل الجلسات»: one RPC saves the offering and moves its sessions in one transaction; a failure changes nothing.
+    const shifted = kind === 'save' && input.shiftParams;
+    const { data, error } = shifted ? await access.db.rpc('training_save_offering', input.shiftParams) : await access.db.rpc(rpc, input.params);
+    if (error) return { error: databaseMessage(error.code, error.message, error.details) };
     if (!data || typeof data.id !== 'string' || !Number.isInteger(data.version)) return { error: 'تعذر تأكيد نتيجة الحفظ. حدّث الصفحة للتحقق من السجل.' };
     revalidatePath('/admin/training', 'layout'); revalidatePath('/admin/audit');
     revalidatePath('/courses', 'layout'); revalidatePath('/'); revalidatePath('/trainer', 'layout'); revalidatePath('/my-courses', 'layout');

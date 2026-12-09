@@ -115,10 +115,9 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
       Object.assign(payload, { course_id: uuid(form, 'course_id'), registration_opens_at, registration_closes_at, delivery_mode, location: bounded(form, 'location', 0, 500), price_halalas, capacity: integer(form, 'capacity', 1, 2147483647), attendance_threshold_bps, completion_requirements: bounded(form, 'completion_requirements', 0, 4000) });
     }
     if (entity === 'session') Object.assign(payload, { offering_id: uuid(form, 'offering_id'), title: bounded(form, 'title', 2, 180), active: boolean(form, 'active') });
-    // An offering whose start moved while the user chose «انقل الجلسات بنفس الفارق»: the action reschedules dates and sessions together.
-    const moved = entity === 'offering' && id && stringValue(form, 'session_mode') === 'shift'
+    // An offering whose start moved while the user chose «انقل الجلسات بنفس الفارق»: one call saves the offering and moves its sessions (one transaction).
+    const shift = entity === 'offering' && id && stringValue(form, 'session_mode') === 'shift'
       && Date.parse(String(payload.starts_at)) !== Date.parse(stringValue(form, 'original_starts_at'));
-    const reschedule = moved ? { offering_id: id, expected_version, new_starts: payload.starts_at, new_ends: payload.ends_at, new_registration_opens: payload.registration_opens_at, new_registration_closes: payload.registration_closes_at, shift_sessions: true } : undefined;
-    return { params: { entity, payload, expected_version }, reschedule };
+    return { params: { entity, payload, expected_version }, shiftParams: shift ? { payload, expected_version, shift_sessions: true } : undefined };
   } catch (error) { return { error: error instanceof Error ? error.message : 'راجع البيانات المدخلة.' }; }
 }

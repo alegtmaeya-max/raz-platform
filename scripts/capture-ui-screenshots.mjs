@@ -21,13 +21,17 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering 
     [null, '05d-forgot-password', '/forgot-password'],
     [null, '05e-help-anonymous', '/help'],
     ['lifecycle', '06-my-courses', '/my-courses'],
+    ['lifecycle', '06b-account', '/account'],
     ['lifecycle', '07-enroll-done', `/enroll/${offering.id}`],
     ['lifecycle', '08-learn', `/my-courses/${offering.id}/learn`],
     ['lifecycle', '09-help', '/help'],
     ['training', '10-admin-home', '/admin'],
     ['training', '11-admin-training', '/admin/training'],
     ['training', '12-admin-course', `/admin/training/courses/${course.id}`],
+    ['training', '12b-account', '/account'],
     ['training', '13-admin-new-course', '/admin/training/courses/new'],
+    ['training', '13b-new-offering', `/admin/training/courses/${course.id}/offerings/new`],
+    ['training', '14b-offering-schedule-sessions', `/admin/training/offerings/${offering.id}?tab=schedule`],
     ['training', '14-offering-overview', `/admin/training/offerings/${offering.id}?tab=publish`],
     ['training', '15-offering-learners', `/admin/training/offerings/${offering.id}?tab=learners`],
     ['training', '16-offering-attendance', `/admin/training/offerings/${offering.id}?tab=attendance`],
@@ -68,6 +72,25 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering 
         }
       } catch (error) {
         console.log(`SKIP ${width}-${name}: ${error instanceof Error ? error.name : 'Error'}`);
+      }
+    }
+  }
+  // Package 10a: the date field with a visible rule message (registration closing after the start). Never fails the run.
+  if (dir) {
+    for (const width of GUARD_WIDTHS) {
+      try {
+        const page = await pageFor('training', width);
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(`${appOrigin}/admin/training/courses/${course.id}/offerings/new`, { waitUntil: 'networkidle' });
+        await page.getByLabel('بداية الدفعة — التاريخ', { exact: true }).fill('2099-06-10');
+        await page.getByLabel('بداية الدفعة — الوقت', { exact: true }).selectOption('09:00');
+        await page.getByLabel('إغلاق التسجيل — التاريخ', { exact: true }).fill('2099-06-12');
+        await page.getByLabel('إغلاق التسجيل — الوقت', { exact: true }).selectOption('09:00');
+        await page.getByLabel('إغلاق التسجيل — الوقت', { exact: true }).blur();
+        await page.screenshot({ path: join(dir, `${width}-13c-date-field-error.png`), fullPage: true });
+        console.log(`SHOT ${width}-13c-date-field-error`);
+      } catch (error) {
+        console.log(`SKIP ${width}-13c-date-field-error: ${error instanceof Error ? error.name : 'Error'}`);
       }
     }
   }

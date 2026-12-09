@@ -1,8 +1,9 @@
 -- Package 10a (9 Dec 2026): easier data entry and visible errors.
 --  * private.training_assert_schedule now names the first session that falls outside the offering dates (title and times in the error detail),
 --    so the interface can tell the user which session to move.
---  * private.training_reschedule_offering: moves an offering's dates and registration window, and (optionally) every session by the same offset, in one
---    transaction. Allowed only while the offering has no pending/active/completed enrolment and is not archived. Audited.
+--  * private.training_save_offering_shifted: saves an offering (all of training_save's rules) and, optionally, moves every session by the same offset as the
+--    start, in ONE function call = one transaction; if any part fails nothing changes. Allowed only while the offering has no pending/active/completed
+--    enrolment and is not archived. Audited (training.offering.reschedule when sessions moved).
 --  * A trainer assigned to an offering cannot enrol in it as a learner (private.registration_enroll_free), and a learner enrolled in an offering cannot be
 --    assigned as its trainer (private.training_assign_trainer).
 --  * private.offering_viewer_state: tells the signed-in user whether they are the trainer of an offering or already enrolled, so the pages can hide the
@@ -37,46 +38,44 @@ begin
 end;
 $$;
 
-create function private.training_reschedule_offering(offering_id uuid,expected_version integer,new_starts timestamptz,new_ends timestamptz,
-  new_registration_opens timestamptz,new_registration_closes timestamptz,shift_sessions boolean,reason text) returns jsonb
+create function private.training_save_offering_shifted(payload jsonb,expected_version integer,shift_sessions boolean,reason text) returns jsonb
 language plpgsql volatile security definer set search_path='' as $$
-declare clean_reason text; o public.offerings%rowtype; delta interval; moved integer:=0;
+declare clean_reason text; o public.offerings%rowtype; delta interval; moved integer:=0; new_starts timestamptz; result jsonb;
 begin
   perform private.lock_training_mutation('training.manage');
   clean_reason:=private.require_reason(reason);
-  if offering_id is null or expected_version is null or new_starts is null or new_ends is null or new_registration_opens is null
-    or new_registration_closes is null or shift_sessions is null or new_ends<=new_starts then
+  if jsonb_typeof(payload) is distinct from 'object' or expected_version is null or expected_version<1 or shift_sessions is null
+    or nullif(payload->>'id','') is null or nullif(payload->>'starts_at','') is null then
     raise exception 'Invalid schedule' using errcode='22023';
   end if;
-  select * into o from public.offerings where id=offering_id for update;
+  new_starts:=(payload->>'starts_at')::timestamptz;
+  select * into o from public.offerings where id=(payload->>'id')::uuid for update;
   if not found then raise exception 'Training record unavailable' using errcode='22023'; end if;
   if expected_version<>o.version then raise exception 'Training record changed; reload' using errcode='40001'; end if;
   if o.status='archived' then raise exception 'Editable offering required' using errcode='23514'; end if;
   if private.training_occupied(o.id)>0 then
     raise exception 'Occupied offering terms require the future enrollment change workflow' using errcode='23514'; end if;
   delta:=new_starts-o.starts_at;
-  if shift_sessions then
-    update private.training_sessions s set starts_at=s.starts_at+delta,ends_at=s.ends_at+delta,version=s.version+1 where s.offering_id=o.id;
+  -- One function call is one transaction: the sessions move first, then the whole offering is saved by training_save (all its rules, audit and
+  -- terms snapshot). If either part fails, nothing changes, sessions included.
+  if shift_sessions and delta<>interval '0' then
+    update private.training_sessions x set starts_at=x.starts_at+delta,ends_at=x.ends_at+delta,version=x.version+1 where x.offering_id=o.id;
     get diagnostics moved=row_count;
   end if;
-  update public.offerings x set starts_at=new_starts,ends_at=new_ends,registration_opens_at=new_registration_opens,
-    registration_closes_at=new_registration_closes,version=x.version+1 where x.id=o.id;
-  perform private.training_assert_schedule(o.id);
-  if o.status in ('published','closed') then perform private.training_assert_offering(o.id); end if;
-  perform private.training_terms_snapshot(o.id);
-  perform private.write_audit('training.offering.reschedule',null,clean_reason,
-    jsonb_build_object('offering_id',o.id,'previous_version',expected_version,'version',expected_version+1,
-      'previous_starts_at',o.starts_at,'previous_ends_at',o.ends_at,'starts_at',new_starts,'ends_at',new_ends,
-      'shift_sessions',shift_sessions,'moved_sessions',moved,'shift_seconds',extract(epoch from delta)::bigint));
-  return private.training_offering_row(o.id);
+  result:=private.training_save('offering',payload,expected_version,clean_reason);
+  if moved>0 then
+    perform private.write_audit('training.offering.reschedule',null,clean_reason,
+      jsonb_build_object('offering_id',o.id,'previous_starts_at',o.starts_at,'starts_at',new_starts,'shift_sessions',true,
+        'moved_sessions',moved,'shift_seconds',extract(epoch from delta)::bigint));
+  end if;
+  return result;
 end;
 $$;
 
-create function public.training_reschedule_offering(offering_id uuid,expected_version integer,new_starts timestamptz,new_ends timestamptz,
-  new_registration_opens timestamptz,new_registration_closes timestamptz,shift_sessions boolean,reason text default null) returns jsonb
+create function public.training_save_offering(payload jsonb,expected_version integer,shift_sessions boolean,reason text default null) returns jsonb
 language sql volatile set search_path='' as $$
-  select private.training_reschedule_offering(offering_id,expected_version,new_starts,new_ends,new_registration_opens,new_registration_closes,shift_sessions,
-    coalesce(nullif(btrim(reason),''),'سجل تلقائي: تعديل موعد دفعة تدريبية'));
+  select private.training_save_offering_shifted(payload,expected_version,shift_sessions,
+    coalesce(nullif(btrim(reason),''),'سجل تلقائي: تحديث دفعة تدريبية مع نقل جلساتها'));
 $$;
 
 -- A trainer cannot be a learner in the same offering (previous definition: 20261128150000_legal_documents.sql).
@@ -195,15 +194,15 @@ create function public.offering_viewer_state(target_offering uuid) returns jsonb
 create function public.my_enrollment_count() returns integer language sql stable set search_path='' as $$ select private.my_enrollment_count(); $$;
 
 revoke all on function
-  private.training_reschedule_offering(uuid,integer,timestamptz,timestamptz,timestamptz,timestamptz,boolean,text),
+  private.training_save_offering_shifted(jsonb,integer,boolean,text),
   private.is_offering_trainer_account(uuid,uuid),private.offering_viewer_state(uuid),private.my_enrollment_count(),
-  public.training_reschedule_offering(uuid,integer,timestamptz,timestamptz,timestamptz,timestamptz,boolean,text),
+  public.training_save_offering(jsonb,integer,boolean,text),
   public.offering_viewer_state(uuid),public.my_enrollment_count()
   from public,anon,authenticated,service_role;
 grant execute on function
-  private.training_reschedule_offering(uuid,integer,timestamptz,timestamptz,timestamptz,timestamptz,boolean,text),
+  private.training_save_offering_shifted(jsonb,integer,boolean,text),
   private.offering_viewer_state(uuid),private.my_enrollment_count(),
-  public.training_reschedule_offering(uuid,integer,timestamptz,timestamptz,timestamptz,timestamptz,boolean,text),
+  public.training_save_offering(jsonb,integer,boolean,text),
   public.offering_viewer_state(uuid),public.my_enrollment_count()
   to authenticated;
 commit;

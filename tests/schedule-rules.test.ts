@@ -70,9 +70,9 @@ test('shifting cannot push a session past the new end; the message names it',()=
 });
 test('the server parser asks for a reschedule only when the start moved and the user chose to move the sessions',()=>{
   const form=(over:Record<string,string>)=>{const f=new FormData();for(const [k,v] of Object.entries({entity:'offering',id:'20000000-0000-4000-8000-000000000001',expected_version:'3',course_id:'10000000-0000-4000-8000-000000000001',original_starts_at:'2060-10-01T06:00:00Z',original_ends_at:'2060-10-01T12:00:00Z',...offeringValues(),...over}))f.set(k,v);return f;};
-  const unchanged=parseTrainingChange(form({session_mode:'shift'}),'save');assert.equal(unchanged.reschedule,undefined);
+  const unchanged=parseTrainingChange(form({session_mode:'shift'}),'save');assert.equal(unchanged.shiftParams,undefined);
   const moved=parseTrainingChange(form({starts_at:'2060-10-05T09:00',ends_at:'2060-10-05T15:00',registration_closes_at:'2060-10-05T09:00',session_mode:'shift'}),'save');
-  assert.equal(moved.error,undefined);assert.equal(moved.reschedule?.shift_sessions,true);assert.equal(moved.reschedule?.expected_version,3);
-  const manual=parseTrainingChange(form({starts_at:'2060-10-05T09:00',ends_at:'2060-10-05T15:00',registration_closes_at:'2060-10-05T09:00',session_mode:'manual'}),'save');assert.equal(manual.reschedule,undefined);
+  assert.equal(moved.error,undefined);assert.equal(moved.shiftParams?.shift_sessions,true);assert.equal(moved.shiftParams?.expected_version,3);assert.equal(moved.shiftParams?.payload.id,'20000000-0000-4000-8000-000000000001');
+  const manual=parseTrainingChange(form({starts_at:'2060-10-05T09:00',ends_at:'2060-10-05T15:00',registration_closes_at:'2060-10-05T09:00',session_mode:'manual'}),'save');assert.equal(manual.shiftParams,undefined);
   const bad=parseTrainingChange(form({starts_at:'2060-10-05T09:00',ends_at:'2060-10-05T09:00'}),'save');assert.match(bad.error!,/بعد البداية/);
 });
