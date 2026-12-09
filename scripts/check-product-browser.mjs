@@ -145,7 +145,8 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     try { await denied.getByText('الصفحة غير موجودة', { exact: true }).waitFor(); }
     catch (error) {
       // Diagnostic only: page headings are fixed site copy or synthetic fixture titles.
-      console.log(`INFO denied-headings ${JSON.stringify(await denied.locator('h1,h2').allInnerTexts())} path=${new URL(denied.url()).pathname.split('/').slice(0, 3).join('/')}`);
+      const where = new URL(denied.url());
+      console.log(`INFO denied-headings ${JSON.stringify(await denied.locator('h1,h2').allInnerTexts())} path=${where.pathname.split('/').slice(0, 3).join('/')} query=${where.search} cookies=${(await denied.context().cookies()).map(item => item.name.replace(/[0-9a-z]{20}/g, 'ref')).join(',')}`);
       throw error;
     }
     assert.equal((await denied.locator('body').innerText()).includes(answer), false);
