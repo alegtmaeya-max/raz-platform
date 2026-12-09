@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { formatMakkahDate } from '@/lib/catalog-data';
 import { productModulesEnabled } from '@/lib/product/config';
-import { verifyCertificate } from '@/lib/product/certificate-server';
+import { verifyCertificate } from '@/lib/product/certificate-verify';
 import '@/components/product/certificate.css';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'التحقق من شهادة', robots: { index: false, follow: false } };

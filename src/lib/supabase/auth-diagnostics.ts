@@ -17,8 +17,14 @@ export function authDiagnostics(who: 'proxy' | 'server', path: string | null): {
       if (refresh || (lookup && !response.ok)) {
         let code = '-';
         if (!response.ok) {
-          const body = await response.clone().json().catch(() => null) as { error_code?: unknown } | null;
+          const body = await response.clone().json().catch(() => null) as { error_code?: unknown; error_description?: unknown } | null;
           if (typeof body?.error_code === 'string' && /^[a-z_]{1,64}$/.test(body.error_code)) code = body.error_code;
+          // The token endpoint answers with a fixed English phrase instead of a code; map only known phrases.
+          else if (typeof body?.error_description === 'string') {
+            code = /already used/i.test(body.error_description) ? 'refresh_token_already_used'
+              : /not found/i.test(body.error_description) ? 'refresh_token_not_found'
+              : /session expired/i.test(body.error_description) ? 'session_expired' : 'other';
+          }
         }
         console.error(`AUTHDIAG ${new Date().toISOString()} ${who} path=${path ?? '-'} ${refresh ? 'refresh' : 'user'} status=${response.status} code=${code}`);
       }

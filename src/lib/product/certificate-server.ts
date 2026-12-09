@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 import { requireLearner } from '@/lib/access/server';
 import { serverSupabase } from '@/lib/supabase/server';
 import { productModulesEnabled } from './config';
-import { normalizeCertificateCode, type LearnerCertificate, type PublicVerification } from './certificates';
+import type { LearnerCertificate } from './certificates';
 
 export async function readMyCertificates(): Promise<LearnerCertificate[]> {
   if (!productModulesEnabled()) notFound();
@@ -13,19 +13,6 @@ export async function readMyCertificates(): Promise<LearnerCertificate[]> {
   const { data, error } = await db.rpc('certificate_mine');
   if (error || !Array.isArray(data)) throw new Error('Certificates unavailable');
   return data as LearnerCertificate[];
-}
-
-export type VerificationResult = { kind: 'invalid' } | { kind: 'not_found' } | { kind: 'found'; value: PublicVerification } | { kind: 'unavailable' };
-
-export async function verifyCertificate(input: unknown): Promise<VerificationResult> {
-  const code = normalizeCertificateCode(input);
-  if (!code) return { kind: 'invalid' };
-  const db = await serverSupabase();
-  if (!db) return { kind: 'unavailable' };
-  const { data, error } = await db.rpc('certificate_verify', { code });
-  if (error) return { kind: 'unavailable' };
-  if (!data) return { kind: 'not_found' };
-  return { kind: 'found', value: data as PublicVerification };
 }
 
 /** Absolute verification URL on the host that served this request (Vercel sets a trusted Host). */

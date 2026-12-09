@@ -3,6 +3,7 @@ import { cookies, headers } from 'next/headers';
 import { createServerClient } from '@supabase/ssr';
 import { supabaseConfig } from '@/lib/config';
 import { authDiagnostics, authDiagnosticsEnabled } from './auth-diagnostics';
+import { refuseRefresh } from './refresh-guard';
 
 export async function serverSupabase() {
   const config = supabaseConfig();
@@ -10,7 +11,10 @@ export async function serverSupabase() {
   const jar = await cookies();
   const path = authDiagnosticsEnabled() ? (await headers()).get('x-raz-path') : null;
   return createServerClient(config.url, config.key, {
-    ...authDiagnostics('server', path),
+    global: {
+      fetch: refuseRefresh(authDiagnostics('server', path).global?.fetch ?? fetch,
+        () => { if (authDiagnosticsEnabled()) console.error(`AUTHDIAG ${new Date().toISOString()} server path=${path ?? '-'} refresh-refused`); }),
+    },
     cookies: {
       getAll: () => jar.getAll(),
       setAll: (values) => {
