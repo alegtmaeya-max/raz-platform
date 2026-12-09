@@ -1,0 +1,32 @@
+.account-body{margin-block-start:-2.25rem;padding-block-start:0;display:grid;gap:1.25rem;align-content:start;max-width:56rem}
+.account-panel{display:grid;gap:.85rem;min-width:0}
+.account-panel h2{margin:0}.account-panel h3{margin:.4rem 0 0;font-size:1.05rem}
+.account-body .form-stack input,.account-body .form-stack textarea{min-height:48px}
+.account-body .form-stack textarea{width:100%;border:1px solid var(--control-border);border-radius:var(--radius-sm);padding:.75rem 1rem;font:inherit;line-height:1.7}
+.account-body .form-stack input[readonly]{background:var(--soft);color:var(--muted)}
+.account-body .form-error{color:#9b1c1c;min-height:0;margin:0}.account-body .form-error:empty{display:none}
+.account-body .form-success{color:var(--teal);font-weight:600;margin:0}
+.profile-warning{background:var(--soft);border-radius:10px;padding:.55rem .8rem;margin:0}
+.account-created{margin:0}
+.account-roles,.account-pages,.account-actions,.account-permissions ul{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.account-roles li{padding:.7rem .9rem;border:1px solid var(--line);border-radius:12px}.account-roles p{margin:.15rem 0 0}
+.account-permissions summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.account-permissions ul{padding-inline-start:1rem;list-style:disc;gap:.25rem}
+.account-pages{grid-template-columns:repeat(auto-fill,minmax(14rem,1fr))}
+.account-pages a{display:flex;align-items:center;min-height:44px;padding:.5rem .9rem;border:1px solid var(--line);border-radius:12px;text-decoration:none;background:var(--paper)}
+.account-pages a:hover{border-color:var(--teal)}
+.account-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.75rem;margin:0}
+.account-counts div{padding:.8rem 1rem;border:1px solid var(--line);border-radius:12px}
+.account-counts dt{font-size:.875rem;color:var(--muted)}.account-counts dd{margin:0;font-size:1.6rem;font-weight:700}
+.account-links{display:flex;flex-wrap:wrap;gap:.6rem;margin:0}
+.account-links .button{min-height:44px}
+.account-status{display:flex;gap:.5rem;flex-wrap:wrap;margin:0}
+.account-trainer-view{display:grid;gap:.6rem;margin:0}.account-trainer-view dt{font-size:.875rem;color:var(--muted)}.account-trainer-view dd{margin:0}
+.account-returned,.account-pending{border-radius:12px;padding:.8rem 1rem}
+.account-returned{background:#fdf1f1;border:1px solid #e7b9b9}.account-pending{background:var(--soft);border:1px solid var(--line)}
+.account-returned p,.account-pending p{margin:.2rem 0 0}
+.account-actions li{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.55rem .8rem;border:1px solid var(--line);border-radius:10px}
+.account-actions time{color:var(--muted);font-size:.875rem}
+.account-skeleton{min-height:9rem}.account-skeleton span{display:block;height:1rem;border-radius:6px;background:linear-gradient(90deg,#e8eff1,#f4f8f9,#e8eff1);margin-block:.5rem}.account-skeleton span:nth-child(2){width:70%}.account-skeleton span:nth-child(3){width:45%}
+@media(prefers-reduced-motion:no-preference){.account-skeleton span{background-size:200% 100%;animation:account-shimmer 1.4s linear infinite}@keyframes account-shimmer{to{background-position:-200% 0}}}
+@media(max-width:640px){.account-links .button{width:100%}.account-pages{grid-template-columns:1fr}}

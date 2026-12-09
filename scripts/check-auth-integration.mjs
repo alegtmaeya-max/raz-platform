@@ -204,7 +204,7 @@ async function main() {
     return expectOk(await rpc(await token(admin), 'admin_set_role', { target_user_id: person.id, role_name: role, enabled, reason }));
   }
   const people = {};
-  async function freshBrowserSessions(names = ['admin', 'training', 'trainer', 'unassigned', 'lifecycle']) {
+  async function freshBrowserSessions(names = ['admin', 'training', 'trainer', 'unassigned', 'lifecycle', 'learner', 'support']) {
     const fresh = {};
     for (const name of names) {
       const person = { ...people[name], client: client() };
@@ -229,6 +229,9 @@ async function main() {
   // separate security job continues to run every lifecycle/negative case below.
   if (scope === 'browser') {
     for (const [name, role] of [['training', 'training_admin'], ['trainer', 'trainer'], ['unassigned', 'trainer']]) await grant(people.admin, people[name], role);
+    // Package 9: the profile page is checked for a learner, a trainer, a support-only account and the system administrator.
+    people.support = await makePerson('support');
+    await grant(people.admin, people.support, 'support');
     const sessions = [];
     for (const [name, path, expected] of [['admin', '/admin', 'مساحة عملك'], ['training', '/admin/training', 'مساحة التدريب'], ['lifecycle', '/my-courses', 'دوراتي']]) {
       sessions.push([path, expected, success(await people[name].client.auth.getSession(), 'browser-load-session').session]);

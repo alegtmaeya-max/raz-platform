@@ -1,0 +1,28 @@
+'use client';
+import { useActionState, useState } from 'react';
+import { reviewTrainerProfile, type ReviewResult } from './actions';
+import { REASON_MAX, REASON_MIN } from '@/lib/profile/input';
+
+export function ReviewControls({ revisionId }: { revisionId: string }) {
+  const [state, action, pending] = useActionState<ReviewResult, FormData>(reviewTrainerProfile, {});
+  const [reason, setReason] = useState('');
+  const [returning, setReturning] = useState(false);
+  const clean = reason.trim();
+  const reasonError = returning && (clean.length < REASON_MIN || clean.length > REASON_MAX);
+  if (state.message) return <p className="form-success" role="status">{state.message}</p>;
+  return <form action={action} className="form-stack review-controls" aria-busy={pending}>
+    <input type="hidden" name="revision_id" value={revisionId} />
+    <div className="review-buttons">
+      <button className="button" name="decision" value="approve" disabled={pending} formNoValidate>{pending ? 'جارٍ الحفظ…' : 'اعتماد'}</button>
+      {!returning && <button type="button" className="button secondary" onClick={() => setReturning(true)} disabled={pending}>إعادة للتعديل</button>}
+    </div>
+    {returning && <>
+      <label htmlFor={`reason-${revisionId}`}>سبب الإعادة (يراه المدرب)</label>
+      <textarea id={`reason-${revisionId}`} name="reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} disabled={pending} aria-invalid={reasonError} aria-describedby={`reason-hint-${revisionId}`} />
+      <p className="hint" id={`reason-hint-${revisionId}`}>اكتب ما يحتاج المدرب إلى تعديله، من {REASON_MIN.toLocaleString('ar-SA')} إلى {REASON_MAX.toLocaleString('ar-SA')} حرفًا.</p>
+      <div className="review-buttons"><button className="button secondary" name="decision" value="return" disabled={pending || reasonError || !clean}>إرسال الإعادة</button>
+        <button type="button" className="button secondary" onClick={() => { setReturning(false); setReason(''); }} disabled={pending}>تراجع</button></div>
+    </>}
+    {state.error && <p className="form-error" role="alert">{state.error}</p>}
+  </form>;
+}

@@ -3,12 +3,29 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useRef, useEffect, useSyncExternalStore } from 'react';
 import { brandParts, telHref, type Organization } from '@/lib/organization-data';
 import './header-navigation.css';
 
 // Staff and trainer workspaces render their own application shell with a sidebar.
 export function inWorkspace(pathname: string) {
   return ['/admin', '/trainer'].some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
+
+/** A hint only: the session cookie is present. The pages behind the links verify the session themselves, so a stale cookie just leads to the sign-in page. */
+const hasSessionCookie = () => typeof document !== 'undefined' && /(?:^|;\s*)sb-[^=;]+-auth-token/.test(document.cookie);
+const noSubscription = () => () => {};
+
+function AccountMenu({ pathname }: { pathname: string }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  useEffect(() => { if (menu.current) menu.current.open = false; }, [pathname]);
+  return <details className="header-account-menu" ref={menu}>
+    <summary className="button header-account-link">حسابي</summary>
+    <div className="header-account-list">
+      <Link href="/account" aria-current={pathname === '/account' ? 'page' : undefined}>ملفي الشخصي</Link>
+      <Link href="/my-courses" aria-current={pathname === '/my-courses' ? 'page' : undefined}>دوراتي</Link>
+    </div>
+  </details>;
 }
 
 const LINKS = [
@@ -19,6 +36,7 @@ const LINKS = [
 
 export function Header({ organization }: { organization: Organization }) {
   const pathname = usePathname();
+  const signedIn = useSyncExternalStore(noSubscription, hasSessionCookie, () => false);
   if (inWorkspace(pathname)) return null;
   const inSection = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   return <header className="site-header"><div className="container header-inner">
@@ -29,7 +47,8 @@ export function Header({ organization }: { organization: Organization }) {
     <nav className="header-navigation" aria-label="القائمة الرئيسية">{LINKS.map(link => <Link href={link.href} key={link.href} aria-current={inSection(link.href) ? 'page' : undefined}>{link.label}</Link>)}</nav>
     <div className="header-actions">
       <Link className="header-staff-link" href="/staff/access" aria-current={pathname === '/staff/access' ? 'page' : undefined}>دخول لوحة التحكم</Link>
-      <Link className="button header-account-link" href="/access" aria-current={pathname === '/access' ? 'page' : undefined}>دخول المتدرب</Link>
+      {signedIn ? <AccountMenu pathname={pathname} />
+        : <Link className="button header-account-link" href="/access" aria-current={pathname === '/access' ? 'page' : undefined}>دخول المتدرب</Link>}
     </div>
   </div></header>;
 }

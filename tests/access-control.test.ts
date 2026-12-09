@@ -139,7 +139,7 @@ test('M1 invalid/deleted/expired/banned sessions fail closed for all existing pr
       assert.equal((await db.query('select * from public.enrollments')).rows.length, 0);
       assert.equal((await db.query('select * from public.courses')).rows.length, 1);
       assert.equal((await db.query('select * from public.offerings')).rows.length, 1);
-      assert.equal((await db.query("update public.profiles set full_name='Blocked' returning id")).rows.length, 0);
+      await assert.rejects(db.query("update public.profiles set full_name='Blocked' returning id"), /permission denied/);
     };
     await asUser(db, 7);
     assert.equal((await db.query('select * from public.courses')).rows.length, 2);
