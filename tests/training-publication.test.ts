@@ -22,7 +22,7 @@ test('complete draft course and draft offering are ready for the atomic publish 
   const data = fixture();
   const before = structuredClone(data);
   const result = publicationSummary(checks(data));
-  assert.equal(result.total, 6);
+  assert.equal(result.total, 5);
   assert.equal(result.ready, true);
   assert.equal(result.next, null);
   assert.match(checks(data)[0].detail, /ستُنشر مع الدفعة/);
@@ -36,13 +36,13 @@ test('missing requirements each have a concrete next action and no blank course 
   data.courses[0].outcomes.push(' ');
   data.sessions = [];
   data.assignments = [];
-  data.offerings[0].completion_requirements = '';
+  data.offerings[0].completion_requirements = ''; // optional: an empty text never blocks publishing
   data.offerings[0].delivery_mode = 'in_person';
   const courseChecks = coursePublicationChecks(data.courses[0], data.categories);
   assert.deepEqual(publicationSummary(courseChecks).missing.map((item) => item.id), ['category', 'outcomes', 'audience']);
   const result = publicationSummary(checks(data));
   assert.equal(result.ready, false);
-  assert.deepEqual(result.missing.map((item) => item.id), ['course', 'trainer', 'schedule', 'completion', 'delivery']);
+  assert.deepEqual(result.missing.map((item) => item.id), ['course', 'trainer', 'schedule', 'delivery']);
   for (const item of result.missing) {
     assert.ok(item.detail.trim());
     assert.ok(item.actionLabel.trim());

@@ -57,7 +57,7 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, browserSes
     NODE_EXTRA_CA_CERTS: certificate, NEXT_PUBLIC_SUPABASE_URL: 'https://127.0.0.1:54421', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publicKey };
   async function command(args) {
     const child = spawn(process.execPath, args, { env, stdio: 'ignore' });
-    const timer = setTimeout(() => child.kill('SIGKILL'), 180000);
+    const timer = setTimeout(() => child.kill('SIGKILL'), 300000);
     try { const [code] = await once(child, 'exit'); if (code !== 0) throw new Error('Disposable HTTP build failed'); }
     finally { clearTimeout(timer); }
   }
@@ -95,7 +95,8 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, browserSes
     if (process.env.RAZ_AUTH_DIAG_FILE) await writeFile(process.env.RAZ_AUTH_DIAG_FILE, traceLines.join('\n') + '\n').catch(() => {});
   }
   const exit = once(server, 'exit');
-  const hardStop = setTimeout(() => server.kill('SIGKILL'), 300000);
+  // The browser suite and the screenshot pass run against this server; the old 5-minute stop cut the screenshots off (ERR_CONNECTION_REFUSED).
+  const hardStop = setTimeout(() => server.kill('SIGKILL'), 780000);
   const rows = [];
   try {
     let ready = false;

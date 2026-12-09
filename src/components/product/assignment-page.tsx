@@ -11,11 +11,14 @@ import {ActivityClose} from './activity-forms';
 import {FileAttachments} from './file-attachments';
 import {listFiles} from '@/lib/product/files';
 import {stableSubmissionId} from '@/lib/product/file-types';
+import {numberAr,sortKey,statusFilter,type ActivityResults} from '@/lib/product/results';
+import {ResultsView} from './results-view';
+import {ActivityEdit,ActivityDelete} from './activity-edit';
 
 function Reviews({reviews,maximum,passing,staff=false}:{reviews:AssignmentReview[];maximum:number;passing:number;staff?:boolean}){
   return <>{!reviews.length?<p>بانتظار المراجعة.</p>:reviews.map((r,i)=><section key={r.version} className="product-card"><h3>المراجعة {r.version}{i===reviews.length-1?' — الحالية':' — سابقة'}</h3><p>{r.decision==='revise'?'مطلوب تعديل وإعادة تقديم':`${r.score} من ${maximum} — ${r.score!==null&&r.score>=passing?'اجتاز الواجب':'لم يجتز الواجب'}`}</p><p className="product-text">{r.comment}</p>{staff&&r.reason&&<p>سبب الإجراء: {r.reason}</p>}<p className="hint">{formatMakkahDate(r.created_at,true)}</p></section>)}</>;
 }
-export async function AssignmentPage({offering,assignment,portal,before,submission}:{offering:string;assignment:string;portal:ActivityPortal;before?:string;submission?:string}){
+export async function AssignmentPage({offering,assignment,portal,before,submission,sort,status}:{offering:string;assignment:string;portal:ActivityPortal;before?:string;submission?:string;sort?:string;status?:string}){
   if(!productModulesEnabled()||![offering,assignment,...(before?[before]:[]),...(submission?[submission]:[])].every(id=>UUID_PATTERN.test(id)))notFound();
   const access=portal==='learner'?await requireLearner():await requireStaff(portal==='admin'?'learning.manage':'trainer.portal');
   const {db}=access;
@@ -31,6 +34,12 @@ export async function AssignmentPage({offering,assignment,portal,before,submissi
     if(results[0].error||!Array.isArray(results[0].data))throw new Error('Submission queue unavailable');queue=results[0].data;
     if(results[1]){if(results[1].error?.code==='22023'||results[1].error?.code==='42501')notFound();if(results[1].error||!results[1].data)throw new Error('Submission unavailable');selected=results[1].data as Submission;}
   }
+  let results:ActivityResults|null=null;
+  if(detail.can_edit){
+    const response=await db.rpc('activity_results',{kind:'assignment',target_id:assignment});
+    if(response.error||!response.data)throw new Error('Assignment results unavailable');
+    results=response.data as ActivityResults;
+  }
   const latest=detail.submissions[0],lastReview=selected?.reviews.at(-1);
   // One stable id per learner, assignment and attempt, so files uploaded before submitting survive refreshes.
   const request=portal==='learner'&&detail.can_submit?await stableSubmissionId(assignment,access.context.user_id,(latest?.attempt_number??0)+1):'';
@@ -39,7 +48,11 @@ export async function AssignmentPage({offering,assignment,portal,before,submissi
   if(portal==='learner')for(const s of detail.submissions)submissionFiles.set(s.id,await listFiles(db,'submission',s.id));
   const selectedFiles=selected?await listFiles(db,'submission',selected.id):[];
   return <div className="product-shell"><Link href={portal==='learner'?`${root}/learn`:root}>العودة إلى مساحة التعلم</Link><h1>{a.title}</h1>
-    <section className="panel"><h2>تعليمات الواجب</h2><p className="product-text">{a.instructions}</p><dl><dt>بداية الإتاحة</dt><dd>{formatMakkahDate(a.available_from,true)}</dd><dt>آخر موعد للتسليم</dt><dd>{formatMakkahDate(a.due_at,true)}</dd><dt>الدرجة الكاملة / درجة الاجتياز</dt><dd>{a.max_score} / {a.pass_score}</dd><dt>الحد الأقصى لنسخ التسليم</dt><dd>{a.max_submissions}</dd></dl><p className="hint">جميع المواعيد بتوقيت مكة. النتيجة تخص هذا الواجب ولا تعني إصدار شهادة.</p>{!a.is_open&&<p role="status">استقبال التسليمات مغلق.</p>}{detail.can_edit&&a.is_open&&<ActivityClose kind="assignment" id={assignment} offering={offering}/>}</section>
+    <section className="panel"><h2>تعليمات الواجب</h2><p className="product-text">{a.instructions}</p>
+      {portal==='learner'&&a.instructions_edited_at&&<p className="product-edited" role="note">عُدّلت التعليمات في {formatMakkahDate(a.instructions_edited_at,true)}. اقرأها مجددًا قبل التسليم.</p>}
+      <dl className="product-facts"><div><dt>بداية الإتاحة</dt><dd>{formatMakkahDate(a.available_from,true)}</dd></div><div><dt>آخر موعد للتسليم</dt><dd>{formatMakkahDate(a.due_at,true)}</dd></div><div><dt>الدرجة الكاملة</dt><dd>{numberAr(a.max_score)}</dd></div><div><dt>درجة الاجتياز</dt><dd>{numberAr(a.pass_score)}</dd></div><div><dt>الحد الأقصى لنسخ التسليم</dt><dd>{numberAr(a.max_submissions)}</dd></div></dl><p className="hint">جميع المواعيد بتوقيت مكة. النتيجة تخص هذا الواجب ولا تعني إصدار شهادة.</p>{!a.is_open&&<p role="status">استقبال التسليمات مغلق.</p>}{detail.can_edit&&a.is_open&&<ActivityClose kind="assignment" id={assignment} offering={offering}/>}
+      {detail.can_edit&&results&&<><ActivityEdit kind="assignment" offering={offering} learnerWork={results.learner_work} item={{id:assignment,version:a.version??1,title:a.title,instructions:a.instructions,available_from:a.available_from,due_at:a.due_at,max_submissions:a.max_submissions,max_score:a.max_score,pass_score:a.pass_score}}/><ActivityDelete kind="assignment" offering={offering} id={assignment} version={a.version??1} learnerWork={results.learner_work}/></>}</section>
+    {detail.can_edit&&results&&<ResultsView offering={offering} results={results} portal={portal} sort={sortKey(sort)} status={statusFilter('assignment',status)}/>}
     {!detail.can_edit&&<>
       {detail.can_submit?<section className="panel"><h2>{latest?'إعادة تقديم الواجب':'إجابة الواجب'}</h2><p>احفظ المسودة قبل مغادرة الصفحة. يمكنك إرفاق ملفات (حتى 5) قبل التسليم؛ بعد التسليم تثبت مع النسخة ولا يمكن تغييرها. تصل الإجابة للمراجع عند الضغط على «تسليم الواجب»؛ بعد ذلك تبقى نسخة التسليم ثابتة.</p>{detail.draft&&<p>آخر حفظ للمسودة: {formatMakkahDate(detail.draft.updated_at,true)}</p>}
         <FileAttachments purpose="submission" parent={assignment} files={draftFiles} canUpload submissionRequest={request} limit={5}/>

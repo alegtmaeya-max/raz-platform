@@ -65,13 +65,15 @@ test('new blank registration fields use the same minute-rounded defaults as the 
   assert.ok(invalid.errors.registration_closes_at);
 });
 
-test('past but coherent draft dates stay saveable with a publication warning', () => {
+test('a closing date that has already passed is refused for a new offering, with the reason; a coherent future draft saves', () => {
   const historical = offeringValues({ starts_at: '2050-10-01T09:00', ends_at: '2050-10-01T13:00', registration_opens_at: '2050-09-01T09:00', registration_closes_at: '2050-10-01T09:00' });
   const result = validateTrainingInput(historical, { entity: 'offering', creating: true }, now);
-  assert.deepEqual(result.errors, {});
-  assert.match(result.warnings.starts_at, /يمكنك حفظ المسودة/);
-  assert.match(result.warnings.registration_closes_at, /قادمًا/);
+  assert.match(result.errors.registration_closes_at, /هذا الوقت مضى/);
+  assert.match(result.warnings.starts_at ?? '', /هذا الوقت مضى/);
   assert.equal(result.bounds.starts_at.min, '2050-10-01T09:00');
+  // An offering already running keeps its past closing when only other fields change.
+  const running = validateTrainingInput(historical, { entity: 'offering', creating: false, offering: { ...parent, starts_at: '2050-10-01T06:00:00Z', ends_at: '2050-10-01T10:00:00Z', registration_opens_at: '2050-09-01T06:00:00Z', registration_closes_at: '2050-10-01T06:00:00Z' } }, now);
+  assert.equal(running.errors.registration_closes_at, undefined);
   const malformed = validateTrainingInput(offeringValues({ starts_at: '2060-02-30T09:00' }), offeringContext, now);
   assert.ok(malformed.errors.starts_at);
   const outOfRange = validateTrainingInput(offeringValues({ ends_at: '2201-01-01T09:00' }), offeringContext, now);
@@ -140,9 +142,11 @@ test('draft publication prerequisites warn immediately while already published r
   assert.ok(publishedCourse.errors.audience && publishedCourse.errors.category_id && publishedCourse.errors.outcomes);
   const draftOffering = validateTrainingInput(offeringValues({ delivery_mode: 'in_person', location: '', completion_requirements: '' }), offeringContext, now);
   assert.deepEqual(draftOffering.errors, {});
-  assert.ok(draftOffering.warnings.location && draftOffering.warnings.completion_requirements);
+  assert.ok(draftOffering.warnings.location);
+  assert.equal(draftOffering.warnings.completion_requirements, undefined);
   const publishedOffering = validateTrainingInput(offeringValues({ delivery_mode: 'in_person', location: '', completion_requirements: '' }), { ...offeringContext, offering: { ...parent, status: 'closed' } }, now);
-  assert.ok(publishedOffering.errors.location && publishedOffering.errors.completion_requirements);
+  assert.ok(publishedOffering.errors.location);
+  assert.equal(publishedOffering.errors.completion_requirements, undefined, 'completion requirements are optional even for a published offering');
   assert.equal(publishedOffering.bounds.location.required, true);
 });
 
