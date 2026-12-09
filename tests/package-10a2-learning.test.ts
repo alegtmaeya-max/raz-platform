@@ -128,6 +128,7 @@ test('result tables: summary, learner rows, per-question rate, anonymous rating 
     await asUser(db, 3, { aal: 'aal2' });
     let results = await rpc(db, 'activity_results($1,$2)', ['assignment', assignment]);
     assert.equal(results.summary.enrolled, 1);
+    assert.equal(results.learner_work, false);
     assert.equal(results.summary.submitted, 0);
     assert.equal(results.rows[0].status, 'not_submitted');
     assert.equal(results.full_score, 15);
@@ -141,6 +142,7 @@ test('result tables: summary, learner rows, per-question rate, anonymous rating 
     await asUser(db, 3, { aal: 'aal2' });
     results = await rpc(db, 'activity_results($1,$2)', ['assignment', assignment]);
     assert.equal(results.rows[0].status, 'awaiting');
+    assert.equal(results.learner_work, true);
     assert.equal(results.summary.awaiting, 1);
     await rpc(db, 'assignment_review($1,0,$2,12,$3,$4)', [first, 'graded', 'Good work overall', 'Initial review']);
     results = await rpc(db, 'activity_results($1,$2)', ['assignment', assignment]);

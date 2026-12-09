@@ -236,6 +236,25 @@ begin
 end;
 $$;
 
+-- The quiz workspace now also carries the version (for the edit form) and when the instructions last changed (for the learner's note).
+create or replace function private.assessment_workspace(target_offering uuid,learner_only boolean) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare editor boolean;own_id uuid;
+begin
+  if not private.subject_active() then raise exception 'Active session required' using errcode='42501';end if;
+  if learner_only is null then raise exception 'Viewer mode required' using errcode='22023';end if;
+  editor:=not learner_only and private.learning_editor(target_offering);
+  select id into own_id from public.enrollments where offering_id=target_offering and learner_id=auth.uid() and status in ('active','completed');
+  if not editor and own_id is null then raise exception 'Assessment access denied' using errcode='42501';end if;
+  return jsonb_build_object('can_edit',editor,
+    'assessments',coalesce((select jsonb_agg(jsonb_build_object('id',a.id,'title',a.title,'instructions',a.instructions,'duration_minutes',a.duration_minutes,'max_attempts',a.max_attempts,'pass_bps',a.pass_bps,'available_from',a.available_from,'available_until',a.available_until,'is_open',a.is_open,'version',a.version,'instructions_edited_at',a.instructions_edited_at,'learner_work',editor and exists(select 1 from private.learning_attempts w where w.assessment_id=a.id),
+      'question_count',jsonb_array_length(a.questions),'questions',case when editor then a.questions when exists(select 1 from private.learning_attempts t where t.assessment_id=a.id and t.enrollment_id=own_id and t.status='in_progress' and t.deadline>statement_timestamp()) then (select jsonb_agg(q.value-'correct' order by q.ordinality) from jsonb_array_elements(a.questions) with ordinality q) else '[]'::jsonb end) order by a.created_at,a.id)
+      from private.learning_assessments a where a.offering_id=target_offering and (editor or a.available_from<=statement_timestamp())),'[]'),
+    'attempts',coalesce((select jsonb_agg((to_jsonb(t)-'answers')||jsonb_build_object('status',case when t.status='in_progress' and t.deadline<=statement_timestamp() then 'expired' else t.status end,
+      'draft',case when not editor and t.enrollment_id=own_id and t.status='in_progress' and t.deadline>statement_timestamp() then (select jsonb_build_object('answers',d.answers,'version',d.version,'updated_at',d.updated_at) from private.learning_attempt_drafts d where d.attempt_id=t.id) else null end) order by t.started_at,t.id)
+      from private.learning_attempts t join private.learning_assessments a on a.id=t.assessment_id where a.offering_id=target_offering and (editor or t.enrollment_id=own_id)),'[]'));
+end;$$;
+
 -- One learner's state on one item. Used by the result tables and the learning report so both always agree.
 create function private.learning_cell(kind text,item uuid,enrollment uuid) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
@@ -277,6 +296,7 @@ begin
   if kind='feedback' then
     select * into f from private.learning_feedback_forms x where x.id=target_id;
     return jsonb_build_object('kind',kind,'id',f.id,'title',f.title,'question',f.question,'version',f.version,'enrolled',enrolled,'rows','[]'::jsonb,
+      'learner_work',exists(select 1 from private.learning_feedback_responses x where x.form_id=f.id),
       'summary',(select jsonb_build_object('enrolled',enrolled,'responses',count(*),'average',round(avg(r.rating),2),
         'distribution',jsonb_build_array(count(*) filter(where r.rating=1),count(*) filter(where r.rating=2),count(*) filter(where r.rating=3),count(*) filter(where r.rating=4),count(*) filter(where r.rating=5)))
         from private.learning_feedback_responses r where r.form_id=f.id));
@@ -290,7 +310,9 @@ begin
       'average',round(avg((c->>'score')::numeric) filter(where c->>'status'='approved'),2),
       'pass_rate',case when count(*) filter(where c->>'status'='approved')=0 then null else round(100.0*count(*) filter(where (c->>'passed')::boolean)/count(*) filter(where c->>'status'='approved'),1) end)
       into summary from jsonb_array_elements(rows) c;
-    return jsonb_build_object('kind',kind,'id',a.id,'title',a.title,'version',a.version,'full_score',a.max_score,'pass_score',a.pass_score,'enrolled',enrolled,'summary',summary,'rows',rows);
+    return jsonb_build_object('kind',kind,'id',a.id,'title',a.title,'version',a.version,'full_score',a.max_score,'pass_score',a.pass_score,'enrolled',enrolled,'summary',summary,'rows',rows,
+      'learner_work',exists(select 1 from private.learning_submissions x where x.assignment_id=a.id) or exists(select 1 from private.learning_assignment_drafts x where x.assignment_id=a.id)
+        or exists(select 1 from private.learning_files x where x.assignment_id=a.id));
   end if;
   select * into s from private.learning_assessments x where x.id=target_id;
   select jsonb_build_object('enrolled',enrolled,'submitted',count(*) filter(where c->>'status' in ('passed','failed')),'started',count(*) filter(where c->>'status'<>'not_started'),
@@ -302,7 +324,8 @@ begin
     from jsonb_array_elements(s.questions) with ordinality as qs(q,ord)
     cross join lateral(select count(*)::integer answered,count(*) filter(where (l.answers->>(qs.ord::integer-1))::integer=(qs.q->>'correct')::integer)::integer correct
       from (select distinct on (x.enrollment_id) x.answers from private.learning_attempts x where x.assessment_id=s.id and x.status='submitted' order by x.enrollment_id,x.attempt_number desc) l) counts;
-  return jsonb_build_object('kind',kind,'id',s.id,'title',s.title,'version',s.version,'full_score',jsonb_array_length(s.questions),'pass_bps',s.pass_bps,'enrolled',enrolled,'summary',summary,'rows',rows,'questions',questions);
+  return jsonb_build_object('kind',kind,'id',s.id,'title',s.title,'version',s.version,'full_score',jsonb_array_length(s.questions),'pass_bps',s.pass_bps,'enrolled',enrolled,'summary',summary,'rows',rows,'questions',questions,
+    'learner_work',exists(select 1 from private.learning_attempts x where x.assessment_id=s.id));
 end;$$;
 
 -- Learners × items (assignments and quizzes) with the attendance rate. Rating forms are anonymous and stay out.

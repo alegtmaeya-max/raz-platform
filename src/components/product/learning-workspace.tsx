@@ -1,6 +1,7 @@
 import { ActionForm } from './action-form';
 import { AttendanceSheet } from './attendance-sheet';
 import { saveMaterial } from '@/lib/product/actions';
+import { deleteMaterial,editMaterial } from '@/lib/product/activity-edit-actions';
 import { toMakkahInput } from '@/lib/training/validation';
 import { WindowFields } from '@/components/training/date-time-field';
 import { windowDefaults } from '@/lib/training/schedule-rules';
@@ -11,7 +12,7 @@ import { FileAttachments } from './file-attachments';
 import { MeetingLinksPanel } from './meeting-links';
 
 function MaterialForm({offering,material}:{offering:string;material?:LearningMaterial}) {
-  return <ActionForm action={saveMaterial} label={material?'حفظ نسخة المادة':'إضافة المادة'}>
+  return <ActionForm action={material?editMaterial:saveMaterial} label={material?'حفظ نسخة المادة':'إضافة المادة'}>
     <input type="hidden" name="offering_id" value={offering}/><input type="hidden" name="material_id" value={material?.id??''}/><input type="hidden" name="version" value={material?.version??0}/>
     <label>عنوان المادة<input name="title" required minLength={2} maxLength={180} defaultValue={material?.title??''}/></label>
     <label>محتوى المادة أو إرشاداتها<textarea name="body" maxLength={20000} rows={5} defaultValue={material?.body??''}/></label>
@@ -19,6 +20,7 @@ function MaterialForm({offering,material}:{offering:string;material?:LearningMat
     <p className="hint">استخدم رابطًا مصرحًا بمشاركته مع المتدربين. صلاحية الوصول في المصدر الخارجي تُدار لدى مزوده.</p>
     <WindowFields startName="available_from" endName="available_until" startLabel="بداية الإتاحة" endLabel="نهاية الإتاحة" endRequired={false} startDefault={material?toMakkahInput(material.available_from):windowDefaults(0).start} endDefault={material?toMakkahInput(material.available_until):''} endHint="اتركها فارغة لتبقى المادة متاحة دون موعد نهاية."/>
     <label className="product-check"><input type="checkbox" name="published" defaultChecked={material?.published??false}/>نشر المادة للمتدربين المسجلين خلال فترة الإتاحة</label>
+    {material&&<label>سبب التعديل<input name="reason" required minLength={3} maxLength={500} placeholder="مثل: تحديث الرابط أو تصحيح المحتوى"/></label>}
   </ActionForm>;
 }
 const minutes=(seconds:number)=>Math.round(seconds/60).toLocaleString('ar-SA');
@@ -30,7 +32,10 @@ export async function MaterialsPanel({offering,workspace}:{offering:string;works
       <h3>{material.title}</h3><p className="product-text">{material.body}</p>
       {material.url&&<a className="button secondary" href={material.url} target="_blank" rel="noopener noreferrer">فتح المصدر الخارجي</a>}
       <FileAttachments purpose="material" parent={material.id} files={files[i]} canUpload={workspace.can_edit} canRemove={workspace.can_edit} limit={10}/>
-      {workspace.can_edit&&<details><summary>تعديل المادة — {material.published?'منشورة':'غير منشورة'}</summary><MaterialForm key={material.version} offering={offering} material={material}/></details>}
+      {workspace.can_edit&&<details className="product-edit"><summary>تعديل المادة — {material.published?'منشورة':'غير منشورة'}</summary><MaterialForm key={material.version} offering={offering} material={material}/></details>}
+      {workspace.can_edit&&<details className="product-edit"><summary>حذف المادة</summary><p className="hint">تُخفى المادة عن الجميع، وتبقى نسخها وملفاتها محفوظة في السجل.</p>
+        <ActionForm action={deleteMaterial} label="تأكيد الحذف"><input type="hidden" name="offering_id" value={offering}/><input type="hidden" name="material_id" value={material.id}/><input type="hidden" name="version" value={material.version}/>
+          <label>سبب الحذف<input name="reason" required minLength={3} maxLength={500}/></label><label className="product-check"><input type="checkbox" name="confirmed" required/>أفهم أن المادة ستختفي من مساحة التعلم.</label></ActionForm></details>}
     </article>):<p>لا توجد مواد متاحة حاليًا.</p>}
     {workspace.can_edit&&<details className="product-add"><summary>＋ إضافة مادة تعليمية</summary><MaterialForm offering={offering}/><p className="hint">احفظ المادة أولًا ثم أرفق ملفاتها من بطاقتها.</p></details>}
   </section>;

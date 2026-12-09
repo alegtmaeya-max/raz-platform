@@ -41,7 +41,7 @@ function offeringForm(overrides: Record<string, string> = {}) {
 
 test('closing follows the start on the server even when the form carries a stale closing date', () => {
   const result = parseTrainingChange(offeringForm({ open_now: 'true', close_at_start: 'true', registration_opens_at: '2026-12-06T14:15', registration_closes_at: '2026-12-09T09:00' }), 'save', new Date(now));
-  assert.ok(result.params && 'payload' in result.params, result.error);
+  assert.ok(result.params && 'payload' in result.params, result.error ?? 'parse failed');
   const payload = result.params.payload as Record<string, string>;
   assert.equal(Date.parse(payload.registration_closes_at), Date.parse(payload.starts_at), 'closing equals the final start');
   assert.equal(Date.parse(payload.registration_opens_at), Math.floor(now / 60000) * 60000, 'opening is the moment of saving');
