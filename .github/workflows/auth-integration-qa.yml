@@ -15,15 +15,13 @@ concurrency:
 
 jobs:
   auth:
-    name: Supabase QA (${{ matrix.scope }}, disposable local stack) #${{ matrix.repeat }}
+    name: Supabase QA (${{ matrix.scope }}, disposable local stack)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         scope: [security, browser]
-        # DIAGNOSTIC ONLY (branch codex/ci-browser-stability-20261209): five independent runs on one commit.
-        repeat: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
     env:
       SUPABASE_TELEMETRY_DISABLED: '1'
       DO_NOT_TRACK: '1'
@@ -92,7 +90,7 @@ jobs:
       - name: Verify Auth lifecycle and enforce M2 security acceptance
         run: node scripts/check-auth-integration.mjs
       - name: Upload UI screenshots (synthetic fixtures)
-        if: always() && matrix.scope == 'browser' && matrix.repeat == 1
+        if: always() && matrix.scope == 'browser'
         uses: actions/upload-artifact@v4
         with:
           name: ui-screenshots
@@ -103,7 +101,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: auth-trace-${{ matrix.scope }}-${{ matrix.repeat }}
+          name: auth-trace-${{ matrix.scope }}
           path: ${{ runner.temp }}/auth-diagnostics.log
           if-no-files-found: ignore
           retention-days: 7
