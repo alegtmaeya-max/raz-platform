@@ -5,6 +5,7 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { GUARD_WIDTHS, layoutProblems } from './ui-layout-guard.mjs';
+import { setWhen } from './browser-fields.mjs';
 
 export async function captureScreenshots({ appOrigin, pageFor, course, offering }) {
   if (process.env.GITHUB_ACTIONS !== 'true') return;
@@ -82,10 +83,8 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering 
         const page = await pageFor('training', width);
         await page.setViewportSize({ width, height: 900 });
         await page.goto(`${appOrigin}/admin/training/courses/${course.id}/offerings/new`, { waitUntil: 'networkidle' });
-        await page.getByLabel('بداية الدفعة — التاريخ', { exact: true }).fill('2099-06-10');
-        await page.getByLabel('بداية الدفعة — الوقت', { exact: true }).selectOption('09:00');
-        await page.getByLabel('إغلاق التسجيل — التاريخ', { exact: true }).fill('2099-06-12');
-        await page.getByLabel('إغلاق التسجيل — الوقت', { exact: true }).selectOption('09:00');
+        await setWhen(page, 'بداية الدفعة', '2099-06-10', '09:00');
+        await setWhen(page, 'إغلاق التسجيل', '2099-06-12', '09:00');
         await page.getByLabel('إغلاق التسجيل — الوقت', { exact: true }).blur();
         await page.screenshot({ path: join(dir, `${width}-13c-date-field-error.png`), fullPage: true });
         console.log(`SHOT ${width}-13c-date-field-error`);

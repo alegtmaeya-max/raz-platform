@@ -1,12 +1,8 @@
 // Uses the guarded runner's actual Auth sessions, TLS trust and local traffic
 // confinement. Creates only synthetic fixtures in its disposable Supabase stack.
 import assert from 'node:assert/strict';
+import { setWhen } from './browser-fields.mjs';
 
-// Package 10a: dates are a date input plus a 15-minute time list (Makkah time), not one datetime-local input.
-async function setWhen(form, label, date, time) {
-  await form.getByLabel(`${label} — التاريخ`, { exact: true }).fill(date);
-  await form.getByLabel(`${label} — الوقت`, { exact: true }).selectOption(time);
-}
 export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eventually, course, trainer }) {
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
   assert.equal(process.env.RAZ_PRODUCT_MODULES_ENABLED, 'true');

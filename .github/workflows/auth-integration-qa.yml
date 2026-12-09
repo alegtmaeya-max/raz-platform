@@ -31,12 +31,14 @@ jobs:
       RAZ_AUTH_QA_SCOPE: ${{ matrix.scope }}
       # Enabled only in this disposable runner, never in the shared M2 preview.
       RAZ_PRODUCT_MODULES_ENABLED: 'true'
+      RAZ_AUTH_DIAG: '1'
     steps:
       - name: Set disposable runner paths
         run: |
           echo "RAZ_AUTH_QA_WORKDIR=$RUNNER_TEMP/raz-auth-qa" >> "$GITHUB_ENV"
           echo "RAZ_AUTH_QA_STATUS_FILE=$RUNNER_TEMP/raz-auth-qa/status.json" >> "$GITHUB_ENV"
           echo "RAZ_SCREENSHOT_DIR=$RUNNER_TEMP/raz-screenshots" >> "$GITHUB_ENV"
+          echo "RAZ_AUTH_DIAG_FILE=$RUNNER_TEMP/auth-diagnostics.log" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -95,6 +97,14 @@ jobs:
           path: ${{ runner.temp }}/raz-screenshots
           if-no-files-found: ignore
           retention-days: 14
+      - name: Upload Auth trace (no tokens)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: auth-trace-${{ matrix.scope }}
+          path: ${{ runner.temp }}/auth-diagnostics.log
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Remove disposable stack and generated credentials
         if: always()
         run: |
