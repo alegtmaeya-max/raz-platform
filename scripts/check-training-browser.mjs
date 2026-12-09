@@ -259,13 +259,6 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       await other.goto(`${appOrigin}/trainer/offerings/${offering.id}`);
       await other.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
     });
-    // Package 10a: a trainer of an offering cannot enrol in it; the enrolment page says so and offers the trainer space instead.
-    await caseOf('trainer-cannot-enroll-in-own-offering', async () => {
-      const assigned = await pageFor('trainer');
-      await assigned.goto(`${appOrigin}/enroll/${offering.id}`);
-      await assigned.getByText('أنت مدرب هذه الدفعة ولا يمكنك التسجيل فيها كمتدرب.', { exact: false }).first().waitFor();
-      assert.equal(await assigned.getByRole('button', { name: 'تأكيد التسجيل المجاني', exact: true }).count(), 0);
-    });
     // Package 9: «ملفي الشخصي» shows each account only its own sections; the page list matches the sidebar; edits are saved by the database functions.
     const sidebarLabels = async role => {
       const workspace = await pageFor(role);

@@ -40,6 +40,12 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
   const learner = await pageFor('lifecycle', 360);
   const staff = await pageFor('training');
   const reviewer = await pageFor('trainer');
+  // Package 10a: a trainer of a published offering cannot enrol in it; the page says so and offers no enrolment button.
+  await caseOf('product-trainer-cannot-enroll-in-own-offering', async () => {
+    await reviewer.goto(`${appOrigin}/enroll/${offering.id}`);
+    await reviewer.getByText('أنت مدرب هذه الدفعة ولا يمكنك التسجيل فيها كمتدرب.', { exact: false }).first().waitFor();
+    assert.equal(await reviewer.getByRole('button', { name: 'تأكيد التسجيل المجاني', exact: true }).count(), 0);
+  });
   const learn = `/my-courses/${offering.id}/learn`;
   const operations = `/admin/operations/${offering.id}`;
   const answer = 'إجابة تجريبية محفوظة ثم مقدمة للمراجعة.';
