@@ -128,7 +128,10 @@ test('the export carries the same filters as the list, is audited with them, and
   try {
     await population(f);
     await admin(f);
-    const rows = await rpc(f.db, 'learners_export($1,$2,$3,$4)', ['', null, f.offering.id, 'active']);
+    const exported = await rpc(f.db, 'learners_export($1,$2,$3,$4)', ['', null, f.offering.id, 'active']);
+    const rows = exported.rows;
+    assert.equal(exported.truncated, false);
+    assert.equal(exported.total, 2);
     assert.equal(rows.length, (await list(f, { offering_filter: f.offering.id, status_filter: 'active' })).total);
     assert.equal(rows.length, 2);
     await f.db.exec('reset role');
@@ -137,8 +140,50 @@ test('the export carries the same filters as the list, is audited with them, and
     assert.equal(logged[0].details.rows, 2);
     assert.equal(logged[0].details.offering_id, f.offering.id);
     assert.equal(logged[0].details.status, 'active');
+    assert.equal(logged[0].details.truncated, false);
     await admin(f);
     for (let i = 0; i < 4; i++) await rpc(f.db, 'learners_export()');
     await assert.rejects(rpc(f.db, 'learners_export()'), { code: 'PT429' });
+  } finally { await f.db.close(); }
+});
+
+test('a staff member or trainer who is enrolled in a course is listed with their role; one who is not enrolled stays out', async () => {
+  const f = await productFixture();
+  try {
+    await population(f);
+    await f.db.exec('reset role');
+    await f.db.query("insert into public.enrollments(learner_id,offering_id,status) values($1,$2,'active')", [userId(3), f.offering.id]);
+    await admin(f);
+    const all = await list(f);
+    assert.equal(all.total, 7, 'six trainees plus the enrolled trainer');
+    const staff = all.learners.filter((l: { staff_roles: string[] }) => l.staff_roles.length > 0);
+    assert.deepEqual(staff.map((l: { user_id: string; staff_roles: string[] }) => [l.user_id, l.staff_roles]), [[userId(3), ['trainer']]]);
+    assert.ok(all.learners.every((l: { user_id: string }) => ![1, 2].map(userId).includes(l.user_id)), 'staff with no enrolment are still not listed');
+    assert.equal((await list(f, { offering_filter: f.offering.id })).total, 4, 'the enrolled trainer is found through the offering filter too');
+    const detail = await rpc(f.db, 'learner_detail($1)', [userId(3)]);
+    assert.deepEqual(detail.profile.staff_roles, ['trainer']);
+    assert.equal(detail.enrollments.length, 1);
+    await assert.rejects(rpc(f.db, 'learner_detail($1)', [userId(2)]), { code: '22023' }, 'an administrator with no enrolment is not a learner');
+    const exported = await rpc(f.db, 'learners_export()');
+    assert.ok(exported.rows.some((r: { user_id: string; staff_roles: string[] }) => r.user_id === userId(3) && r.staff_roles[0] === 'trainer'));
+  } finally { await f.db.close(); }
+});
+
+test('an export that hits the cap says so, in the result and in the audit', async () => {
+  const f = await productFixture();
+  try {
+    await population(f);
+    await f.db.exec('reset role');
+    await f.db.exec("create or replace function private.learners_export_cap() returns integer language sql immutable set search_path='' as $$select 3$$");
+    await admin(f);
+    const exported = await rpc(f.db, 'learners_export()');
+    assert.equal(exported.rows.length, 3);
+    assert.equal(exported.total, 6);
+    assert.equal(exported.truncated, true);
+    await f.db.exec('reset role');
+    const logged = (await f.db.query<{ details: Record<string, unknown> }>("select details from private.audit_events where action='learners.export'")).rows;
+    assert.equal(logged[0].details.truncated, true);
+    assert.equal(logged[0].details.total, 6);
+    assert.equal(logged[0].details.rows, 3);
   } finally { await f.db.close(); }
 });

@@ -23,5 +23,9 @@ test('the CSV has a BOM, quoted cells and neutralised formulas', () => {
   assert.ok(csv.startsWith('﻿'));
   const lines = csv.trim().split('\r\n');
   assert.equal(lines.length, 2);
-  assert.match(lines[1], /^"'=cmd\|x","a@b.sa","","نشط","2026-12-01","","2","1"$/);
+  assert.match(lines[1], /^"متدرب","'=cmd\|x","a@b.sa","","نشط","2026-12-01","","2","1"$/);
+  const staff = learnersCsv([{ staff_roles: ['trainer'], full_name: 'م', email: null, phone: null, status: 'active', created_at: '2026-12-01T10:00:00Z', last_sign_in_at: null, enrollments: 1, certificates: 0 }]);
+  assert.match(staff.split('\r\n')[1], /^"فريق العمل: مدرب","م"/);
+  const capped = learnersCsv([{ full_name: 'م', email: null, phone: null, status: 'active', created_at: '2026-12-01T10:00:00Z', last_sign_in_at: null, enrollments: 0, certificates: 0 }], 9000).trim().split('\r\n');
+  assert.match(capped[capped.length - 1], /مقتطع عند 1 صف من أصل 9000/);
 });

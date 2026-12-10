@@ -13,6 +13,9 @@ export async function GET(request: Request) {
   const search = parseLearnerSearch(Object.fromEntries(new URL(request.url).searchParams));
   const { data, error } = await access.db.rpc('learners_export', { search_text: search.q, course_filter: search.course || null, offering_filter: search.offering || null, status_filter: search.status });
   if (error) return new Response(error.code === 'PT429' ? 'too many exports' : 'export failed', { status: error.code === 'PT429' ? 429 : error.code === '42501' ? 403 : 500, headers });
+  const result = (data ?? {}) as { rows?: unknown; total?: number; truncated?: boolean };
+  const rows = Array.isArray(result.rows) ? result.rows : [];
+  const truncated = result.truncated === true;
   const stamp = new Date().toISOString().slice(0, 10);
-  return new Response(learnersCsv(Array.isArray(data) ? data : []), { headers: { ...headers, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="learners-${stamp}.csv"`, 'X-Content-Type-Options': 'nosniff' } });
+  return new Response(learnersCsv(rows, truncated ? Number(result.total) || undefined : undefined), { headers: { ...headers, 'X-Export-Truncated': truncated ? 'true' : 'false', 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="learners-${stamp}.csv"`, 'X-Content-Type-Options': 'nosniff' } });
 }

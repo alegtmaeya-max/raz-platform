@@ -227,6 +227,7 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     assert.equal(csv.status(), 200);
     assert.match(csv.headers()['content-type'] ?? '', /text\/csv/);
     assert.match(await csv.text(), /متدرب اختبار التعلم/);
+    assert.equal(csv.headers()['x-export-truncated'], 'false');
     await staff.goto(`${appOrigin}/admin/learners?q=${encodeURIComponent('اختبار التعلم')}`);
     await staff.locator('article').filter({ hasText: 'متدرب اختبار التعلم' }).getByRole('link', { name: 'متدرب اختبار التعلم' }).click();
     await staff.getByRole('heading', { level: 2, name: 'التسجيلات', exact: true }).waitFor();

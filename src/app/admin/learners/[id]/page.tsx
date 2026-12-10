@@ -3,13 +3,13 @@ import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/access/server';
 import { makkahDate } from '@/components/training/display';
 import { UUID_PATTERN } from '@/lib/training/validation';
-import { ENROLLMENT_LABELS } from '@/lib/learners/input';
+import { ENROLLMENT_LABELS, staffRolesLabel } from '@/lib/learners/input';
 import '@/components/users/user-admin.css';
 export const metadata = { title: 'متدرب' };
 export const dynamic = 'force-dynamic';
 type Cell = { status: string; attempts?: number; score?: number | null; full?: number | null; passed?: boolean | null; last_at?: string | null };
 type Detail = {
-  profile: { id: string; full_name: string | null; email: string | null; phone: string | null; status: string; created_at: string; last_sign_in_at: string | null };
+  profile: { staff_roles: string[]; id: string; full_name: string | null; email: string | null; phone: string | null; status: string; created_at: string; last_sign_in_at: string | null };
   enrollments: Array<{ id: string; status: string; created_at: string; offering_id: string; course_title: string; starts_at: string; ends_at: string;
     attendance: Array<{ session_id: string; title: string; starts_at: string; ends_at: string; recorded: boolean; attended_seconds: number; scheduled_seconds: number }>;
     assignments: Array<{ id: string; title: string; full: number; cell: Cell }>; assessments: Array<{ id: string; title: string; cell: Cell }>;
@@ -32,7 +32,7 @@ export default async function LearnerPage({ params }: { params: Promise<{ id: st
   if (error || !detail?.profile) throw new Error('Learner could not be loaded');
   const { profile } = detail;
   return <><div className="page-heading"><span className="eyebrow"><Link href="/admin/learners">المتدربون</Link></span><h1>{profile.full_name || 'حساب دون اسم'}</h1>
-    <p>{profile.email ? <bdi>{profile.email}</bdi> : 'لا بريد'}{profile.phone ? <> · <bdi>{profile.phone}</bdi></> : null} · {profile.status === 'active' ? 'نشط' : 'معطّل'}
+    <p>{profile.email ? <bdi>{profile.email}</bdi> : 'لا بريد'}{profile.phone ? <> · <bdi>{profile.phone}</bdi></> : null} · {profile.status === 'active' ? 'نشط' : 'معطّل'}{profile.staff_roles.length > 0 ? ` · فريق العمل: ${staffRolesLabel(profile.staff_roles)}` : ''}
       {' · '}{profile.last_sign_in_at ? `آخر دخول: ${makkahDate(profile.last_sign_in_at)}` : 'لم يدخل بعد'}</p></div>
     <p><Link className="button secondary" href={`/admin/users/${profile.id}`}>إدارة الحساب</Link></p>
     <section className="panel" aria-labelledby="enrollments-h"><h2 id="enrollments-h">التسجيلات</h2>

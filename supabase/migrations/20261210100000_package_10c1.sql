@@ -1,8 +1,9 @@
 -- Package 10c-1: «المتدربون» in administration.
---   * learners_list: every trainee account (no staff role), keyset (cursor) pagination, search by name/e-mail/phone, filters by course, offering and
+--   * learners_list: every trainee account, plus any staff member or trainer who is enrolled in a course (shown with a role badge); keyset (cursor) pagination, search by name/e-mail/phone, filters by course, offering and
 --     enrolment status; columns: enrolments, last activity, issued certificates. Permission registrations.manage, checked inside.
 --   * learner_detail: one trainee with the enrolments, attendance per session, quizzes and assignments, certificates and support tickets.
---   * learners_export: the CSV of the current list with the same filters; audited, rate limited (like the users export).
+--   * learners_export: the CSV of the current list with the same filters; audited, rate limited (like the users export), capped at 5000 rows
+--     and says when the cap left rows out (truncated).
 -- Forward-only. Nothing existing is replaced.
 begin;
 
@@ -17,7 +18,8 @@ begin
     select s.user_id,lower(coalesce(p.full_name,'')),p.full_name,s.created_at
     from private.access_subjects s join public.profiles p on p.id=s.user_id join auth.users u on u.id=s.user_id
     where u.deleted_at is null
-      and not exists(select 1 from private.staff_role_grants g where g.user_id=s.user_id and g.revoked_at is null)
+      and (not exists(select 1 from private.staff_role_grants g where g.user_id=s.user_id and g.revoked_at is null)
+        or exists(select 1 from public.enrollments se where se.learner_id=s.user_id))
       and (clean_search='' or p.full_name ilike search_pattern escape E'\\' or u.email ilike search_pattern escape E'\\'
         or p.phone ilike search_pattern escape E'\\' or u.phone ilike search_pattern escape E'\\' or s.user_id::text=lower(clean_search))
       and ((course_filter is null and offering_filter is null and status_filter='') or exists(
@@ -25,6 +27,9 @@ begin
         where e.learner_id=s.user_id and (course_filter is null or o.course_id=course_filter)
           and (offering_filter is null or e.offering_id=offering_filter) and (status_filter='' or e.status=status_filter)));
 end;$$;
+
+-- The export cap lives in one place (so it is easy to see and to test).
+create function private.learners_export_cap() returns integer language sql immutable set search_path='' as $$select 5000$$;
 
 create function private.learners_valid_filters(search_text text,course_filter uuid,offering_filter uuid,status_filter text) returns boolean
 language sql immutable set search_path='' as $$
@@ -50,6 +55,7 @@ begin
   select (select count(*) from page)>page_size,
     coalesce((select jsonb_agg(to_jsonb(x) order by x.sort_name,x.user_id) from (
       select pg.user_id,pg.sort_name,p.full_name,u.email::text as email,coalesce(nullif(p.phone,''),u.phone::text) as phone,s.status,u.last_sign_in_at,
+        (select coalesce(array_agg(g.role_name order by g.role_name),'{}'::text[]) from private.staff_role_grants g where g.user_id=pg.user_id and g.revoked_at is null) as staff_roles,
         (select count(*)::integer from public.enrollments e where e.learner_id=pg.user_id) as enrollments,
         (select count(*)::integer from private.certificates c join public.enrollments e on e.id=c.enrollment_id where e.learner_id=pg.user_id and c.status='issued') as certificates,
         nullif(greatest(u.last_sign_in_at,
@@ -73,11 +79,13 @@ declare result jsonb;
 begin
   if not private.has_permission('registrations.manage') then raise exception 'Administrative access denied' using errcode='42501'; end if;
   if target is null or not exists(select 1 from private.access_subjects s join auth.users u on u.id=s.user_id where s.user_id=target and u.deleted_at is null)
-    or exists(select 1 from private.staff_role_grants g where g.user_id=target and g.revoked_at is null) then
+    or (exists(select 1 from private.staff_role_grants g where g.user_id=target and g.revoked_at is null)
+      and not exists(select 1 from public.enrollments se where se.learner_id=target)) then
     raise exception 'Learner unavailable' using errcode='22023'; end if;
   select jsonb_build_object(
     'profile',(select jsonb_build_object('id',s.user_id,'full_name',p.full_name,'email',u.email::text,'phone',coalesce(nullif(p.phone,''),u.phone::text),
-        'status',s.status,'created_at',s.created_at,'last_sign_in_at',u.last_sign_in_at)
+        'status',s.status,'created_at',s.created_at,'last_sign_in_at',u.last_sign_in_at,
+        'staff_roles',(select coalesce(array_agg(g.role_name order by g.role_name),'{}'::text[]) from private.staff_role_grants g where g.user_id=s.user_id and g.revoked_at is null))
       from private.access_subjects s join public.profiles p on p.id=s.user_id join auth.users u on u.id=s.user_id where s.user_id=target),
     'enrollments',coalesce((select jsonb_agg(jsonb_build_object(
         'id',e.id,'status',e.status,'created_at',e.created_at,'offering_id',o.id,'course_title',c.title,'starts_at',o.starts_at,'ends_at',o.ends_at,
@@ -101,7 +109,7 @@ end;$$;
 
 create function private.learners_export(search_text text default '',course_filter uuid default null,offering_filter uuid default null,status_filter text default '') returns jsonb
 language plpgsql volatile security definer set search_path='' as $$
-declare rows_json jsonb; exported integer;
+declare rows_json jsonb; exported integer; total_rows bigint;
 begin
   if not private.has_permission('registrations.manage') then raise exception 'Administrative access denied' using errcode='42501'; end if;
   if not private.learners_valid_filters(search_text,course_filter,offering_filter,status_filter) then raise exception 'Invalid export request' using errcode='22023'; end if;
@@ -109,15 +117,18 @@ begin
     raise exception 'Export temporarily limited' using errcode='PT429'; end if;
   select coalesce(jsonb_agg(to_jsonb(x) order by x.sort_name,x.user_id),'[]') into rows_json from (
     select m.user_id,m.sort_name,m.full_name,u.email::text as email,coalesce(nullif(p.phone,''),u.phone::text) as phone,s.status,s.created_at,u.last_sign_in_at,
+      (select coalesce(array_agg(g.role_name order by g.role_name),'{}'::text[]) from private.staff_role_grants g where g.user_id=m.user_id and g.revoked_at is null) as staff_roles,
       (select count(*)::integer from public.enrollments e where e.learner_id=m.user_id) as enrollments,
       (select count(*)::integer from private.certificates c join public.enrollments e on e.id=c.enrollment_id where e.learner_id=m.user_id and c.status='issued') as certificates
     from private.learner_matches(search_text,course_filter,offering_filter,status_filter) m
     join public.profiles p on p.id=m.user_id join private.access_subjects s on s.user_id=m.user_id join auth.users u on u.id=m.user_id
-    order by m.sort_name,m.user_id limit 5000) x;
+    order by m.sort_name,m.user_id limit private.learners_export_cap()) x;
   exported:=jsonb_array_length(rows_json);
-  perform private.write_audit('learners.export',null,'تصدير قائمة المتدربين',jsonb_build_object('rows',exported,'search',nullif(btrim(search_text),''),
-    'course_id',course_filter,'offering_id',offering_filter,'status',nullif(status_filter,'')));
-  return rows_json;
+  select count(*) into total_rows from private.learner_matches(search_text,course_filter,offering_filter,status_filter);
+  -- The cap is never silent: the result says whether rows were left out, and the audit records it.
+  perform private.write_audit('learners.export',null,'تصدير قائمة المتدربين',jsonb_build_object('rows',exported,'total',total_rows,'truncated',total_rows>exported,
+    'search',nullif(btrim(search_text),''),'course_id',course_filter,'offering_id',offering_filter,'status',nullif(status_filter,'')));
+  return jsonb_build_object('rows',rows_json,'total',total_rows,'truncated',total_rows>exported);
 end;$$;
 
 create function public.learners_list(search_text text default '',course_filter uuid default null,offering_filter uuid default null,status_filter text default '',
@@ -127,7 +138,7 @@ create function public.learner_detail(target uuid) returns jsonb language sql st
 create function public.learners_export(search_text text default '',course_filter uuid default null,offering_filter uuid default null,status_filter text default '')
   returns jsonb language sql volatile set search_path='' as $$select private.learners_export(search_text,course_filter,offering_filter,status_filter);$$;
 
-revoke all on function private.learner_matches(text,uuid,uuid,text),private.learners_valid_filters(text,uuid,uuid,text),
+revoke all on function private.learners_export_cap(),private.learner_matches(text,uuid,uuid,text),private.learners_valid_filters(text,uuid,uuid,text),
   private.learners_list(text,uuid,uuid,text,text,uuid,integer),private.learner_detail(uuid),private.learners_export(text,uuid,uuid,text),
   public.learners_list(text,uuid,uuid,text,text,uuid,integer),public.learner_detail(uuid),public.learners_export(text,uuid,uuid,text) from public,anon,authenticated,service_role;
 grant execute on function private.learners_list(text,uuid,uuid,text,text,uuid,integer),private.learner_detail(uuid),private.learners_export(text,uuid,uuid,text),

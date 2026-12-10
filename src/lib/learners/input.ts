@@ -1,7 +1,11 @@
 import { UUID_PATTERN } from '@/lib/training/validation';
 import { csvCell } from '@/lib/product/report';
+import { ROLE_LABELS, isStaffRole } from '@/lib/access/types';
 
 export const LEARNER_PAGE_SIZE = 25;
+export const LEARNER_EXPORT_CAP = 5000;
+/** «موظف · مدرب» for a staff member who is also enrolled; empty for an ordinary trainee. */
+export const staffRolesLabel = (roles: readonly string[] | null | undefined): string => (roles ?? []).map(role => (isStaffRole(role) ? ROLE_LABELS[role] : role)).join('، ');
 export const ENROLLMENT_LABELS: Record<string, string> = { pending: 'بانتظار التأكيد', active: 'نشط', completed: 'أتمّ الدورة', cancelled: 'ملغى' };
 export const ENROLLMENT_STATUS_OPTIONS: Array<[string, string]> = [['', 'كل الحالات'], ['pending', 'بانتظار التأكيد'], ['active', 'نشط'], ['completed', 'أتمّ الدورة'], ['cancelled', 'ملغى']];
 export type LearnerSearch = { q: string; course: string; offering: string; status: string; cursor: { name: string; id: string } | null };
@@ -39,10 +43,12 @@ export function learnerHref(search: Partial<LearnerSearch>, path = '/admin/learn
   return text ? `${path}?${text}` : path;
 }
 
-export type LearnerExportRow = { full_name: string | null; email: string | null; phone: string | null; status: string; created_at: string; last_sign_in_at: string | null; enrollments: number; certificates: number };
+export type LearnerExportRow = { staff_roles?: string[]; full_name: string | null; email: string | null; phone: string | null; status: string; created_at: string; last_sign_in_at: string | null; enrollments: number; certificates: number };
 /** UTF-8 with a byte-order mark (Excel), every cell quoted, formula prefixes neutralised by csvCell. */
-export function learnersCsv(rows: LearnerExportRow[]): string {
-  const header = ['الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'حالة الحساب', 'تاريخ التسجيل في المنصة', 'آخر دخول', 'عدد التسجيلات', 'الشهادات الصادرة'];
-  const lines = rows.map(r => [r.full_name ?? '', r.email ?? '', r.phone ?? '', r.status === 'active' ? 'نشط' : 'معطّل', r.created_at?.slice(0, 10) ?? '', r.last_sign_in_at?.slice(0, 10) ?? '', r.enrollments, r.certificates]);
-  return '﻿' + [header, ...lines].map(line => line.map(cell => csvCell(cell ?? '')).join(',')).join('\r\n') + '\r\n';
+export function learnersCsv(rows: LearnerExportRow[], truncatedFrom?: number): string {
+  const header = ['نوع الحساب', 'الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'حالة الحساب', 'تاريخ التسجيل في المنصة', 'آخر دخول', 'عدد التسجيلات', 'الشهادات الصادرة'];
+  const lines = rows.map(r => [staffRolesLabel(r.staff_roles) ? `فريق العمل: ${staffRolesLabel(r.staff_roles)}` : 'متدرب', r.full_name ?? '', r.email ?? '', r.phone ?? '', r.status === 'active' ? 'نشط' : 'معطّل', r.created_at?.slice(0, 10) ?? '', r.last_sign_in_at?.slice(0, 10) ?? '', r.enrollments, r.certificates]);
+  // The cap is never silent: a last line says how many rows exist and that the file stops at the cap.
+  const note = truncatedFrom && truncatedFrom > rows.length ? [[`تنبيه: الملف مقتطع عند ${rows.length} صف من أصل ${truncatedFrom}. ضيّق التصفية ثم صدّر مرة أخرى.`]] : [];
+  return '﻿' + [header, ...lines, ...note].map(line => line.map(cell => csvCell(cell ?? '')).join(',')).join('\r\n') + '\r\n';
 }

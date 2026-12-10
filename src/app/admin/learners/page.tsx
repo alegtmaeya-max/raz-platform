@@ -1,11 +1,11 @@
 import Link from 'next/link';
 import { requireStaff } from '@/lib/access/server';
 import { makkahDate } from '@/components/training/display';
-import { ENROLLMENT_STATUS_OPTIONS, LEARNER_PAGE_SIZE, learnerHref, parseLearnerSearch } from '@/lib/learners/input';
+import { ENROLLMENT_STATUS_OPTIONS, LEARNER_EXPORT_CAP, LEARNER_PAGE_SIZE, learnerHref, parseLearnerSearch, staffRolesLabel } from '@/lib/learners/input';
 import '@/components/users/user-admin.css';
 export const metadata = { title: 'المتدربون' };
 export const dynamic = 'force-dynamic';
-type Row = { user_id: string; sort_name: string; full_name: string | null; email: string | null; phone: string | null; status: string; last_sign_in_at: string | null; enrollments: number; certificates: number; last_activity: string | null };
+type Row = { staff_roles: string[]; user_id: string; sort_name: string; full_name: string | null; email: string | null; phone: string | null; status: string; last_sign_in_at: string | null; enrollments: number; certificates: number; last_activity: string | null };
 type Result = { learners: Row[]; total: number; has_more: boolean; next: { name: string; id: string } | null; options: { courses: Array<{ id: string; title: string }>; offerings: Array<{ id: string; course_id: string; title: string; starts_at: string }> } };
 
 export default async function LearnersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -20,8 +20,9 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
   const offerings = search.course ? result.options.offerings.filter(o => o.course_id === search.course) : result.options.offerings;
   const reset = { ...search, cursor: null };
   return <><div className="page-heading"><span className="eyebrow">التسجيل والمتدربون</span><h1>المتدربون</h1>
-    <p>كل حسابات المتدربين. ابحث بالاسم أو البريد أو الجوال، وصفِّ بالدورة أو الدفعة أو حالة التسجيل، وافتح المتدرب لترى كل ما يخصه.</p></div>
+    <p>كل حسابات المتدربين، ومعهم أي عضو في الفريق (مدرب أو غيره) مسجَّل في دورة. ابحث بالاسم أو البريد أو الجوال، وصفِّ بالدورة أو الدفعة أو حالة التسجيل، وافتح المتدرب لترى كل ما يخصه.</p></div>
     <div className="actions"><a className="button secondary" href={learnerHref(reset, '/admin/learners/export')}>تصدير القائمة الحالية CSV</a></div>
+    {result.total > LEARNER_EXPORT_CAP && <p className="hint" role="note">القائمة تضم {number(result.total)} حسابًا، والتصدير يتوقف عند {number(LEARNER_EXPORT_CAP)} صف؛ ضيّق التصفية ليشمل التصدير كل ما تحتاجه.</p>}
     <form className="panel user-filters" action="/admin/learners" method="get" aria-label="تصفية المتدربين">
       <div><label htmlFor="learner-q">الاسم أو البريد أو الجوال</label><input id="learner-q" type="search" name="q" dir="auto" defaultValue={search.q} maxLength={160} /></div>
       <div><label htmlFor="learner-course">الدورة</label><select id="learner-course" name="course" defaultValue={search.course}><option value="">كل الدورات</option>
@@ -38,7 +39,7 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
       <h2><Link className="user-link" href={`/admin/learners/${l.user_id}`}>{l.full_name || 'حساب دون اسم'}</Link></h2>
       <p>{l.email ? <bdi>{l.email}</bdi> : 'لا بريد'}{l.phone ? <> · <bdi>{l.phone}</bdi></> : null}</p>
       <div className="user-meta"><span className={`role-badge ${l.status === 'active' ? '' : 'disabled'}`}>{l.status === 'active' ? 'نشط' : 'معطّل'}</span>
-        <span className="role-badge">التسجيلات: {number(l.enrollments)}</span><span className="role-badge">الشهادات: {number(l.certificates)}</span>
+        {l.staff_roles.length > 0 && <span className="role-badge">فريق العمل · {staffRolesLabel(l.staff_roles)}</span>}<span className="role-badge">التسجيلات: {number(l.enrollments)}</span><span className="role-badge">الشهادات: {number(l.certificates)}</span>
         <span className="hint">{l.last_activity ? `آخر نشاط: ${makkahDate(l.last_activity)}` : 'لا نشاط بعد'}</span></div>
     </article>)}</div>
     <nav className="actions" aria-label="الصفحات">
