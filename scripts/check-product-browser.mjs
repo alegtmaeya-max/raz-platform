@@ -211,6 +211,38 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
       await denied.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
     } finally { await denied.close(); }
   });
+  // Package 10c-1: the administrator's «المتدربون» section: list, search, filters, learner page, offering link, audited CSV, denied to others.
+  await caseOf('product-admin-learners-list-detail-and-export', async () => {
+    await staff.goto(`${appOrigin}/admin/learners`);
+    await staff.getByRole('heading', { level: 1, name: 'المتدربون', exact: true }).waitFor();
+    const card = staff.locator('article').filter({ hasText: 'متدرب اختبار التعلم' });
+    await card.waitFor();
+    await card.getByText('التسجيلات:', { exact: false }).waitFor();
+    await staff.getByLabel('الاسم أو البريد أو الجوال').fill('لا أحد بهذا الاسم');
+    await staff.getByRole('button', { name: 'بحث', exact: true }).click();
+    await staff.getByText('لا توجد نتائج.', { exact: true }).waitFor();
+    await staff.goto(`${appOrigin}/admin/learners?offering=${offering.id}&status=active&q=${encodeURIComponent('اختبار التعلم')}`);
+    await staff.locator('article').filter({ hasText: 'متدرب اختبار التعلم' }).waitFor();
+    const csv = await staff.request.get(`${appOrigin}/admin/learners/export?offering=${offering.id}&q=${encodeURIComponent('اختبار التعلم')}`);
+    assert.equal(csv.status(), 200);
+    assert.match(csv.headers()['content-type'] ?? '', /text\/csv/);
+    assert.match(await csv.text(), /متدرب اختبار التعلم/);
+    await staff.goto(`${appOrigin}/admin/learners?q=${encodeURIComponent('اختبار التعلم')}`);
+    await staff.locator('article').filter({ hasText: 'متدرب اختبار التعلم' }).getByRole('link', { name: 'متدرب اختبار التعلم' }).click();
+    await staff.getByRole('heading', { level: 2, name: 'التسجيلات', exact: true }).waitFor();
+    await staff.getByRole('heading', { level: 2, name: 'تذاكر الدعم', exact: true }).waitFor();
+    await staff.getByRole('heading', { level: 4, name: 'الحضور' }).first().waitFor();
+    await staff.goto(`${appOrigin}/admin/training/offerings/${offering.id}`);
+    await staff.getByRole('link', { name: 'عرض المتدربين', exact: true }).click();
+    await staff.waitForURL(`**/admin/learners?offering=${offering.id}`);
+    const audit = await pageFor('admin');
+    try { await audit.goto(`${appOrigin}/admin/audit`); await audit.getByText('تصدير قائمة المتدربين', { exact: false }).first().waitFor(); } finally { await audit.close(); }
+    const denied = await pageFor('unassigned');
+    try {
+      const blocked = await denied.request.get(`${appOrigin}/admin/learners/export`);
+      assert.ok([401, 403].includes(blocked.status()), `status ${blocked.status()}`);
+    } finally { await denied.close(); }
+  });
   await caseOf('product-unassigned-trainer-and-unenrolled-account-denied', async () => {
     const denied = await pageFor('unassigned');
     await denied.goto(trainerAssignment());
