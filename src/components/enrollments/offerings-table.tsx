@@ -21,10 +21,10 @@ export function OfferingsTable({ rows, serverNow, caption, courseColumn = true }
     <thead><tr>{courseColumn && <th scope="col">الدورة</th>}<th scope="col">المدرب</th><th scope="col">الموعد</th><th scope="col">الحالة</th><th scope="col">المقاعد</th><th scope="col">الإشغال</th>
       <th scope="col">حالة التسجيل</th><th scope="col">المسجلون</th><th scope="col">الجلسات</th><th scope="col">متوسط الحضور</th><th scope="col">الشهادات</th></tr></thead>
     <tbody>{rows.map(r => <tr key={r.id} data-registration={r.registration_state}>
-      {courseColumn && <th scope="row" data-label="الدورة"><Link className="user-link" href={`/admin/enrollments/${r.id}`}>{r.course_title}</Link>
-        <Link className="hint" href={`/admin/training/offerings/${r.id}`}>إدارة الدفعة</Link></th>}
+      {courseColumn && <th scope="row" data-label="الدورة"><div className="cell-links"><Link className="cell-link" href={`/admin/enrollments/${r.id}`}>{r.course_title}</Link>
+        <Link className="cell-link cell-link-sub" href={`/admin/training/offerings/${r.id}`}>إدارة الدفعة</Link></div></th>}
       <td data-label="المدرب">{r.trainers || <span className="hint">لا مدرب</span>}</td>
-      <td data-label="الموعد">{makkahDate(r.starts_at)}<br /><span className="hint">إلى {makkahDate(r.ends_at)}</span>{!courseColumn && <><br /><Link className="hint" href={`/admin/enrollments/${r.id}`}>تقرير الدفعة</Link></>}</td>
+      <td data-label="الموعد"><div className="cell-links"><span>{makkahDate(r.starts_at)}</span><span className="hint">إلى {makkahDate(r.ends_at)}</span>{!courseColumn && <Link className="cell-link cell-link-sub" href={`/admin/enrollments/${r.id}`}>تقرير الدفعة</Link>}</div></td>
       <td data-label="الحالة">{PHASE_LABELS[r.phase] ?? r.phase}</td>
       <td data-label="المقاعد">{n(r.capacity)} / {n(r.occupied)} / {n(r.remaining)}<br /><span className="hint">السعة / المشغول / المتبقي</span></td>
       <td data-label="الإشغال"><OccupancyBar percent={r.occupancy_percent} label="نسبة الإشغال" /></td>

@@ -13,6 +13,9 @@ a.enrollment-card[aria-current="true"]{border-color:var(--ink,#14213d);box-shado
 .enrollment-table{inline-size:100%;border-collapse:collapse;min-inline-size:62rem}
 .enrollment-table th,.enrollment-table td{padding:.6rem .5rem;border-block-end:1px solid var(--line,#e4e7ec);text-align:start;vertical-align:top}
 .enrollment-table thead th{white-space:nowrap;background:var(--surface,#f2f4f7)}
+.cell-links{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem}
+.cell-link{display:block;min-block-size:24px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
+.cell-link-sub{font-weight:400;font-size:.85rem;color:var(--muted,#475467)}
 .occupancy{display:flex;gap:.5rem;align-items:center;min-inline-size:8rem}
 .occupancy-bar{display:inline-block;inline-size:5rem;block-size:.6rem;background:var(--line,#e4e7ec);border-radius:999px;overflow:hidden}
 .occupancy-bar>span{display:block;block-size:100%;background:#067647}
