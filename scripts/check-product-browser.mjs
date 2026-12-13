@@ -289,6 +289,56 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
       assert.ok([401, 403].includes(blocked.status()), `status ${blocked.status()}`);
     } finally { await denied.close(); }
   });
+  // Package 10c-2: «الدورات والتسجيل»: dashboard cards and table, filtered CSV, batch report with roster, print page, course report, denied to others.
+  await caseOf('product-admin-enrollments-dashboard-and-reports', async () => {
+    await staff.goto(`${appOrigin}/admin/enrollments`);
+    await staff.getByRole('heading', { level: 1, name: 'الدورات والتسجيل', exact: true }).waitFor();
+    await staff.getByLabel('ملخص التسجيل').getByText('مفتوحة للتسجيل الآن', { exact: false }).waitFor();
+    const reportLink = staff.locator(`a[href="/admin/enrollments/${offering.id}"]`).first();
+    await reportLink.waitFor();
+    await staff.getByLabel('اسم الدورة').fill('لا دورة بهذا الاسم');
+    await staff.getByRole('button', { name: 'تصفية', exact: true }).click();
+    await staff.locator(`a[href="/admin/enrollments/${offering.id}"]`).first().waitFor({ state: 'detached' });
+    await staff.goto(`${appOrigin}/admin/enrollments?course=${course.id}&from=2020-01-01`);
+    await staff.locator(`a[href="/admin/enrollments/${offering.id}"]`).first().waitFor();
+    const csv = await staff.request.get(`${appOrigin}/admin/enrollments/export?course=${course.id}&from=2020-01-01`);
+    assert.equal(csv.status(), 200);
+    assert.match(csv.headers()['content-type'] ?? '', /text\/csv/);
+    assert.equal(csv.headers()['x-export-truncated'], 'false');
+    await staff.goto(`${appOrigin}/admin/enrollments/${offering.id}`);
+    await staff.getByRole('heading', { level: 1, name: /^تقرير الدفعة/ }).waitFor();
+    await staff.getByRole('heading', { level: 2, name: 'كشف المسجلين', exact: true }).waitFor();
+    await staff.getByRole('heading', { level: 2, name: 'الملخص', exact: true }).waitFor();
+    const rosterCsv = await staff.request.get(`${appOrigin}/admin/enrollments/${offering.id}/export`);
+    assert.equal(rosterCsv.status(), 200);
+    assert.match(await rosterCsv.text(), /متدرب اختبار التعلم/);
+    await staff.goto(`${appOrigin}/admin/enrollments/${offering.id}/print`);
+    await staff.getByRole('heading', { level: 1, name: 'تقرير الدفعة', exact: true }).waitFor();
+    await staff.goto(`${appOrigin}/admin/enrollments/courses/${course.id}`);
+    await staff.getByRole('heading', { level: 1, name: /^تقرير الدورة/ }).waitFor();
+    await staff.getByRole('heading', { level: 2, name: 'دفعات الدورة', exact: true }).waitFor();
+    await staff.goto(`${appOrigin}/admin/training/offerings/${offering.id}?tab=enrollment-report`);
+    await staff.getByRole('link', { name: /تقرير الدفعة/ }).first().waitFor();
+    const audit = await pageFor('admin');
+    try {
+      await audit.goto(`${appOrigin}/admin/audit`);
+      await audit.getByText('تصدير جدول الدفعات', { exact: false }).first().waitFor();
+      await audit.getByText('تصدير تقرير الدفعة', { exact: false }).first().waitFor();
+    } finally { await audit.close(); }
+    const denied = await pageFor('unassigned');
+    try {
+      for (const path of ['/admin/enrollments/export', `/admin/enrollments/${offering.id}/export`]) {
+        const blocked = await denied.request.get(`${appOrigin}${path}`);
+        assert.ok([401, 403, 404].includes(blocked.status()), `${path} status ${blocked.status()}`);
+      }
+      // Any account without staff access is sent to the access-denied page for every admin path.
+      await denied.goto(`${appOrigin}/admin/enrollments`);
+      await denied.waitForURL(url => url.pathname === '/access-denied');
+      const deniedText = await denied.locator('body').innerText();
+      assert.equal(deniedText.includes('متدرب اختبار التعلم'), false);
+      if (course?.title) assert.equal(deniedText.includes(course.title), false);
+    } finally { await denied.close(); }
+  });
   await caseOf('product-unassigned-trainer-and-unenrolled-account-denied', async () => {
     const denied = await pageFor('unassigned');
     await denied.goto(trainerAssignment());

@@ -9,6 +9,7 @@ export const actionNames: Record<string, string> = {
   'learning.feedback_edited': 'تعديل تقييم تجربة', 'learning.feedback_deleted': 'حذف تقييم تجربة', 'learning.material_edited': 'تعديل مادة تعليمية', 'learning.material_deleted': 'حذف مادة تعليمية',
   'learning.results_exported': 'تنزيل نتائج المتدربين (CSV)',
   'learners.export': 'تصدير قائمة المتدربين (CSV)',
+  'enrollments.dashboard_export': 'تصدير جدول الدفعات (CSV)', 'enrollments.report_exported': 'تصدير تقرير الدفعة (CSV)', 'enrollments.report_printed': 'طباعة تقرير الدفعة',
   'learning.roster_exported': 'تنزيل كشف المتدربين (CSV)',
   'session.delivery_started': 'بدء جلسة', 'session.delivery_ended': 'إنهاء جلسة', 'session.delivery_corrected': 'تصحيح سجل تنفيذ جلسة',
   'certificate.issued': 'إصدار شهادة', 'certificate.revoked': 'إلغاء شهادة',

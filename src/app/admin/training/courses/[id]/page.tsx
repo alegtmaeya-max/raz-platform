@@ -10,6 +10,10 @@ import { InlineCategory } from '@/components/training/editor-inline-forms';
 import { EditorTabs } from '@/components/training/editor-tabs';
 import { courseJourney } from '@/lib/training/journey';
 import { CourseJourney } from '@/components/training/journey';
+import { requireStaff } from '@/lib/access/server';
+import { hasPermission } from '@/lib/access/types';
+import { productModulesEnabled } from '@/lib/product/config';
+import { ReportLink } from '@/components/enrollments/report-link';
 import { EmptyTraining, ReadinessList, StatusBadge, TrainingHeading, makkahDate, trainingMoney } from '@/components/training/display';
 
 type TrainingCourseDetailProps = {
@@ -32,6 +36,8 @@ export default async function TrainingCourseDetail({ params, searchParams }: Tra
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const { data, course } = await readTrainingCourseRoute(id);
   if (!data || !course) notFound();
+  const { context } = await requireStaff('training.manage');
+  const showReport = productModulesEnabled() && hasPermission(context, 'registrations.manage');
   const offerings = data.offerings.filter((item) => item.course_id === course.id).sort((a, b) => b.starts_at.localeCompare(a.starts_at));
   const category = data.categories.find((item) => item.id === course.category_id);
   const publicationChecks = coursePublicationChecks(course, data.categories);
@@ -53,6 +59,6 @@ export default async function TrainingCourseDetail({ params, searchParams }: Tra
     {course.status === 'published' && <div className="training-publication-status"><p>{unpublished.length ? 'صفحة الدورة منشورة. لديك دفعات لم تُنشر أو تسجيلها مغلق؛ انشر الدفعة لإظهار موعدها للمتدربين.' : 'صفحة الدورة منشورة ومتاحة للمتدربين.'}</p><div className="training-publication-links">{unpublished.length > 0 && <Link className="button" href={publishHref}>{unpublished.length === 1 ? unpublished[0].status === 'closed' ? 'إعادة فتح التسجيل' : 'نشر الدفعة' : 'عرض الدفعات للنشر'}</Link>}<Link href={`/courses/${course.slug}`}>عرض صفحة الدورة</Link></div></div>}
     {course.status === 'archived' && <div id="training-publication" className="training-publication-status"><p>صفحة الدورة مؤرشفة. استعدها كمسودة لتتمكن من نشرها أو نشر دفعاتها.</p><TransitionForm entity="course" item={course} hidePublish /></div>}
     <div className="training-context-bar"><div><StatusBadge status={course.status} /><span>{category?.name ?? 'دون تصنيف'}</span></div><div><span>{offerings.length.toLocaleString('ar-SA')} دفعة</span><span>بيانات النشر {readiness.complete.toLocaleString('ar-SA')} / {publicationChecks.length.toLocaleString('ar-SA')}</span>{course.status === 'published' && <Link href={`/courses/${course.slug}`}>عرض الصفحة العامة ↗</Link>}</div></div>
-    <EditorTabs initialTab={query.tab ?? 'offerings'} label="إدارة الدورة" tabs={[{ id: 'info', label: 'معلومات الدورة', content: info }, { id: 'offerings', label: 'الدفعات', count: offerings.length, content: batches }, { id: 'publish', label: 'معاينة الدورة', content: publish }]} />
+    <EditorTabs initialTab={query.tab ?? 'offerings'} label="إدارة الدورة" tabs={[{ id: 'info', label: 'معلومات الدورة', content: info }, { id: 'offerings', label: 'الدفعات', count: offerings.length, content: batches }, { id: 'publish', label: 'معاينة الدورة', content: publish }, ...(showReport ? [{ id: 'enrollment-report', label: 'تقرير الدورة', content: <ReportLink href={`/admin/enrollments/courses/${id}`} title="تقرير الدورة" description="تجميع كل دفعات الدورة: عدد الدفعات والمسجلون ومتوسط الإشغال ونسبة الإتمام والشهادات ومتوسط تقييم التجربة، مع جدول مختصر لكل دفعة." label="فتح تقرير الدورة" /> }] : [])]} />
   </>;
 }
