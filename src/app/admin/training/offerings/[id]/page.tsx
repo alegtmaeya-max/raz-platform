@@ -91,7 +91,7 @@ export default async function TrainingOfferingDetail({ params, searchParams }: T
     <EditorTabs initialTab={query.tab ?? (canPublish ? 'publish' : learning && can('registrations.manage') ? 'learners' : 'schedule')} label="إدارة الدفعة" tabs={[
       { id: 'publish', label: 'نظرة عامة', content: publish },
       ...(learning ? [
-        ...(can('registrations.manage') ? [{ id: 'learners', label: 'المتدربون', count: learning.learners.length, content: <RegistrationRoster offering={id} /> }] : []),
+        ...(can('registrations.manage') ? [{ id: 'learners', label: 'المتدربون', count: learning.learners.length, content: <><div className="actions"><Link className="button secondary" href={`/admin/learners?offering=${offering.id}`}>عرض المتدربين</Link></div><RegistrationRoster offering={id} /></> }] : []),
         { id: 'attendance', label: 'الحضور', content: <div className="product-shell"><SessionDeliveries offering={id} portal="admin" /><AttendancePanel offering={id} workspace={learning} /></div> },
         { id: 'activities', label: 'الاختبارات والواجبات', content: <div className="product-shell"><Assessments offering={id} portal="staff" learners={learning.learners} resultsPortal="admin" /><Activities offering={id} portal="admin" /></div> },
         { id: 'report', label: 'تقرير التعلم', content: <LearningReport offering={id} portal="admin" /> },
