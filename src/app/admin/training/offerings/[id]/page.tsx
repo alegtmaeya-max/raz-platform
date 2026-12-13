@@ -15,6 +15,7 @@ import { CourseJourney } from '@/components/training/journey';
 import { readLearning } from '@/lib/product/server';
 import { requireStaff } from '@/lib/access/server';
 import { hasPermission } from '@/lib/access/types';
+import { ReportLink } from '@/components/enrollments/report-link';
 import { AttendancePanel, MaterialsPanel } from '@/components/product/learning-workspace';
 import { SessionDeliveries } from '@/components/product/session-deliveries';
 import { MeetingLinksPanel } from '@/components/product/meeting-links';
@@ -98,6 +99,7 @@ export default async function TrainingOfferingDetail({ params, searchParams }: T
         { id: 'materials', label: 'المحتوى', content: <div className="product-shell"><MeetingLinksPanel offering={id} workspace={learning} /><MaterialsPanel offering={id} workspace={learning} /></div> },
         ...(can('certificates.issue') ? [{ id: 'certificates', label: 'الشهادات', content: <CertificatesAdmin offering={id} /> }] : []),
       ] : []),
+      ...(can('registrations.manage') && productModulesEnabled() ? [{ id: 'enrollment-report', label: 'تقرير الدفعة', content: <ReportLink href={`/admin/enrollments/${id}`} title="تقرير الدفعة" description="الإشغال ومنحنى التسجيل اليومي ونسبة الحضور والواجبات والاختبارات والشهادات، وكشف المسجلين ببياناتهم مع الأهلية للشهادة. يمكن تصديره أو طباعته." label="فتح تقرير الدفعة" /> }] : []),
       { id: 'schedule', label: 'الجلسات والمدربون', content: schedule },
       { id: 'details', label: 'المواعيد والتسجيل', content: details },
     ]} />
