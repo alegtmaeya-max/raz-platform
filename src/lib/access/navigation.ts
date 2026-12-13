@@ -26,6 +26,7 @@ export function staffNavLinks(context: NavContext, product: boolean, enrollments
     ...(can('certificates.issue') && product ? [{ href: '/admin/certificates', label: 'الشهادات', match: 'section' as const, icon: 'courses' as const }] : []),
     ...(can('support.reply') && product ? [{ href: '/admin/support', label: 'رسائل المتدربين', match: 'section' as const, icon: 'support' as const }] : []),
     ...(can('trainer.portal') ? [{ href: '/trainer', label: 'دفعاتي كمدرب', match: 'section' as const, icon: 'trainer' as const }] : []),
+    ...(can('registrations.manage') && product ? [{ href: '/admin/learners', label: 'المتدربون', match: 'section' as const, icon: 'learner' as const }] : []),
     ...(can('registrations.manage') && product ? [{ href: '/admin/operations', label: 'إعدادات التسجيل', icon: 'settings' as const }] : []),
     ...(can('settings.manage') ? [{ href: '/admin/organization', label: 'بيانات الجهة', icon: 'settings' as const }] : []),
     ...(can('legal.manage') ? [{ href: '/admin/legal', label: 'النصوص القانونية', icon: 'audit' as const }] : []),

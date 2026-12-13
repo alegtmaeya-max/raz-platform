@@ -36,7 +36,7 @@ test('pages follow the permissions: a support-only account has no training or us
   const support=hrefs(availablePages({...ctx(['support'],['support.reply']),staff_verified:true},true));
   assert.ok(support.includes('/admin/support'));assert.ok(!support.includes('/admin/training')&&!support.includes('/admin/users')&&!support.includes('/trainer'));
   const admin=hrefs(availablePages({...ctx(['system_admin']),staff_verified:true},true,1));
-  for(const href of ['/admin','/admin/training','/admin/certificates','/admin/support','/trainer','/admin/operations','/admin/organization','/admin/legal','/admin/users','/admin/roles','/admin/audit','/admin/security','/my-courses'])assert.ok(admin.includes(href),href);
+  for(const href of ['/admin','/admin/training','/admin/certificates','/admin/support','/trainer','/admin/operations','/admin/learners','/admin/organization','/admin/legal','/admin/users','/admin/roles','/admin/audit','/admin/security','/my-courses'])assert.ok(admin.includes(href),href);
   assert.ok(PERMISSIONS.length>0);
 });
 

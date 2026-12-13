@@ -2,8 +2,11 @@ name: Local Auth integration QA
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ['docs/**', '**/*.md']
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
 
 permissions:
@@ -15,6 +18,7 @@ concurrency:
 
 jobs:
   auth:
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     name: Supabase QA (${{ matrix.scope }}, disposable local stack)
     runs-on: ubuntu-latest
     timeout-minutes: 20
