@@ -58,6 +58,7 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
       ['trainer', '25-trainer-assignment-results', `/trainer/learning/${offering.id}/assignments/${assignment}`],
       ['lifecycle', '25b-learner-assignment', `/my-courses/${offering.id}/assignments/${assignment}`],
     ] : []),
+    ['trainer', '26-trainer-offering-deliveries-roster', `/trainer/offerings/${offering.id}`],
     ['trainer', '25c-trainer-learning-report', `/trainer/learning/${offering.id}`],
     ['training', '25d-admin-learning-report', `/admin/training/offerings/${offering.id}?tab=report`],
   ];

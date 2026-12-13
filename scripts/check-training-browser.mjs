@@ -316,10 +316,24 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     await caseOf('trainer-assignment-separates-workspaces', async () => {
       const assigned = await pageFor('trainer');
       await assigned.goto(`${appOrigin}/trainer/offerings/${offering.id}`);
-      await assigned.getByText('جلسة اختبار المتصفح', { exact: true }).waitFor();
+      // Since 10b the session title is on the page twice: in «جدول الجلسات» (the overview) and as a card title in «تنفيذ الجلسات».
+      // Playwright rejects a locator that matches two elements, so the check is scoped to the overview section.
+      const schedule = assigned.locator('section').filter({ has: assigned.getByRole('heading', { name: 'جدول الجلسات', exact: true }) }).first();
+      await schedule.getByText('جلسة اختبار المتصفح', { exact: true }).waitFor();
+      const productRegions = process.env.RAZ_PRODUCT_MODULES_ENABLED === 'true' ? 1 : 0;
+      // The assigned trainer sees the deliveries table and the roster (with product modules on); the unassigned one sees neither.
+      assert.equal(await assigned.getByRole('region', { name: 'تنفيذ الجلسات' }).count(), productRegions);
+      assert.equal(await assigned.getByRole('region', { name: 'المتدربون المسجلون' }).count(), productRegions);
+      if (productRegions) {
+        await assigned.getByRole('region', { name: 'تنفيذ الجلسات' }).getByRole('heading', { name: 'جلسة اختبار المتصفح', exact: true }).waitFor();
+        await assigned.getByRole('region', { name: 'المتدربون المسجلون' }).getByRole('heading', { name: 'المتدربون المسجلون', exact: true }).waitFor();
+      }
       const other = await pageFor('unassigned');
       await other.goto(`${appOrigin}/trainer/offerings/${offering.id}`);
       await other.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
+      assert.equal(await other.getByRole('region', { name: 'تنفيذ الجلسات' }).count(), 0);
+      assert.equal(await other.getByRole('region', { name: 'المتدربون المسجلون' }).count(), 0);
+      assert.equal(await other.getByText('جلسة اختبار المتصفح', { exact: false }).count(), 0);
     });
     // Package 9: «ملفي الشخصي» shows each account only its own sections; the page list matches the sidebar; edits are saved by the database functions.
     const sidebarLabels = async role => {
@@ -440,7 +454,10 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
   } catch (error) {
     // Fixed case labels only: Playwright errors may contain sensitive state.
     const kind = error instanceof Error && /^[a-zA-Z]+$/.test(error.name) ? error.name : 'Error';
-    throw new Error(`Disposable HTTP browser failed: ${active}:${kind}`);
+    // The first 300 characters of the message make a failure diagnosable from the log; whitespace is collapsed and anything that looks like a
+    // token (JWT, long key-like run) is masked first, because the log is public.
+    const detail = error instanceof Error ? error.message.replace(/\s+/g, ' ').replace(/eyJ[\w-]+\.[\w-]+\.[\w-]*/g, '[jwt]').replace(/[A-Za-z0-9_-]{32,}/g, '[masked]').slice(0, 300) : '';
+    throw new Error(`Disposable HTTP browser failed: ${active}:${kind}${detail ? ` — ${detail}` : ''}`);
   } finally {
     for (const context of contexts) await context.close().catch(() => {});
     await browser?.close();
