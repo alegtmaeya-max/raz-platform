@@ -16,6 +16,7 @@ import { readLearning } from '@/lib/product/server';
 import { requireStaff } from '@/lib/access/server';
 import { hasPermission } from '@/lib/access/types';
 import { AttendancePanel, MaterialsPanel } from '@/components/product/learning-workspace';
+import { SessionDeliveries } from '@/components/product/session-deliveries';
 import { MeetingLinksPanel } from '@/components/product/meeting-links';
 import { Assessments } from '@/components/product/assessments';
 import { Activities } from '@/components/product/activities';
@@ -91,7 +92,7 @@ export default async function TrainingOfferingDetail({ params, searchParams }: T
       { id: 'publish', label: 'نظرة عامة', content: publish },
       ...(learning ? [
         ...(can('registrations.manage') ? [{ id: 'learners', label: 'المتدربون', count: learning.learners.length, content: <RegistrationRoster offering={id} /> }] : []),
-        { id: 'attendance', label: 'الحضور', content: <AttendancePanel offering={id} workspace={learning} /> },
+        { id: 'attendance', label: 'الحضور', content: <div className="product-shell"><SessionDeliveries offering={id} portal="admin" /><AttendancePanel offering={id} workspace={learning} /></div> },
         { id: 'activities', label: 'الاختبارات والواجبات', content: <div className="product-shell"><Assessments offering={id} portal="staff" learners={learning.learners} resultsPortal="admin" /><Activities offering={id} portal="admin" /></div> },
         { id: 'report', label: 'تقرير التعلم', content: <LearningReport offering={id} portal="admin" /> },
         { id: 'materials', label: 'المحتوى', content: <div className="product-shell"><MeetingLinksPanel offering={id} workspace={learning} /><MaterialsPanel offering={id} workspace={learning} /></div> },
