@@ -331,8 +331,12 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
         const blocked = await denied.request.get(`${appOrigin}${path}`);
         assert.ok([401, 403, 404].includes(blocked.status()), `${path} status ${blocked.status()}`);
       }
+      // Any account without staff access is sent to the access-denied page for every admin path.
       await denied.goto(`${appOrigin}/admin/enrollments`);
-      await denied.getByText('الصفحة غير موجودة', { exact: true }).waitFor();
+      await denied.waitForURL(url => url.pathname === '/access-denied');
+      const deniedText = await denied.locator('body').innerText();
+      assert.equal(deniedText.includes('متدرب اختبار التعلم'), false);
+      if (course?.title) assert.equal(deniedText.includes(course.title), false);
     } finally { await denied.close(); }
   });
   await caseOf('product-unassigned-trainer-and-unenrolled-account-denied', async () => {
