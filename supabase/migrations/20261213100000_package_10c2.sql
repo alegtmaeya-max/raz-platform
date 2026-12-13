@@ -122,7 +122,7 @@ begin
       private.registration_state(o.status,o.registration_opens_at,o.registration_closes_at,o.capacity,coalesce(occ.n,0),as_of) as state,
       private.offering_phase(o.status,o.starts_at,o.ends_at,as_of) as phase
     from public.offerings o join public.courses c on c.id=o.course_id left join occ on occ.oid=o.id
-    where o.status in ('published','closed')
+    where ((status_filter='draft' and o.status='draft') or (status_filter<>'draft' and o.status in ('published','closed')))
       and (course_filter is null or o.course_id=course_filter)
       and (trainer_filter is null or exists(select 1 from private.offering_trainers ot where ot.offering_id=o.id and ot.trainer_id=trainer_filter and ot.revoked_at is null))
       and (clean_search='' or c.title ilike pattern escape E'\\')
@@ -132,7 +132,7 @@ begin
     case s.state when 'open' then extract(epoch from s.closes) when 'not_open' then extract(epoch from s.opens) when 'full' then extract(epoch from s.closes)
       else -extract(epoch from coalesce(s.closes,s.starts_at)) end::numeric
   from s
-  where (status_filter='' or (status_filter='open' and s.state='open') or (status_filter in ('upcoming','running','ended') and s.phase=status_filter))
+  where (status_filter='' or status_filter='draft' or (status_filter='open' and s.state='open') or (status_filter in ('upcoming','running','ended') and s.phase=status_filter))
     and (quick_filter='' or (quick_filter='open' and s.state='open')
       or (quick_filter='closing72' and s.state='open' and s.closes<=as_of+interval '72 hours')
       or (quick_filter='full' and s.state='full')
@@ -144,7 +144,7 @@ create function private.dashboard_check(search_text text,status_filter text,quic
 language plpgsql stable security definer set search_path='' as $$
 begin
   if not private.has_permission('registrations.manage') then raise exception 'Administrative access denied' using errcode='42501'; end if;
-  if search_text is null or char_length(search_text)>160 or status_filter is null or status_filter not in ('','upcoming','open','running','ended')
+  if search_text is null or char_length(search_text)>160 or status_filter is null or status_filter not in ('','upcoming','open','running','ended','draft')
     or quick_filter is null or quick_filter not in ('','open','closing72','full','starting7') or row_limit is null or row_limit<1 or row_limit>2000
     or (from_date is not null and (from_date<date '2000-01-01' or from_date>date '2100-01-01'))
     or (to_date is not null and (to_date<date '2000-01-01' or to_date>date '2100-01-01'))
@@ -361,7 +361,7 @@ begin
   select array_agg(o.id order by o.starts_at desc,o.id) into ids from public.offerings o where o.course_id=target_course and o.status in ('published','closed','archived');
   if ids is null then
     return jsonb_build_object('generated_at',stamp,'course',jsonb_build_object('id',target_course,'title',title),'summary',jsonb_build_object('offerings',0,'enrolled',0,
-      'average_occupancy',null,'completion_percent',null,'certificates',0,'rating_average',null,'rating_responses',0),'rows','[]'::jsonb);
+      'total_capacity',0,'weighted_occupancy',null,'max_occupancy',null,'min_occupancy',null,'completion_percent',null,'certificates',0,'rating_average',null,'rating_responses',0),'rows','[]'::jsonb);
   end if;
   extra:=private.dashboard_enriched(ids,stamp);
   select coalesce(jsonb_agg(row_json order by ord),'[]'::jsonb) into rows_json from (
@@ -372,11 +372,15 @@ begin
         'registration_state',private.registration_state(o.status,o.registration_opens_at,o.registration_closes_at,o.capacity,oc.n,stamp))||(extra->(o.id::text)) as row_json
     from unnest(ids) with ordinality as u(id,ord) join public.offerings o on o.id=u.id
       cross join lateral (select count(*)::integer as n from public.enrollments e where e.offering_id=o.id and e.status in ('pending','active','completed')) oc) y;
-  -- Average occupancy is the mean of each offering's own percentage (offerings count equally, whatever their size).
+  -- Occupancy is weighted: all seats taken over all seats offered (a 5-seat offering must not weigh as much as a 50-seat one).
+  -- Offerings without seats take no part in it. Highest and lowest are the per-offering percentages.
   -- Completion = completed / not-cancelled enrolments, over all the course's offerings.
   select jsonb_build_object('offerings',count(*),
       'enrolled',coalesce(sum((x->>'occupied')::integer),0),
-      'average_occupancy',round(avg((x->>'occupancy_percent')::numeric),1),
+      'total_capacity',coalesce(sum((x->>'capacity')::integer) filter (where (x->>'capacity')::integer>0),0),
+      'weighted_occupancy',round(100.0*sum((x->>'occupied')::integer) filter (where (x->>'capacity')::integer>0)/nullif(sum((x->>'capacity')::integer) filter (where (x->>'capacity')::integer>0),0),1),
+      'max_occupancy',max((x->>'occupancy_percent')::numeric),
+      'min_occupancy',min((x->>'occupancy_percent')::numeric),
       'completion_percent',round(100.0*sum((x->>'completed')::integer)/nullif(sum((x->>'pending')::integer+(x->>'active')::integer+(x->>'completed')::integer),0),1),
       'certificates',coalesce(sum((x->>'certificates')::integer),0)) into summary from jsonb_array_elements(rows_json) x;
   summary:=summary||jsonb_build_object(

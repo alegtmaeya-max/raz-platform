@@ -6,7 +6,7 @@ import { PHASE_LABELS, REGISTRATION_LABELS, type OfferingPhase, type Registratio
 export const DASHBOARD_PAGE = 25;
 export const DASHBOARD_MAX = 200;
 export const DASHBOARD_EXPORT_CAP = 2000;
-export const STATUS_OPTIONS: Array<[string, string]> = [['', 'كل الحالات'], ['upcoming', 'قادمة'], ['open', 'مفتوحة للتسجيل'], ['running', 'جارية'], ['ended', 'منتهية']];
+export const STATUS_OPTIONS: Array<[string, string]> = [['', 'كل الحالات'], ['upcoming', 'قادمة'], ['open', 'مفتوحة للتسجيل'], ['running', 'جارية'], ['ended', 'منتهية'], ['draft', 'المسودات']];
 export const QUICK_OPTIONS = ['open', 'closing72', 'full', 'starting7'] as const;
 const QUICK_LABELS: Record<string, string> = { open: 'مفتوحة للتسجيل الآن', closing72: 'تُغلق خلال ٧٢ ساعة', full: 'مكتملة المقاعد', starting7: 'تبدأ خلال ٧ أيام' };
 export const quickLabel = (quick: string) => QUICK_LABELS[quick] ?? '';

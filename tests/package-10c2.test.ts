@@ -193,6 +193,15 @@ test('filters: status, course, trainer, dates, search (wildcards are literal), q
     assert.equal((await dash(f, { search_text: 'Oth%' })).total, 0, 'a wildcard is not a wildcard');
     assert.equal((await dash(f, { search_text: '100%' })).total, 2, 'a literal percent sign in a title matches');
     assert.equal((await dash(f, { search_text: '_ther' })).total, 0);
+    // Drafts only appear when asked for, are marked unpublished, and never raise an alert.
+    ids.draft = await addOffering(f, { status: 'draft', trainer: false, sessions: 0 });
+    await admin(f);
+    assert.ok(!titles(await dash(f), ids).includes('draft'));
+    assert.deepEqual(titles(await dash(f, { status_filter: 'draft' }), ids), ['draft']);
+    const draftRow = (await dash(f, { status_filter: 'draft' })).rows[0];
+    assert.equal(draftRow.registration_state, 'unpublished');
+    assert.equal(draftRow.phase, 'draft');
+    assert.ok(!(await dash(f)).alerts.incomplete.some((a: { offering_id: string }) => a.offering_id === ids.draft));
     // Dates: the 90-day default hides an older offering; an explicit start date brings it back, and the range is by start day (Makkah).
     await f.db.exec('reset role');
     ids.old = await addOffering(f, { opens: -300 * DAY, closes: -250 * DAY, starts: -200 * DAY, ends: -199 * DAY });
@@ -230,7 +239,9 @@ test('only registrations.manage reads the dashboard, the reports and the exports
       for (const [call, args] of calls) await assert.rejects(rpc(f.db, call, args), { code: '42501' }, `user ${n} ${call}`);
     }
     await asAnon(f.db);
-    await assert.rejects(rpc(f.db, 'enrollment_dashboard()'));
+    for (const [call, args] of calls) await assert.rejects(rpc(f.db, call, args), /permission denied|denied/i, `anonymous ${call}`);
+    for (const fn of ['enrollment_dashboard', 'enrollment_dashboard_export', 'offering_report', 'offering_report_export', 'course_report'])
+      assert.equal((await f.db.query<{ ok: boolean }>(`select has_function_privilege('anon', p.oid, 'execute') ok from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname=$1`, [fn])).rows.every(r => !r.ok), true, `anon has no execute on ${fn}`);
     await admin(f);
     for (const [call, args] of calls) await rpc(f.db, call, args);
     // Unknown ids are 22023, not a leak.
@@ -350,8 +361,14 @@ test('the report export and print are audited and rate limited; the course repor
     // Mean of per-offering percentages (50% and 50%), completion over not-cancelled enrolments (1 of 2 + 0 of 5 = 1 of 7 here, plus the fixture offering's none).
     assert.equal(course.summary.enrolled, 2 + 5);
     assert.equal(course.summary.completion_percent, Math.round(1000 / 7) / 10);
-    const percents = course.rows.map((r: { occupancy_percent: number | null }) => r.occupancy_percent).filter((p: number | null) => p !== null) as number[];
-    assert.equal(course.summary.average_occupancy, Math.round((percents.reduce((a, b) => a + b, 0) / percents.length) * 10) / 10, 'mean of the per-offering percentages');
+    const seats = course.rows.filter((r: { capacity: number }) => r.capacity > 0) as Array<{ capacity: number; occupied: number; occupancy_percent: number }>;
+    const weighted = Math.round((1000 * seats.reduce((t, r) => t + r.occupied, 0)) / seats.reduce((t, r) => t + r.capacity, 0)) / 10;
+    assert.equal(course.summary.weighted_occupancy, weighted, 'all seats taken over all seats offered');
+    assert.equal(course.summary.total_capacity, seats.reduce((t, r) => t + r.capacity, 0));
+    const simple = Math.round((seats.reduce((t, r) => t + r.occupancy_percent, 0) / seats.length) * 10) / 10;
+    assert.notEqual(course.summary.weighted_occupancy, simple, 'the small offering must not weigh as much as the large one');
+    assert.equal(course.summary.max_occupancy, Math.max(...seats.map(r => r.occupancy_percent)));
+    assert.equal(course.summary.min_occupancy, Math.min(...seats.map(r => r.occupancy_percent)));
     assert.equal(course.rows.find((r: { id: string }) => r.id === a).occupancy_percent, 50);
     assert.equal(course.rows.find((r: { id: string }) => r.id === b).occupancy_percent, 50);
     const csv = await rpc(f.db, 'offering_report_export($1,$2)', [a, 'csv']);
