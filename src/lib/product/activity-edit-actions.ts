@@ -44,46 +44,46 @@ function changesFrom(kind: string, form: FormData): Record<string, unknown> | nu
 export async function editActivity(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return editFailure();
   const { db } = await requireStaff();
-  const kind = value(form, 'kind'), id = value(form, 'activity_id'), offering = value(form, 'offering_id'), reason = value(form, 'reason'), version = integer(form, 'version');
-  if (!['assignment', 'feedback', 'assessment'].includes(kind) || !UUID_PATTERN.test(id) || !UUID_PATTERN.test(offering) || version === null || reason.length < 3 || reason.length > 500) return { error: 'اكتب سبب التعديل (٣ أحرف على الأقل) وراجع الحقول.' };
+  const kind = value(form, 'kind'), id = value(form, 'activity_id'), offering = value(form, 'offering_id'), version = integer(form, 'version');
+  if (!['assignment', 'feedback', 'assessment'].includes(kind) || !UUID_PATTERN.test(id) || !UUID_PATTERN.test(offering) || version === null) return { error: 'راجع الحقول وأعد المحاولة.' };
   let changes: Record<string, unknown> | null;
   try { changes = changesFrom(kind, form); } catch { return { error: 'راجع التواريخ والأرقام والأسئلة المدخلة.' }; }
   // The pass mark of a quiz is posted as a percentage; the other numbers are posted as they are.
-  const { data, error } = await db.rpc('activity_update', { kind, target_id: id, expected_version: version, changes, reason });
+  const { data, error } = await db.rpc('activity_update', { kind, target_id: id, expected_version: version, changes });
   if (error) return editFailure(error);
   refresh(offering, kind, id);
   const fields = Array.isArray(data?.changed_fields) ? data.changed_fields.length : 0;
-  return { message: `حُفظ التعديل كنسخة جديدة (${data?.version ?? ''}) مع سبب التعديل في السجل. عدد الحقول المتغيرة: ${fields}.` };
+  return { message: `حُفظ التعديل كنسخة جديدة (${data?.version ?? ''}) وسُجّل الإجراء. عدد الحقول المتغيرة: ${fields}.` };
 }
 export async function deleteActivity(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return editFailure();
   const { db } = await requireStaff();
-  const kind = value(form, 'kind'), id = value(form, 'activity_id'), offering = value(form, 'offering_id'), reason = value(form, 'reason'), version = integer(form, 'version');
-  if (!['assignment', 'feedback', 'assessment'].includes(kind) || !UUID_PATTERN.test(id) || !UUID_PATTERN.test(offering) || version === null || reason.length < 3 || reason.length > 500 || form.get('confirmed') !== 'on') return { error: 'اكتب سبب الحذف وأكّد أنك تفهم أنه نهائي.' };
-  const { error } = await db.rpc('activity_delete', { kind, target_id: id, expected_version: version, reason });
+  const kind = value(form, 'kind'), id = value(form, 'activity_id'), offering = value(form, 'offering_id'), version = integer(form, 'version');
+  if (!['assignment', 'feedback', 'assessment'].includes(kind) || !UUID_PATTERN.test(id) || !UUID_PATTERN.test(offering) || version === null || form.get('confirmed') !== 'on') return { error: 'أكّد أنك تفهم أن الحذف نهائي.' };
+  const { error } = await db.rpc('activity_delete', { kind, target_id: id, expected_version: version });
   if (error) return editFailure(error);
   refresh(offering, kind, id);
-  return { message: 'حُذف العنصر. بقيت آخر نسخة منه وسبب الحذف في سجل التدقيق.' };
+  return { message: 'حُذف العنصر. بقيت آخر نسخة منه في سجل التدقيق.' };
 }
 export async function editMaterial(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return editFailure();
   const { db } = await requireStaff();
-  const offering = value(form, 'offering_id'), material = value(form, 'material_id'), version = integer(form, 'version'), reason = value(form, 'reason');
+  const offering = value(form, 'offering_id'), material = value(form, 'material_id'), version = integer(form, 'version');
   const start = fromMakkahInput(value(form, 'available_from')), end = value(form, 'available_until') ? fromMakkahInput(value(form, 'available_until')) : null;
   const title = value(form, 'title'), body = typeof form.get('body') === 'string' ? String(form.get('body')) : '', url = value(form, 'url');
-  if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(material) || version === null || reason.length < 3 || reason.length > 500 || title.length < 2 || title.length > 180 || body.length > 20000 || !start || (value(form, 'available_until') && !end)) return { error: 'اكتب سبب التعديل وراجع العنوان والمواعيد.' };
+  if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(material) || version === null || title.length < 2 || title.length > 180 || body.length > 20000 || !start || (value(form, 'available_until') && !end)) return { error: 'راجع العنوان والمواعيد.' };
   if (url) { try { const link = new URL(url); if (link.protocol !== 'https:' || link.username || link.password) return { error: 'الرابط الخارجي يجب أن يبدأ بـ https.' }; } catch { return { error: 'الرابط الخارجي غير صالح.' }; } }
-  const { error } = await db.rpc('learning_material_edit', { target_offering: offering, material_id: material, title, body, url, published: form.get('published') === 'on', available_from: start, available_until: end, expected_version: version, reason });
+  const { error } = await db.rpc('learning_material_edit', { target_offering: offering, material_id: material, title, body, url, published: form.get('published') === 'on', available_from: start, available_until: end, expected_version: version });
   if (error) return editFailure(error);
   refresh(offering);
-  return { message: 'حُفظت نسخة جديدة من المادة مع سبب التعديل.' };
+  return { message: 'حُفظت نسخة جديدة من المادة.' };
 }
 export async function deleteMaterial(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return editFailure();
   const { db } = await requireStaff();
-  const offering = value(form, 'offering_id'), material = value(form, 'material_id'), version = integer(form, 'version'), reason = value(form, 'reason');
-  if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(material) || version === null || reason.length < 3 || reason.length > 500 || form.get('confirmed') !== 'on') return { error: 'اكتب سبب الحذف وأكّد القرار.' };
-  const { error } = await db.rpc('learning_material_delete', { target_offering: offering, material_id: material, expected_version: version, reason });
+  const offering = value(form, 'offering_id'), material = value(form, 'material_id'), version = integer(form, 'version');
+  if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(material) || version === null || form.get('confirmed') !== 'on') return { error: 'أكّد القرار.' };
+  const { error } = await db.rpc('learning_material_delete', { target_offering: offering, material_id: material, expected_version: version });
   if (error) return editFailure(error);
   refresh(offering);
   return { message: 'أُخفيت المادة عن المتدربين. تبقى نسخها وملفاتها محفوظة في السجل.' };

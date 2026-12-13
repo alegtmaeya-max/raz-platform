@@ -34,9 +34,9 @@ export async function publishAssessment(_: ProductResult, form: FormData): Promi
 }
 export async function closeAssessment(_: ProductResult,form:FormData):Promise<ProductResult> {
   if(!productModulesEnabled())return unavailable();const {db}=await requireStaff();
-  const id=text(form,'assessment_id'),offering=text(form,'offering_id'),reason=text(form,'reason');
-  if(!UUID_PATTERN.test(id)||!UUID_PATTERN.test(offering)||reason.length<3||reason.length>500)return unavailable();
-  const {error}=await db.rpc('assessment_close',{target_assessment:id,reason});
+  const id=text(form,'assessment_id'),offering=text(form,'offering_id');
+  if(!UUID_PATTERN.test(id)||!UUID_PATTERN.test(offering))return unavailable();
+  const {error}=await db.rpc('assessment_close',{target_assessment:id});
   if(error)return unavailable();refresh(offering);return {message:'أُغلق بدء المحاولات الجديدة. تستمر المحاولات الجارية حتى مواعيد تسليمها.'};
 }
 export async function startAssessment(_: ProductResult,form:FormData):Promise<ProductResult> {

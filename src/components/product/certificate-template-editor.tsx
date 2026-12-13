@@ -67,7 +67,6 @@ export function CertificateTemplateEditor({ course, courseTitle, initial, assets
             <select name={`signatory_asset_${i}`} value={slotValue(i).asset_id ?? ''} onChange={(e) => setSlot(i, { asset_id: e.target.value || null })}>
               <option value="">بلا صورة</option>{signatures.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
         </fieldset>)}
-        <label>سبب التعديل (يُحفظ في سجل الإجراءات)<textarea name="reason" required minLength={3} maxLength={500} rows={2} defaultValue="تحديث قالب الشهادة" /></label>
         <div className="actions">
           <button className="button" type="submit" name="operation" value="approve">{pending ? 'جارٍ الحفظ…' : 'اعتماد القالب'}</button>
           <button className="button secondary" type="submit" name="operation" value="draft">حفظ كمسودة</button>

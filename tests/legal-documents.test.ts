@@ -31,11 +31,11 @@ test('only administrators save and publish; the public sees nothing until a vers
   } finally { await f.db.close(); }
 });
 
-test('saving needs a reason, rejects stale revisions and records an audit event', async () => {
+test('saving takes an optional reason, rejects stale revisions and records an audit event', async () => {
   const f = await productFixture();
   try {
     await asUser(f.db, 2, { aal: 'aal2' });
-    await assert.rejects(save(f.db, 'privacy', BODY, 0, 'سياسة الخصوصية', ' '), code('22023'));
+    await assert.rejects(save(f.db, 'privacy', BODY, 0, 'سياسة الخصوصية', 'x'.repeat(501)), code('22023'));
     await assert.rejects(save(f.db, 'cookies', BODY, 0), code('22023'));
     const first = await save(f.db, 'privacy', BODY, 0);
     await assert.rejects(save(f.db, 'privacy', BODY + ' تعديل', 0), code('40001'));

@@ -13,7 +13,7 @@ export type OwnProfile = {
     assigned_offerings: number;
     profile: { id: string; display_name: string; specialty: string; bio: string; active: boolean; version: number; status: 'approved' | 'pending' | 'returned' };
     pending: TrainerRevision | null;
-    returned: (TrainerRevision & { reason: string }) | null;
+    returned: (TrainerRevision & { reason: string | null }) | null;
   };
   recent_actions: Array<{ action: string; created_at: string; reason: string | null }>;
 };

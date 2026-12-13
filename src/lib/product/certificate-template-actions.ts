@@ -20,14 +20,13 @@ function failure(error: { code?: string; message?: string } | null): ProductResu
 /** Saves one new immutable version of a template, as a draft or as the approved one that new certificates will use. */
 export async function saveCertificateTemplate(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return { error: 'وحدة الشهادات غير مفعلة في هذه البيئة.' };
-  const course = text(form, 'course'), reason = text(form, 'reason'), operation = text(form, 'operation');
+  const course = text(form, 'course'), operation = text(form, 'operation');
   if (course && !UUID_PATTERN.test(course)) return { error: 'الدورة غير صالحة.' };
   if (operation !== 'draft' && operation !== 'approve') return { error: 'اختر «حفظ كمسودة» أو «اعتماد القالب».' };
-  if (reason.length < 3 || reason.length > 500) return { error: 'اكتب سبب التعديل من 3 إلى 500 حرف.' };
   const parsed = parseTemplateForm(form);
   if ('error' in parsed) return { error: parsed.error };
   const { db } = await requireStaff('certificates.issue');
-  const { data, error } = await db.rpc('certificate_template_save', { target_course: course || null, content: parsed.value, approve: operation === 'approve', reason });
+  const { data, error } = await db.rpc('certificate_template_save', { target_course: course || null, content: parsed.value, approve: operation === 'approve' });
   if (error || !data || typeof data.version !== 'number') return failure(error);
   revalidatePath('/admin/certificates/templates');
   return { message: operation === 'approve'

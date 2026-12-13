@@ -34,9 +34,9 @@ export async function replyTicket(_:ProductResult,form:FormData):Promise<Product
 }
 export async function transitionTicket(_:ProductResult,form:FormData):Promise<ProductResult> {
   if(!productModulesEnabled())return failure();const {db}=await requireStaff('support.reply');
-  const id=value(form,'ticket_id'),operation=value(form,'operation'),reason=value(form,'reason'),version=Number(value(form,'version'));
-  if(!UUID_PATTERN.test(id)||!['close','reopen','release'].includes(operation)||!Number.isSafeInteger(version)||version<1||reason.length<3||reason.length>500)return failure();
-  const {error}=await db.rpc('support_transition',{target_ticket:id,operation,reason,expected_version:version});
+  const id=value(form,'ticket_id'),operation=value(form,'operation'),version=Number(value(form,'version'));
+  if(!UUID_PATTERN.test(id)||!['close','reopen','release'].includes(operation)||!Number.isSafeInteger(version)||version<1)return failure();
+  const {error}=await db.rpc('support_transition',{target_ticket:id,operation,expected_version:version});
   if(error)return failure(error.code);refresh(id);
-  if(operation==='release')redirect('/admin/support');return {message:'حُدثت حالة التذكرة وسُجل سبب الإجراء.'};
+  if(operation==='release')redirect('/admin/support');return {message:'حُدثت حالة التذكرة.'};
 }

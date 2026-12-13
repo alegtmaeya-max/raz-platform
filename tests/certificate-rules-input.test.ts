@@ -21,17 +21,14 @@ test('attendance percent maps to basis points in the allowed range only',()=>{
   assert.equal(bpsToPercent(8750),'87.5');assert.equal(bpsToPercent(7500),'75');
 });
 
-test('the rule form needs a target, a valid percent and a reason of 3 to 500 characters',()=>{
+test('the rule form needs a target and a valid percent; a reason is no longer part of it',()=>{
   const ok={target:'default',min_attendance:'80',reason:'Approved by the training manager'};
-  assert.deepEqual(parseRuleForm(form({...ok,require_assessments:'on'})),{target:{scope:'default',id:''},min_attendance_bps:8000,require_assessments:true,require_assignments:false,reason:ok.reason});
+  assert.deepEqual(parseRuleForm(form({...ok,require_assessments:'on'})),{target:{scope:'default',id:''},min_attendance_bps:8000,require_assessments:true,require_assignments:false});
   const withBoth=parseRuleForm(form({...ok,target:`offering:${ID}`,require_assessments:'on',require_assignments:'on'}));
   assert.ok(!('error' in withBoth));assert.equal((withBoth as {require_assignments:boolean}).require_assignments,true);
   assert.ok('error' in parseRuleForm(form({...ok,target:'everything'})));
   assert.ok('error' in parseRuleForm(form({...ok,min_attendance:'20'})));
-  assert.ok('error' in parseRuleForm(form({...ok,reason:'  '})));
-  assert.ok('error' in parseRuleForm(form({...ok,reason:'ab'})));
-  assert.ok('error' in parseRuleForm(form({...ok,reason:'x'.repeat(501)})));
-  assert.ok(!('error' in parseRuleForm(form({...ok,reason:'x'.repeat(500)}))));
+  assert.ok(!('error' in parseRuleForm(form({target:'default',min_attendance:'80'}))),'no reason field is needed');
 });
 
 test('a rule is described in one plain Arabic line and the overview guard rejects malformed data',()=>{

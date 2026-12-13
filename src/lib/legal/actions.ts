@@ -14,7 +14,7 @@ function failure(code: string | undefined, message: string): ProductResult {
   if (/Placeholders remain/i.test(message)) return { error: 'لا يمكن النشر: ما زالت في النص أقواس مربعة [ ] لم تُملأ. أكمل المواضع المطلوبة ثم احفظ المسودة وانشرها.' };
   if (/No changes to publish/i.test(message)) return { error: 'لا يوجد تغيير عن النسخة المنشورة حاليًا.' };
   if (/No draft/i.test(message)) return { error: 'لا توجد مسودة محفوظة للنشر. احفظ المسودة أولًا.' };
-  return { error: 'لم يكتمل الطلب. تحقق من العنوان والنص وسبب التعديل ثم حاول مجددًا.' };
+  return { error: 'لم يكتمل الطلب. تحقق من العنوان والنص ثم حاول مجددًا.' };
 }
 function documentType(form: FormData): LegalDocType | null {
   const kind = value(form, 'kind');
@@ -32,12 +32,11 @@ function refresh(kind: LegalDocType) {
 
 export async function saveLegalDraft(_: ProductResult, form: FormData): Promise<ProductResult> {
   const db = await administrator();
-  const kind = documentType(form), title = value(form, 'title'), reason = value(form, 'reason');
+  const kind = documentType(form), title = value(form, 'title');
   const body = typeof form.get('body') === 'string' ? String(form.get('body')).replace(/\r\n?/g, '\n').trim() : '';
   const revision = Number(value(form, 'revision'));
-  if (!kind || !Number.isSafeInteger(revision) || revision < 0 || title.length < 3 || title.length > 180 || body.length < 20 || body.length > 60000
-    || reason.length < 3 || reason.length > 500) return { error: 'تحقق من البيانات: العنوان 3 أحرف على الأقل، والنص 20 حرفًا على الأقل، وسبب التعديل مطلوب.' };
-  const { error } = await db.rpc('legal_save_draft', { kind, new_title: title, new_body: body, expected_revision: revision, reason });
+  if (!kind || !Number.isSafeInteger(revision) || revision < 0 || title.length < 3 || title.length > 180 || body.length < 20 || body.length > 60000) return { error: 'تحقق من البيانات: العنوان 3 أحرف على الأقل، والنص 20 حرفًا على الأقل.' };
+  const { error } = await db.rpc('legal_save_draft', { kind, new_title: title, new_body: body, expected_revision: revision });
   if (error) return failure(error.code, error.message);
   refresh(kind);
   return { message: 'حُفظت المسودة. لم تُنشر بعد ولا تظهر للزوار.' };
@@ -45,11 +44,11 @@ export async function saveLegalDraft(_: ProductResult, form: FormData): Promise<
 
 export async function publishLegalDocument(_: ProductResult, form: FormData): Promise<ProductResult> {
   const db = await administrator();
-  const kind = documentType(form), reason = value(form, 'reason');
+  const kind = documentType(form);
   const revision = Number(value(form, 'revision'));
-  if (!kind || !Number.isSafeInteger(revision) || revision < 1 || reason.length < 3 || reason.length > 500 || form.get('confirm') !== 'on')
-    return { error: 'أكّد النشر واكتب سبب الاعتماد.' };
-  const { error } = await db.rpc('legal_publish', { kind, expected_revision: revision, reason });
+  if (!kind || !Number.isSafeInteger(revision) || revision < 1 || form.get('confirm') !== 'on')
+    return { error: 'أكّد النشر.' };
+  const { error } = await db.rpc('legal_publish', { kind, expected_revision: revision });
   if (error) return failure(error.code, error.message);
   refresh(kind);
   return { message: 'نُشر النص باعتباره إصدارًا جديدًا. أصبح ظاهرًا للزوار.' };

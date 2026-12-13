@@ -43,9 +43,9 @@ export default async function CertificateDetailPage({ params }: { params: Promis
           <dt>رمز التحقق</dt><dd><code dir="ltr">{formatCertificateCode(c.verification_code)}</code></dd>
           <dt>رابط التحقق</dt><dd><a href={url} dir="ltr">{url}</a></dd>
           <dt>صدرت</dt><dd>{formatMakkahDate(c.issued_at, true)}{c.issued_by_name && <> بواسطة {c.issued_by_name}</>}</dd>
-          <dt>سبب الإصدار</dt><dd>{c.issue_reason}</dd>
+          {c.issue_reason && <><dt>سبب الإصدار</dt><dd>{c.issue_reason}</dd></>}
           {revoked && c.revoked_at && <><dt>أُلغيت</dt><dd>{formatMakkahDate(c.revoked_at, true)}{c.revoked_by_name && <> بواسطة {c.revoked_by_name}</>}</dd>
-            <dt>سبب الإلغاء</dt><dd>{c.revoke_reason}</dd></>}
+            {c.revoke_reason && <><dt>سبب الإلغاء</dt><dd>{c.revoke_reason}</dd></>}</>}
         </dl>
       </section>
       <section className="panel" aria-labelledby="cert-history"><h2 id="cert-history">السجل</h2>
@@ -59,12 +59,10 @@ export default async function CertificateDetailPage({ params }: { params: Promis
       <p className="hint">يصل المتدرب بريد «صدرت شهادتك» مرة أخرى. الحد 3 مرات لكل شهادة في اليوم، وتُسجَّل كل مرة في السجل.</p>
       <ActionForm action={resendCertificateNotice} label="إعادة الإرسال">
         <input type="hidden" name="certificate_id" value={c.id} />
-        <label>سبب الإرسال<textarea name="reason" required minLength={3} maxLength={500} defaultValue="طلب المتدرب إعادة إرسال الإشعار" /></label>
       </ActionForm></section>}
     {!revoked && <section className="panel no-print" aria-labelledby="cert-revoke"><h2 id="cert-revoke">إلغاء الشهادة</h2>
       <ActionForm action={revokeCertificate} label="إلغاء الشهادة">
         <input type="hidden" name="offering_id" value={offering.id} /><input type="hidden" name="certificate_id" value={c.id} />
-        <label>سبب الإلغاء<textarea name="reason" required minLength={3} maxLength={500} /></label>
         <label><input type="checkbox" name="confirm" required /> أفهم أن الشهادة ستظهر ملغاة لكل من يتحقق منها</label>
       </ActionForm></section>}
   </>;

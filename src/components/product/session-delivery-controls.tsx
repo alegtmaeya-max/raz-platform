@@ -32,6 +32,5 @@ export function CorrectDeliveryForm({ offering, session, trainers }: { offering:
     {session.status === 'not_delivered' && <label>المدرب الذي قدّم الجلسة<select name="trainer_id" required defaultValue="">
       <option value="" disabled>اختر المدرب</option>{trainers.map(trainer => <option key={trainer.id} value={trainer.id}>{trainer.name}</option>)}</select></label>}
     <label>ملاحظة الإنهاء المبكر (اختيارية)<textarea name="note" maxLength={300} rows={2} defaultValue={session.end_note ?? ''} /></label>
-    <label>سبب التصحيح (يُسجَّل)<textarea name="reason" required minLength={3} maxLength={500} rows={2} /></label>
   </ActionForm>;
 }

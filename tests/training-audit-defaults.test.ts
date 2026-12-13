@@ -79,7 +79,7 @@ test('training omits reasons across create, update, status and assignment while 
   } finally { await db.close(); }
 });
 
-test('training accepts null and blank reasons, preserves explicit legacy reasons, and keeps security-action reasons required', async () => {
+test('training accepts null and blank reasons, preserves explicit legacy reasons, and refuses over-long security-action reasons', async () => {
   const db = await fixture();
   try {
     for (const [index, reason] of [null, '', '   ', 'Legacy approved catalog adjustment'].entries()) {
@@ -90,7 +90,7 @@ test('training accepts null and blank reasons, preserves explicit legacy reasons
     assert.equal(logs.filter((event) => event.reason.startsWith('سجل تلقائي: ')).length, 3);
     assert.equal(logs.filter((event) => event.reason === 'Legacy approved catalog adjustment').length, 1);
     await asUser(db, 1, { aal: 'aal2' });
-    await assert.rejects(db.query('select public.admin_set_account_status($1,false,$2)', [userId(3), '']), /reason/i); // security-action reasons stay required; role grants take an optional note since 2026-11-29
+    await assert.rejects(db.query('select public.admin_set_account_status($1,false,$2)', [userId(3), 'x'.repeat(501)]), /reason/i); // since 11أ a blank reason is accepted for security actions too; only an over-long one is refused
     await db.exec('reset role;');
     const wrappers = (await db.query<{ proname: string; pronargdefaults: number; prosecdef: boolean; anonymous: boolean }>(`
       select p.proname,p.pronargdefaults,p.prosecdef,has_function_privilege('anon',p.oid,'execute') as anonymous

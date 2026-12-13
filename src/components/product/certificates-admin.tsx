@@ -49,14 +49,12 @@ export async function CertificatesAdmin({ offering }: { offering: string }) {
               <details><summary>إلغاء الشهادة</summary>
                 <ActionForm action={revokeCertificate} label="إلغاء الشهادة">
                   <input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="certificate_id" value={issued.id} />
-                  <label>سبب الإلغاء<textarea name="reason" required minLength={3} maxLength={500} /></label>
                   <label><input type="checkbox" name="confirm" required /> أفهم أن الشهادة ستظهر ملغاة لكل من يتحقق منها</label>
                 </ActionForm>
               </details>
             </> : row.eligibility.eligible ?
               <ActionForm action={issueCertificate} label="إصدار الشهادة">
                 <input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="enrollment_id" value={row.enrollment_id} />
-                <label>سبب الإصدار<textarea name="reason" required minLength={3} maxLength={500} defaultValue="روجعت متطلبات الإتمام المحفوظة للدفعة" /></label>
               </ActionForm> : <span>غير متاحة بعد</span>}
             {row.certificates.some(c => c.status === 'revoked') && <p className="hint">يوجد {row.certificates.filter(c => c.status === 'revoked').length} شهادة ملغاة في السجل.</p>}
           </td>

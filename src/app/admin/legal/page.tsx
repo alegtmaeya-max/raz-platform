@@ -42,7 +42,6 @@ function LegalEditor({ doc }: { doc: LegalAdminDocument }) {
       <label>العنوان<input name="title" required minLength={3} maxLength={180} defaultValue={draft?.title ?? latest?.title ?? label} /></label>
       <label>النص<textarea name="body" required minLength={20} maxLength={60000} rows={18} defaultValue={draft?.body ?? latest?.body ?? ''} aria-describedby={`legal-format-${doc.doc_type}`} /></label>
       <p id={`legal-format-${doc.doc_type}`} className="hint">التنسيق: «###» قبل العنوان الفرعي، و«-» لبداية نقطة، و«1.» لقائمة مرقمة، و«**نص**» للخط العريض، وسطر فارغ بين الفقرات. لا يُقبل HTML.</p>
-      <label>سبب التعديل (يُحفظ في سجل الإجراءات)<input name="reason" required minLength={3} maxLength={500} /></label>
     </ActionForm>
     {draft && <>
       {open > 0 ? <p className="notice" role="status">في المسودة {number(open)} من الأقواس المربعة [ ] التي لم تُملأ. لن يُسمح بالنشر قبل استبدالها بالنص النهائي.</p>
@@ -51,7 +50,6 @@ function LegalEditor({ doc }: { doc: LegalAdminDocument }) {
       <details><summary>معاينة المسودة</summary><article className="legal-text"><h2>{draft.title}</h2><LegalText body={draft.body} /></article></details>
       {open === 0 && changed && <ActionForm action={publishLegalDocument} label={latest ? `نشر الإصدار ${number(latest.version + 1)}` : 'نشر الإصدار الأول'}>
         <input type="hidden" name="kind" value={doc.doc_type} /><input type="hidden" name="revision" value={draft.revision} />
-        <label>سبب الاعتماد (يُحفظ في سجل الإجراءات)<input name="reason" required minLength={3} maxLength={500} /></label>
         <label className="product-check"><input type="checkbox" name="confirm" required />أؤكد أن المسودة المحفوظة أعلاه هي النص المعتمد، وأن نشرها يجعلها ظاهرة للزوار.</label>
       </ActionForm>}
     </>}

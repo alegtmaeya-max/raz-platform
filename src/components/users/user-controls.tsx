@@ -1,8 +1,6 @@
 'use client';
-import { useActionState, useState } from 'react';
+import { useActionState } from 'react';
 import { changeAccountStatus, changeEmail, changeName, resetPassword, saveTrainerProfile, type UserActionResult } from '@/app/admin/users/actions';
-import { SecurityReasonField } from '@/components/security-reason-field';
-import { securityReasonError } from '@/lib/auth-field-validation';
 import { TemporaryPassword } from './temporary-password';
 import './user-admin.css';
 
@@ -15,7 +13,6 @@ export function UserControls({ userId, name, email, active, self }: { userId: st
   const [emailState, emailAction, emailPending] = useActionState<UserActionResult, FormData>(changeEmail, {});
   const [passState, passAction, passPending] = useActionState<UserActionResult, FormData>(resetPassword, {});
   const [statusState, statusAction, statusPending] = useActionState<UserActionResult, FormData>(changeAccountStatus, {});
-  const [reason, setReason] = useState('');
   return <div className="user-controls">
     <section className="panel"><h2>البيانات الأساسية</h2>
       <form action={nameAction} className="form-stack" aria-busy={namePending}><input type="hidden" name="user_id" value={userId} />
@@ -36,8 +33,7 @@ export function UserControls({ userId, name, email, active, self }: { userId: st
     {!self && <section className="panel"><h2>{active ? 'تعطيل الحساب' : 'تفعيل الحساب'}</h2>
       <p className="hint">{active ? 'يُنهي جلساته فورًا ويمنعه من الدخول حتى يُفعَّل مجددًا. لا يحذف شيئًا.' : 'يسمح له بتسجيل الدخول مجددًا بكلمة مروره.'}</p>
       <form action={statusAction} className="form-stack" aria-busy={statusPending}><input type="hidden" name="user_id" value={userId} /><input type="hidden" name="enabled" value={active ? 'false' : 'true'} />
-        <SecurityReasonField id="status-reason" value={reason} onChange={setReason} disabled={statusPending} resetKey={statusState} hint="يُحفظ السبب مع هوية منفذ الإجراء وتوقيته." />
-        <button className="button secondary" disabled={statusPending || Boolean(securityReasonError(reason))}>{statusPending ? 'جارٍ الحفظ…' : active ? 'تعطيل الحساب' : 'تفعيل الحساب'}</button><Status state={statusState} /></form></section>}
+        <button className="button secondary" disabled={statusPending}>{statusPending ? 'جارٍ الحفظ…' : active ? 'تعطيل الحساب' : 'تفعيل الحساب'}</button><Status state={statusState} /></form></section>}
   </div>;
 }
 

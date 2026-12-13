@@ -7,14 +7,14 @@ import { staffAccessDecision, validChangeInput, validRoleChangeInput, type Actio
 type Change = 'role' | 'status' | 'sessions';
 async function changeAccount(form: FormData, change: Change): Promise<ActionResult> {
   const roleInput = change === 'role' ? validRoleChangeInput(form) : null;
-  const input = change === 'role' ? (roleInput && { userId: roleInput.userId, reason: roleInput.note ?? '' }) : validChangeInput(form);
-  if (!input) return { error: change === 'role' ? 'راجع الدور المحدد. الملاحظة اختيارية، وإن كتبتها فمن ٣ إلى ٥٠٠ حرف.' : 'راجع معرف الحساب، واكتب سببًا واضحًا من ٨ إلى ٥٠٠ حرف.' };
+  const input = change === 'role' ? (roleInput && { userId: roleInput.userId }) : validChangeInput(form);
+  if (!input) return { error: change === 'role' ? 'راجع الدور المحدد. الملاحظة اختيارية، وإن كتبتها فمن ٣ إلى ٥٠٠ حرف.' : 'راجع معرف الحساب.' };
   const access = await readAccess();
   if (access.kind !== 'session') return { error: 'تعذر التحقق من الجلسة. أعد تسجيل الدخول ثم حاول مجددًا.' };
   const decision = staffAccessDecision(access.context, change === 'role' ? 'roles.manage' : 'users.manage', true);
   if (decision === 'reauth' || decision === 'mfa') return { error: 'انتهت صلاحية جلستك. سجّل الدخول مجددًا ثم أعد المحاولة.', mfa: true };
   if (decision !== 'allow') return { error: 'هذه العملية غير متاحة لصلاحيات حسابك الحالية.' };
-  const params = { target_user_id: input.userId, reason: input.reason };
+  const params = { target_user_id: input.userId };
   const enabled = form.get('enabled');
   let result;
   if (change === 'role') {

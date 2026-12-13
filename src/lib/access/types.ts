@@ -83,8 +83,7 @@ export function staffAccessDecision(context: AccessContext | null, requirement?:
   return 'allow';
 }
 export function validChangeInput(form: FormData) {
-  const userId = form.get('user_id'); const reason = form.get('reason');
-  if (typeof userId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)
-    || typeof reason !== 'string' || reason.trim().length < 8 || reason.trim().length > 500) return null;
-  return { userId, reason: reason.trim() };
+  const userId = form.get('user_id');
+  if (typeof userId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) return null;
+  return { userId };
 }

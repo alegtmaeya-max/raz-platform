@@ -20,8 +20,8 @@ test('name, email and status forms',()=>{
   assert.ok('error' in parseNameForm(form([['user_id','x'],['full_name','اسم جديد']])));
   assert.deepEqual(parseEmailForm(form([['user_id',ID],['email','A@B.co']])),{value:{userId:ID,email:'a@b.co'}});
   assert.ok('error' in parseEmailForm(form([['user_id',ID],['email','a@b']])));
-  assert.deepEqual(parseStatusForm(form([['user_id',ID],['enabled','false'],['reason','  مخالفة السياسة  ']])),{value:{userId:ID,enabled:false,reason:'مخالفة السياسة'}});
-  for(const bad of [[['user_id',ID],['enabled','maybe'],['reason','سبب كافٍ جدًا']],[['user_id',ID],['enabled','true'],['reason','قصير']],[['user_id',ID],['reason','سبب كافٍ جدًا']]] as [string,string][][])assert.ok('error' in parseStatusForm(form(bad)));
+  assert.deepEqual(parseStatusForm(form([['user_id',ID],['enabled','false']])),{value:{userId:ID,enabled:false}});
+  for(const bad of [[['user_id',ID],['enabled','maybe']],[['user_id',ID]]] as [string,string][][])assert.ok('error' in parseStatusForm(form(bad)));
 });
 
 test('search parameters are normalized and round-trip to links',()=>{

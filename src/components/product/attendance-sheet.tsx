@@ -26,7 +26,6 @@ function MarkButton({ offering, enrollment, session, version, kind, current, lea
     <input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="enrollment_id" value={enrollment} />
     <input type="hidden" name="session_id" value={session.id} /><input type="hidden" name="version" value={version} />
     {kind === 'full' ? <><input type="hidden" name="interval_start" value={localTime(session.starts_at)} /><input type="hidden" name="interval_end" value={localTime(session.ends_at)} /></> : <input type="hidden" name="absent" value="on" />}
-    <input type="hidden" name="reason" value={kind === 'full' ? 'تسجيل حضور كامل من كشف الحضور' : 'تسجيل غياب من كشف الحضور'} />
     <button type="submit" className={`attendance-choice ${current ? `is-${kind}` : ''}`} aria-pressed={current} disabled={pending} aria-label={`${label}: ${learner}`}>{pending ? 'جارٍ الحفظ…' : label}</button>
     {result.error && <span role="alert" className="attendance-error">{result.error}</span>}
   </form>;

@@ -78,7 +78,7 @@ export async function changeAccountStatus(_: UserActionResult, form: FormData): 
   if ('error' in input) return { error: input.error };
   const who = await manager();
   if ('error' in who) return { error: who.error };
-  const result = await callAdminUsers(who.db, { action: 'set_status', user_id: input.value.userId, enabled: input.value.enabled, reason: input.value.reason });
+  const result = await callAdminUsers(who.db, { action: 'set_status', user_id: input.value.userId, enabled: input.value.enabled });
   if (!result.ok) return { error: result.error };
   refresh();
   return { message: input.value.enabled ? 'تم تفعيل الحساب.' : 'تم تعطيل الحساب وإنهاء جلساته.' };

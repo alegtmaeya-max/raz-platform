@@ -112,8 +112,8 @@ export async function handleAdminUsers(request: Request, deps: AdminUsersDeps): 
   }
 
   if (action === 'set_status') {
-    const reason = text(body.reason, 500);
-    if (typeof body.enabled !== 'boolean' || !reason) return fail(400, 'invalid_request');
+    const reason = text(body.reason, 500) || null;
+    if (typeof body.enabled !== 'boolean') return fail(400, 'invalid_request');
     const checked = await deps.caller.rpc('admin_users_check_status', { target, enabled: body.enabled });
     if (checked.error) return dbFailure(checked.error);
     if (body.enabled) {

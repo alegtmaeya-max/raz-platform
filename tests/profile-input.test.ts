@@ -34,10 +34,11 @@ test('trainer form: lengths are checked and values trimmed',()=>{
   assert.deepEqual(parseTrainerForm(form({display_name:'Name',specialty:'',bio:''})),{value:{name:'Name',specialty:'',bio:''}});
 });
 
-test('review form: approve needs no reason, return needs 3–500 characters, ids must be UUIDs',()=>{
+test('review form: approve needs no note, a return note is optional (3–500 characters when written), ids must be UUIDs',()=>{
   assert.deepEqual(parseReviewForm(form({revision_id:UUID,decision:'approve'})),{value:{id:UUID,approve:true,reason:null}});
   assert.deepEqual(parseReviewForm(form({revision_id:UUID,decision:'return',reason:'  عدّل الاسم  '})),{value:{id:UUID,approve:false,reason:'عدّل الاسم'}});
-  for(const reason of ['','  ','ab','x'.repeat(501)])assert.ok('error' in parseReviewForm(form({revision_id:UUID,decision:'return',reason})),reason);
+  for(const reason of ['','  '])assert.deepEqual(parseReviewForm(form({revision_id:UUID,decision:'return',reason})),{value:{id:UUID,approve:false,reason:null}},JSON.stringify(reason));
+  for(const reason of ['ab','x'.repeat(501)])assert.ok('error' in parseReviewForm(form({revision_id:UUID,decision:'return',reason})),reason);
   assert.ok('error' in parseReviewForm(form({revision_id:'nope',decision:'approve'})));
   assert.ok('error' in parseReviewForm(form({revision_id:UUID,decision:'delete'})));
 });

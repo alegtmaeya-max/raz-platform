@@ -39,17 +39,17 @@ export async function writeAssignment(_:ProductResult,form:FormData):Promise<Pro
 export async function reviewAssignment(_:ProductResult,form:FormData):Promise<ProductResult>{
   if(!productModulesEnabled())return fail();const {db}=await requireStaff();
   const assignment=value(form,'assignment_id'),offering=value(form,'offering_id'),submission=value(form,'submission_id'),decision=value(form,'decision');
-  const version=integer(form,'version'),score=decision==='revise'?null:integer(form,'score'),comment=value(form,'comment'),reason=value(form,'reason');
-  if(![assignment,offering,submission].every(id=>UUID_PATTERN.test(id))||version===null||!['graded','revise'].includes(decision)||comment.length<3||comment.length>6000||reason.length<3||reason.length>500)return fail();
+  const version=integer(form,'version'),score=decision==='revise'?null:integer(form,'score'),comment=value(form,'comment');
+  if(![assignment,offering,submission].every(id=>UUID_PATTERN.test(id))||version===null||!['graded','revise'].includes(decision)||comment.length<3||comment.length>6000)return fail();
   if(decision==='graded'&&score===null)return {error:'أدخل الدرجة قبل حفظ التقييم.'};
-  const {error}=await db.rpc('assignment_review',{target_submission:submission,expected_version:version,decision,score,comment,reason});
+  const {error}=await db.rpc('assignment_review',{target_submission:submission,expected_version:version,decision,score,comment});
   if(error)return fail(error.code);refresh(offering,assignment);return {message:'حُفظت المراجعة مع الاحتفاظ بسجل التصحيحات.'};
 }
 export async function closeActivity(_:ProductResult,form:FormData):Promise<ProductResult>{
   if(!productModulesEnabled())return fail();const {db}=await requireStaff();
-  const id=value(form,'activity_id'),offering=value(form,'offering_id'),kind=value(form,'kind'),reason=value(form,'reason');
-  if(!UUID_PATTERN.test(id)||!UUID_PATTERN.test(offering)||!['assignment','feedback'].includes(kind)||reason.length<3||reason.length>500||form.get('confirmed')!=='on')return fail();
-  const {error}=await db.rpc('activity_close',{kind,target_id:id,reason});
+  const id=value(form,'activity_id'),offering=value(form,'offering_id'),kind=value(form,'kind');
+  if(!UUID_PATTERN.test(id)||!UUID_PATTERN.test(offering)||!['assignment','feedback'].includes(kind)||form.get('confirmed')!=='on')return fail();
+  const {error}=await db.rpc('activity_close',{kind,target_id:id});
   if(error)return fail(error.code);refresh(offering,kind==='assignment'?id:undefined);return {message:'أُغلق استقبال المشاركات الجديدة، وبقي السجل السابق محفوظًا.'};
 }
 export async function publishFeedback(_:ProductResult,form:FormData):Promise<ProductResult>{

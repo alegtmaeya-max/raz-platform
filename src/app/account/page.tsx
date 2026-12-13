@@ -70,7 +70,7 @@ export default async function AccountPage() {
         <dl className="account-trainer-view"><div><dt>الاسم</dt><dd>{trainer.profile.display_name}</dd></div>
           <div><dt>التخصص</dt><dd>{trainer.profile.specialty || '—'}</dd></div>
           <div><dt>النبذة</dt><dd className="training-preserve">{trainer.profile.bio || '—'}</dd></div></dl>
-        {trainer.returned && <div className="account-returned" role="note"><strong>أعاد المسؤول ملفك للتعديل</strong><p>{trainer.returned.reason}</p></div>}
+        {trainer.returned && <div className="account-returned" role="note"><strong>أعاد المسؤول ملفك للتعديل</strong><p>{trainer.returned.reason || 'يرجى مراجعة ملفك وتحديثه ثم إرساله مجددًا'}</p></div>}
         {trainer.pending && <div className="account-pending" role="note"><strong>تعديل ينتظر الاعتماد</strong>
           <p>أُرسل في {makkahDate(trainer.pending.submitted_at ?? '')}. لا يظهر للمتدربين قبل الاعتماد.</p></div>}
         <h3>{trainer.pending ? 'استبدال التعديل المنتظر' : 'تعديل ملفي المعروض'}</h3>

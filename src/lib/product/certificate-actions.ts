@@ -14,14 +14,13 @@ function failure(code?: string): ProductResult {
   if (code === '55000') return { error: 'وحدة الشهادات غير مفعلة في هذه البيئة.' };
   return { error: 'لم يكتمل الطلب. تحقق من البيانات وحاول مجددًا.' };
 }
-const validReason = (reason: string) => reason.length >= 3 && reason.length <= 500;
 
 export async function issueCertificate(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return failure('55000');
-  const offering = value(form, 'offering_id'), enrollment = value(form, 'enrollment_id'), reason = value(form, 'reason');
-  if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(enrollment) || !validReason(reason)) return { error: 'اكتب سببًا واضحًا للإصدار من 3 إلى 500 حرف.' };
+  const offering = value(form, 'offering_id'), enrollment = value(form, 'enrollment_id');
+  if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(enrollment)) return { error: 'تعذر تحديد المتدرب أو الدفعة.' };
   const { db } = await requireStaff('certificates.issue');
-  const { data, error } = await db.rpc('certificate_issue', { target_enrollment: enrollment, reason });
+  const { data, error } = await db.rpc('certificate_issue', { target_enrollment: enrollment });
   if (error || !data || typeof data.verification_code !== 'string') return failure(error?.code);
   revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`); revalidatePath('/my-courses/certificates'); revalidatePath('/admin/certificates', 'layout');
   return { message: data.replayed ? 'الشهادة صادرة مسبقًا لهذا التسجيل.' : 'صدرت الشهادة وسُجلت في سجل التدقيق.' };
@@ -29,11 +28,11 @@ export async function issueCertificate(_: ProductResult, form: FormData): Promis
 
 export async function revokeCertificate(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return failure('55000');
-  const offering = value(form, 'offering_id'), certificate = value(form, 'certificate_id'), reason = value(form, 'reason');
-  if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(certificate) || !validReason(reason)) return { error: 'اكتب سبب الإلغاء من 3 إلى 500 حرف.' };
+  const offering = value(form, 'offering_id'), certificate = value(form, 'certificate_id');
+  if (!UUID_PATTERN.test(offering) || !UUID_PATTERN.test(certificate)) return { error: 'تعذر تحديد الشهادة.' };
   if (form.get('confirm') !== 'on') return { error: 'أكد أن الإلغاء سيظهر في صفحة التحقق العامة.' };
   const { db } = await requireStaff('certificates.issue');
-  const { error } = await db.rpc('certificate_revoke', { target_certificate: certificate, reason });
+  const { error } = await db.rpc('certificate_revoke', { target_certificate: certificate });
   if (error) return failure(error.code);
   revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`); revalidatePath('/my-courses/certificates'); revalidatePath('/admin/certificates', 'layout');
   return { message: 'أُلغيت الشهادة. يبقى سجلها ظاهرًا كملغاة عند التحقق.' };
@@ -42,11 +41,11 @@ export async function revokeCertificate(_: ProductResult, form: FormData): Promi
 /** Issues a certificate to every eligible learner of the offering who has none; each one is checked and audited on its own in the database. */
 export async function issueAllCertificates(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return failure('55000');
-  const offering = value(form, 'offering_id'), reason = value(form, 'reason');
-  if (!UUID_PATTERN.test(offering) || !validReason(reason)) return { error: 'اكتب سببًا واضحًا للإصدار من 3 إلى 500 حرف.' };
+  const offering = value(form, 'offering_id');
+  if (!UUID_PATTERN.test(offering)) return { error: 'تعذر تحديد الدفعة.' };
   if (form.get('confirm') !== 'on') return { error: 'أكد أنك راجعت قائمة المؤهلين قبل الإصدار الجماعي.' };
   const { db } = await requireStaff('certificates.issue');
-  const { data, error } = await db.rpc('certificate_issue_all', { target_offering: offering, reason });
+  const { data, error } = await db.rpc('certificate_issue_all', { target_offering: offering });
   if (error || !isBulkIssueResult(data)) return failure(error?.code);
   revalidatePath(`/admin/operations/${offering}`); revalidatePath(`/admin/training/offerings/${offering}`);
   revalidatePath('/my-courses/certificates'); revalidatePath('/admin/certificates', 'layout');
@@ -60,10 +59,10 @@ export async function issueAllCertificates(_: ProductResult, form: FormData): Pr
 /** Queues the «صدرت شهادتك» notice again. The database limits it to 3 a day per certificate and records every send. */
 export async function resendCertificateNotice(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return failure('55000');
-  const certificate = value(form, 'certificate_id'), reason = value(form, 'reason');
-  if (!UUID_PATTERN.test(certificate) || !validReason(reason)) return { error: 'اكتب سببًا واضحًا من 3 إلى 500 حرف.' };
+  const certificate = value(form, 'certificate_id');
+  if (!UUID_PATTERN.test(certificate)) return { error: 'تعذر تحديد الشهادة.' };
   const { db } = await requireStaff('certificates.issue');
-  const { data, error } = await db.rpc('certificate_resend', { target_certificate: certificate, reason });
+  const { data, error } = await db.rpc('certificate_resend', { target_certificate: certificate });
   if (error?.code === 'PT429') return { error: 'أُعيد الإرسال 3 مرات لهذه الشهادة اليوم. حاول غدًا.' };
   if (error?.code === '23514') return { error: 'الشهادة ملغاة، فلا يُرسل إشعار بها.' };
   if (error || !data) return failure(error?.code);

@@ -41,12 +41,11 @@ test('malformed or expanded authorization responses fail closed', () => {
   }
 });
 
-test('administrative changes require an explicit UUID and a bounded nonblank reason', () => {
+test('administrative changes require an explicit UUID and no longer a reason', () => {
   const form = new FormData();
   form.set('user_id', admin.user_id); form.set('reason', '  نقل مهام الموظف  ');
-  assert.deepEqual(validChangeInput(form), { userId: admin.user_id, reason: 'نقل مهام الموظف' });
-  form.set('reason', '        '); assert.equal(validChangeInput(form), null);
-  form.set('reason', 'a'.repeat(501)); assert.equal(validChangeInput(form), null);
+  assert.deepEqual(validChangeInput(form), { userId: admin.user_id });
+  form.delete('reason'); assert.deepEqual(validChangeInput(form), { userId: admin.user_id });
   form.set('reason', 'سبب معتمد'); form.set('user_id', 'someone@example.com');
   assert.equal(validChangeInput(form), null);
 });
