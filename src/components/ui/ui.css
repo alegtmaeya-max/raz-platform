@@ -27,7 +27,7 @@
 .ui-chips a{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--deep);font-size:1.2rem;line-height:1}
 .ui-chips a:hover{background:#ffffffb0}
 
-.ui-table-card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:clip}
+.ui-table-card{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:clip}
 /* Wide screens let the header stick to the page; narrower ones scroll the table sideways instead of squeezing it. */
 @media(max-width:1100px){.ui-table-scroll{overflow-x:auto}}
 .ui-table{width:100%;border-collapse:separate;border-spacing:0;font-size:1rem}
@@ -71,7 +71,7 @@
 
 .ui-form-column{max-width:640px}
 .ui-matrix-section{margin-block-start:var(--space-4)}
-.ui-matrix-scroll{overflow-x:auto;max-width:100%}
+.ui-matrix-scroll{position:relative;overflow-x:auto;max-width:100%}
 .ui-matrix-section h2{margin-block-end:var(--space-2)}
 .ui-matrix{width:100%;border-collapse:separate;border-spacing:0;font-size:1rem}
 .ui-matrix thead th{position:sticky;inset-block-start:0;z-index:2;background:#f1f6f9;font-size:.9375rem;font-weight:700;padding:.75rem 1rem;border-block-end:1px solid var(--line-strong);text-align:center;color:var(--ink)}
