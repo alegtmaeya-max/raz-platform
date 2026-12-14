@@ -5,8 +5,12 @@ import { productModulesEnabled } from '@/lib/product/config';
 import { makkahDate } from '@/components/training/display';
 import { DASHBOARD_EXPORT_CAP, DASHBOARD_MAX, DASHBOARD_PAGE, STATUS_OPTIONS, dashboardArgs, dashboardHref, parseDashboardSearch, quickLabel, type DashboardRow } from '@/lib/enrollments/input';
 import { OfferingsTable } from '@/components/enrollments/offerings-table';
-import '@/components/users/user-admin.css';
-export const metadata = { title: 'الدورات والتسجيل' };
+import { ButtonLink } from '@/components/ui/button';
+import { ListFooter } from '@/components/ui/data-table';
+import { EmptyState } from '@/components/ui/empty-state';
+import { FilterBar } from '@/components/ui/filter-bar';
+import { PageHeader } from '@/components/ui/page-header';
+export const metadata = { title: 'التسجيل والدفعات' };
 export const dynamic = 'force-dynamic';
 
 type Alerts = {
@@ -26,7 +30,8 @@ const pct = (value: number | null) => (value === null ? '—' : `${value.toLocal
 export default async function EnrollmentsDashboard({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!productModulesEnabled()) notFound();
   const { db } = await requireStaff('registrations.manage');
-  const search = parseDashboardSearch(await searchParams);
+  const raw = await searchParams;
+  const search = parseDashboardSearch(raw);
   const { data, error } = await db.rpc('enrollment_dashboard', { ...dashboardArgs(search), row_limit: search.n });
   const result = data as Result | null;
   if (error || !result || !Array.isArray(result.rows) || !result.cards) throw new Error('Enrollment dashboard could not be loaded');
@@ -37,8 +42,10 @@ export default async function EnrollmentsDashboard({ searchParams }: { searchPar
   const cardLink = (quick: string, label: string, value: number) => <Link key={quick} className="enrollment-card" href={dashboardHref({ quick })} aria-current={search.quick === quick ? 'true' : undefined}>
     <span>{label}</span><strong>{n(value)}</strong></Link>;
   const hasAlerts = alerts.low_fill.length + alerts.incomplete.length + alerts.starting_open.length + alerts.undelivered.length > 0;
-  return <><div className="page-heading"><span className="eyebrow">التسجيل والمتدربون</span><h1>الدورات والتسجيل</h1>
-    <p>كل الدفعات في مكان واحد: المقاعد والإشغال وموعد إغلاق التسجيل والمسجلون في كل دفعة. اضغط أي بطاقة لتصفية الجدول عليها.</p></div>
+  const showAll = (Array.isArray(raw.cols) ? raw.cols[0] : raw.cols) === 'all';
+  const columnsHref = `${dashboardHref({ ...search, n: search.n > DASHBOARD_PAGE ? search.n : undefined })}${showAll ? '' : `${dashboardHref(search).includes('?') ? '&' : '?'}cols=all`}`;
+  return <><PageHeader title="التسجيل والدفعات" total={result.total} description="كل الدفعات في مكان واحد: المقاعد والإشغال وموعد إغلاق التسجيل. اضغط أي بطاقة لتصفية الجدول عليها."
+      action={<ButtonLink variant="secondary" href={dashboardHref({ ...search, n: undefined }, '/admin/enrollments/export')}>تصدير CSV</ButtonLink>} />
     <section aria-label="ملخص التسجيل" className="enrollment-cards">
       {cardLink('open', 'مفتوحة للتسجيل الآن', cards.open_now)}
       {cardLink('closing72', 'تُغلق خلال ٧٢ ساعة', cards.closing_72h)}
@@ -59,27 +66,25 @@ export default async function EnrollmentsDashboard({ searchParams }: { searchPar
       {alerts.undelivered.length > 0 && <div className="enrollment-alert" role="note"><h2>جلسات انتهى وقتها دون «بدء» مسجّل</h2><ul>{alerts.undelivered.map(a =>
         <li key={a.id}><Link href={`/admin/training/offerings/${a.offering_id}?tab=attendance`}>{a.course_title}</Link> — {a.title} (انتهت {makkahDate(a.ends_at)}){a.problem === 'not_ended' ? ' · بدأت ولم تُنهَ' : ''}</li>)}</ul></div>}
     </section>}
-    <form className="panel enrollment-filters" action="/admin/enrollments" method="get" aria-label="تصفية الدفعات">
-      {search.quick && <input type="hidden" name="quick" value={search.quick} />}
-      <div><label htmlFor="enr-q">اسم الدورة</label><input id="enr-q" type="search" name="q" dir="auto" defaultValue={search.q} maxLength={160} /></div>
-      <div><label htmlFor="enr-status">الحالة</label><select id="enr-status" name="status" defaultValue={search.status}>{STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>
-      <div><label htmlFor="enr-course">الدورة</label><select id="enr-course" name="course" defaultValue={search.course}><option value="">كل الدورات</option>
-        {result.options.courses.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></div>
-      <div><label htmlFor="enr-trainer">المدرب</label><select id="enr-trainer" name="trainer" defaultValue={search.trainer}><option value="">كل المدربين</option>
-        {result.options.trainers.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
-      <div><label htmlFor="enr-from">يبدأ من تاريخ</label><input id="enr-from" type="date" name="from" defaultValue={search.from} /></div>
-      <div><label htmlFor="enr-to">إلى تاريخ</label><input id="enr-to" type="date" name="to" defaultValue={search.to} /></div>
-      <button className="button" type="submit">تصفية</button>
-      {filtered && <Link className="button secondary" href="/admin/enrollments">مسح التصفية</Link>}
-    </form>
-    <p className="hint" aria-live="polite">{search.quick && <>التصفية السريعة: <strong>{quickLabel(search.quick)}</strong> · </>}
-      {result.rows.length ? `${n(result.total)} دفعة${filtered ? ' تطابق التصفية' : ''}` : 'لا توجد دفعات مطابقة.'}
-      {!search.from && ' · تُعرض الدفعات التي انتهت خلال آخر ٩٠ يومًا أو لم تنتهِ بعد؛ حدّد «يبدأ من تاريخ» لعرض الأقدم.'}</p>
-    <p className="actions"><a className="button secondary" href={dashboardHref({ ...search, n: undefined }, '/admin/enrollments/export')}>تصدير الجدول بالتصفية الحالية CSV</a></p>
+    <FilterBar action="/admin/enrollments" submitLabel="تصفية" hidden={{ quick: search.quick || undefined, cols: showAll ? 'all' : undefined }}
+      search={{ name: 'q', label: 'اسم الدورة', value: search.q, placeholder: 'ابحث باسم الدورة' }}
+      primary={[
+        { kind: 'select', name: 'status', label: 'الحالة', value: search.status, options: STATUS_OPTIONS.map(([value, label]) => ({ value, label })) },
+        { kind: 'select', name: 'course', label: 'الدورة', value: search.course, options: [{ value: '', label: 'كل الدورات' }, ...result.options.courses.map(c => ({ value: c.id, label: c.title }))] },
+      ]}
+      extra={[
+        { kind: 'select', name: 'trainer', label: 'المدرب', value: search.trainer, options: [{ value: '', label: 'كل المدربين' }, ...result.options.trainers.map(t => ({ value: t.id, label: t.name }))] },
+        { kind: 'date', name: 'from', label: 'يبدأ من تاريخ', value: search.from },
+        { kind: 'date', name: 'to', label: 'إلى تاريخ', value: search.to },
+      ]} />
+    {search.quick && <p className="hint">التصفية السريعة: <strong>{quickLabel(search.quick)}</strong> · <Link prefetch={false} href={dashboardHref({ ...search, quick: '', n: undefined })}>إلغاء</Link></p>}
+    {!search.from && <p className="hint">تُعرض الدفعات التي انتهت خلال آخر ٩٠ يومًا أو لم تنتهِ بعد؛ حدّد «يبدأ من تاريخ» ضمن «فلاتر إضافية» لعرض الأقدم.</p>}
     {result.total > DASHBOARD_EXPORT_CAP && <p className="hint" role="note">يضم الجدول {n(result.total)} دفعة، والتصدير يتوقف عند {n(DASHBOARD_EXPORT_CAP)} صف؛ ضيّق التصفية ليشمل التصدير كل ما تحتاجه.</p>}
-    {result.rows.length > 0 && <OfferingsTable rows={result.rows} serverNow={result.now} caption="جدول الدفعات مرتبًا بالأقرب إغلاقًا للتسجيل" />}
-    {result.has_more && (search.n < DASHBOARD_MAX
-      ? <p><Link className="button secondary" href={dashboardHref({ ...base, n: search.n + DASHBOARD_PAGE })}>عرض المزيد</Link></p>
-      : <p className="hint" role="note">يعرض الجدول أول {n(DASHBOARD_MAX)} دفعة؛ ضيّق التصفية (التاريخ أو الدورة أو الحالة) لعرض الباقي.</p>)}
+    <div className="ui-table-tools"><ButtonLink variant="ghost" size="sm" href={columnsHref}>{showAll ? 'الأعمدة: الأساسية' : 'الأعمدة: عرض الكل'}</ButtonLink></div>
+    {result.rows.length > 0
+      ? <OfferingsTable rows={result.rows} serverNow={result.now} showAll={showAll} caption="جدول الدفعات مرتبًا بالأقرب إغلاقًا للتسجيل"
+          footer={<ListFooter shown={result.rows.length} total={result.total} moreHref={result.has_more && search.n < DASHBOARD_MAX ? dashboardHref({ ...base, n: search.n + DASHBOARD_PAGE }) : null} />} />
+      : <EmptyState text="لا توجد دفعات مطابقة." action={filtered ? <ButtonLink variant="secondary" href="/admin/enrollments">مسح التصفية</ButtonLink> : undefined} />}
+    {result.has_more && search.n >= DASHBOARD_MAX && <p className="hint" role="note">يعرض الجدول أول {n(DASHBOARD_MAX)} دفعة؛ ضيّق التصفية (التاريخ أو الدورة أو الحالة) لعرض الباقي.</p>}
   </>;
 }

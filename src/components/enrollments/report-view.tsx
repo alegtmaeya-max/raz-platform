@@ -20,8 +20,8 @@ function Curve({ curve }: { curve: OfferingReport['curve'] }) {
     <svg className="report-curve" viewBox={`0 0 ${width} ${height + 20}`} role="img" aria-label={`منحنى التسجيلات اليومي: ${n(total)} تسجيلًا خلال ${n(curve.length)} يومًا، وأعلى يوم ${n(max)}`}>
       {curve.map((point, index) => { const h = (point.count / max) * height; return <rect key={point.day} x={width - (index + 1) * bar} y={height - h} width={Math.max(1, bar - gap)} height={Math.max(point.count ? 1 : 0, h)} fill="#175cd3"><title>{`${dayLabel(point.day)}: ${n(point.count)}`}</title></rect>; })}
       <line x1="0" x2={width} y1={height} y2={height} stroke="#98a2b3" />
-      <text x={width} y={height + 14} textAnchor="end" fontSize="11" fill="#475467">{dayLabel(curve[0].day)}</text>
-      <text x="0" y={height + 14} textAnchor="start" fontSize="11" fill="#475467">{dayLabel(curve[curve.length - 1].day)}</text>
+      <text x={width} y={height + 14} textAnchor="end" fontSize="14" fill="#475467">{dayLabel(curve[0].day)}</text>
+      <text x="0" y={height + 14} textAnchor="start" fontSize="14" fill="#475467">{dayLabel(curve[curve.length - 1].day)}</text>
     </svg>
     <details className="no-print"><summary>الأرقام اليومية</summary><table className="report-roster"><thead><tr><th scope="col">اليوم</th><th scope="col">التسجيلات</th></tr></thead>
       <tbody>{curve.filter(point => point.count > 0).map(point => <tr key={point.day}><td>{dayLabel(point.day)}</td><td>{n(point.count)}</td></tr>)}</tbody></table></details></>;

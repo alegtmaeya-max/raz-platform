@@ -23,7 +23,7 @@ export default async function CourseReportPage({ params }: { params: Promise<{ i
   const report = data as CourseReport | null;
   if (error || !report || !report.summary || !Array.isArray(report.rows)) throw new Error('Course report could not be loaded');
   const s = report.summary;
-  return <><div className="page-heading"><span className="eyebrow"><Link href="/admin/enrollments">الدورات والتسجيل</Link></span><h1>تقرير الدورة: {report.course.title}</h1>
+  return <><div className="page-heading"><span className="eyebrow"><Link href="/admin/enrollments">التسجيل والدفعات</Link></span><h1>تقرير الدورة: {report.course.title}</h1>
     <p>تجميع كل دفعات الدورة (المنشورة والمغلقة والمؤرشفة).</p>
     <p className="actions no-print"><Link className="button secondary" href={`/admin/training/courses/${id}`}>إدارة الدورة</Link></p></div>
     <section aria-label="ملخص الدورة" className="report-summary">

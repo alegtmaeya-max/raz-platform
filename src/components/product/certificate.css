@@ -11,7 +11,7 @@
 .certificate-sheet .certificate-qr{width:120px;height:120px}
 .certificate-sheet .certificate-qr svg{width:100%;height:100%}
 .certificate-sheet code{font-size:.95rem;letter-spacing:.04em}
-.certificate-draft-mark{position:absolute;inset-block-start:1rem;inset-inline-start:1rem;font-size:.8rem;background:#fff4d6;border:1px solid #c9a227;padding:.15rem .6rem;border-radius:999px}
+.certificate-draft-mark{position:absolute;inset-block-start:1rem;inset-inline-start:1rem;font-size:.875rem;background:#fff4d6;border:1px solid #c9a227;padding:.15rem .6rem;border-radius:999px}
 .certificate-revoked{border-color:#9b1c1c}
 .certificate-revoked::after{content:'ملغاة';position:absolute;inset:0;display:grid;place-items:center;font-size:6rem;font-weight:800;color:rgba(155,28,28,.18);transform:rotate(-18deg);pointer-events:none}
 .verify-result{border-inline-start:6px solid #1f7a4d;padding:1rem 1.25rem}
@@ -30,7 +30,7 @@
 /* Templated sheet (package 6b). Print size follows the template's orientation through named pages. */
 .certificate-templated{grid-template-rows:auto 1fr auto auto}
 .certificate-templated header{flex-direction:column;gap:.35rem}
-.certificate-templated header small{display:block;font-size:.8rem;color:#52606d}
+.certificate-templated header small{display:block;font-size:.875rem;color:#52606d}
 .certificate-templated .certificate-logo{width:auto;height:auto;max-width:96px;max-height:96px;object-fit:contain}
 .certificate-templated .certificate-body p{margin:.15rem 0}
 .certificate-templated .certificate-name{font-size:2rem;font-weight:800;border-block-end:2px solid #c9a227;padding-inline:1.5rem;display:inline-block}

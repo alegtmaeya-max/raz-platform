@@ -3,6 +3,12 @@ import { requireStaff } from '@/lib/access/server';
 import { ROLE_LABELS, hasPermission, isStaffRole } from '@/lib/access/types';
 import { trainingAuditDetails } from '@/lib/access/audit-presentation';
 import { actionNames } from '@/lib/access/action-labels';
+import { formatNumber } from '@/lib/format/plural';
+import { ButtonLink } from '@/components/ui/button';
+import { DataTable, ListFooter, NameCell, type Column } from '@/components/ui/data-table';
+import { EmptyState } from '@/components/ui/empty-state';
+import { FilterBar } from '@/components/ui/filter-bar';
+import { PageHeader } from '@/components/ui/page-header';
 export const metadata = { title: 'سجل الإجراءات' };
 type AuditEvent = { id: string; actor_id: string | null; action: string; target_user_id: string | null; reason: string | null; created_at: string; details: Record<string, unknown> };
 function displayAction(event: AuditEvent) {
@@ -14,19 +20,34 @@ function displayReason(event: AuditEvent) {
   if (event.action === 'sessions.revoke_current' && event.reason === 'User sign out') return 'سجّل صاحب الحساب الخروج';
   return event.reason ?? '';
 }
-export default async function AuditPage() {
+export default async function AuditPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { db, context } = await requireStaff('audit.view');
+  const rawQuery = (await searchParams).q;
+  const q = ((Array.isArray(rawQuery) ? rawQuery[0] : rawQuery) ?? '').trim().slice(0, 100);
   const { data, error } = await db.rpc('admin_list_audit');
-  if (error?.code === 'PT429') return <><div className="page-heading"><span className="eyebrow">متابعة العمليات</span><h1>سجل الإجراءات</h1></div>
+  if (error?.code === 'PT429') return <><PageHeader eyebrow="متابعة العمليات" title="سجل الإجراءات" />
     <section className="notice" role="status"><p>تكررت طلبات عرض السجل خلال وقت قصير. انتظر دقيقة ثم أعد المحاولة. تبقى بقية مهام الإدارة متاحة.</p>
       <Link href="/admin/audit" prefetch={false}>إعادة تحميل السجل</Link></section></>;
   if (error) throw new Error('Audit could not be loaded');
-  const events = (data ?? []) as AuditEvent[];
-  return <><div className="page-heading"><span className="eyebrow">متابعة العمليات</span><h1>سجل الإجراءات</h1><p>آخر الإجراءات المسجلة على الحسابات والصلاحيات والتدريب. لا يمكن تعديل السجل من هذه المساحة.</p></div>
-    {events.length ? <div className="workspace-table-wrap" role="region" aria-label="جدول سجل الإجراءات" tabIndex={0}><table className="workspace-table"><caption>أحدث ١٠٠ إجراء</caption><thead><tr><th scope="col">الإجراء</th><th scope="col">المنفذ والحساب</th><th scope="col">السبب</th><th scope="col">التوقيت — مكة</th></tr></thead><tbody>{events.map((event) => <tr key={event.id}>
-      <td>{displayAction(event)}{typeof event.details.role === 'string' && <p className="hint">{isStaffRole(event.details.role) ? ROLE_LABELS[event.details.role] : typeof event.details.label === 'string' ? event.details.label : 'دور مخصص'}</p>}{typeof event.details.count === 'number' && <p className="hint">الجلسات المسحوبة: {event.details.count}</p>}
-        {trainingAuditDetails(event.action, event.details, hasPermission(context, 'training.manage')).map((detail) => <dl className="audit-change-details" key={detail.label}><dt>{detail.label}</dt><dd>{detail.href ? <Link href={detail.href} aria-label={`فتح ${detail.label}: ${detail.value}`}><bdi>{detail.value}</bdi></Link> : <bdi>{detail.value}</bdi>}</dd></dl>)}
-      </td><td><p className="hint">المنفذ: <bdi>{event.actor_id ?? 'تهيئة موثقة'}</bdi></p><p className="hint">الحساب: <bdi>{event.target_user_id ?? '—'}</bdi></p></td><td>{displayReason(event)}</td><td><time dateTime={event.created_at}>{new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' }).format(new Date(event.created_at))}</time></td>
-    </tr>)}</tbody></table></div> : <section className="empty"><h2>لا توجد إجراءات مسجلة</h2><p>تظهر هنا التغييرات التي يجريها المخولون على الحسابات والصلاحيات.</p></section>}
+  const all = (data ?? []) as AuditEvent[];
+  // The database returns the latest 100 in one go, so searching inside them is exact for those rows; older events are not searchable here.
+  const events = q ? all.filter(event => `${displayAction(event)} ${displayReason(event)}`.toLowerCase().includes(q.toLowerCase())) : all;
+  const time = new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' });
+  const columns: Column<AuditEvent>[] = [
+    { key: 'action', label: 'الإجراء', cell: event => <div className="ui-name"><strong>{displayAction(event)}</strong>
+      {typeof event.details.role === 'string' && <span>{isStaffRole(event.details.role) ? ROLE_LABELS[event.details.role] : typeof event.details.label === 'string' ? event.details.label : 'دور مخصص'}</span>}
+      {typeof event.details.count === 'number' && <span>الجلسات المسحوبة: {formatNumber(event.details.count)}</span>}
+      {trainingAuditDetails(event.action, event.details, hasPermission(context, 'training.manage')).map((detail) => <dl className="audit-change-details" key={detail.label}><dt>{detail.label}</dt><dd>{detail.href ? <Link prefetch={false} href={detail.href} aria-label={`فتح ${detail.label}: ${detail.value}`}><bdi>{detail.value}</bdi></Link> : <bdi>{detail.value}</bdi>}</dd></dl>)}</div> },
+    { key: 'who', label: 'المنفذ والحساب', cell: event => <NameCell primary={<>المنفذ: <bdi>{event.actor_id ?? 'تهيئة موثقة'}</bdi></>} secondary={<>الحساب: <bdi>{event.target_user_id ?? '—'}</bdi></>} /> },
+    { key: 'reason', label: 'السبب', cell: event => displayReason(event) || <span className="hint">—</span> },
+    { key: 'time', label: 'التوقيت — مكة', cell: event => <time className="num" dateTime={event.created_at}>{time.format(new Date(event.created_at))}</time> },
+  ];
+  return <>
+    <PageHeader eyebrow="متابعة العمليات" title="سجل الإجراءات" total={all.length} description="آخر الإجراءات المسجلة على الحسابات والصلاحيات والتدريب. لا يمكن تعديل السجل من هذه المساحة."
+      action={<ButtonLink variant="secondary" href="/admin/audit">تحديث</ButtonLink>} />
+    <FilterBar action="/admin/audit" search={{ name: 'q', label: 'الإجراء أو السبب', value: q, placeholder: 'ابحث ضمن أحدث ١٠٠ إجراء' }} />
+    <DataTable caption="أحدث ١٠٠ إجراء" columns={columns} rows={events} rowKey={event => event.id}
+      empty={all.length ? <EmptyState text="لا توجد إجراءات تطابق البحث." action={<ButtonLink variant="secondary" href="/admin/audit">مسح البحث</ButtonLink>} /> : <EmptyState text="لا توجد إجراءات مسجلة بعد." />}
+      footer={<ListFooter shown={events.length} total={all.length} />} />
   </>;
 }

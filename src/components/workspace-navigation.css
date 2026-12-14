@@ -4,12 +4,20 @@
 .workspace-brand:hover{color:#fff}
 .workspace-brand img{flex:none;width:40px;height:40px;object-fit:contain;background:#fff;border-radius:10px;padding:2px}
 .workspace-brand strong{display:block;font-size:1rem;line-height:1.4;color:#fff}
-.workspace-brand small{display:block;font-size:.78rem;line-height:1.4;color:#9cc9d6}
-.workspace-navigation .workspace-navigation-description{margin:0;padding:.6rem .75rem;border-radius:10px;background:#ffffff0d;color:#cdebf2;font-size:.8rem;line-height:1.7;overflow-wrap:anywhere}
+.workspace-brand small{display:block;font-size:.875rem;line-height:1.4;color:#9cc9d6}
+.workspace-navigation .workspace-navigation-description{margin:0;padding:.6rem .75rem;border-radius:10px;background:#ffffff0d;color:#cdebf2;font-size:.875rem;line-height:1.7;overflow-wrap:anywhere}
 .workspace-navigation .workspace-navigation-menu{display:grid;gap:.2rem;margin:0}
 .workspace-navigation .workspace-navigation-menu a{display:flex;align-items:center;gap:.75rem;min-height:46px;padding:.55rem .8rem;border-radius:12px;color:#cdebf2;text-decoration:none;font-size:.95rem;line-height:1.5;overflow-wrap:anywhere}
 .workspace-navigation .workspace-navigation-menu a:hover{background:#ffffff12;color:#fff}
 .workspace-navigation .workspace-navigation-menu a[aria-current=page]{background:#ffffff1f;color:#fff;font-weight:600}
+.workspace-navigation .workspace-navigation-group{display:grid;gap:.2rem;margin-block-start:.6rem}
+.workspace-navigation .workspace-navigation-heading{margin:0;padding:.35rem .8rem;color:#b9dbe5;font-size:.875rem;font-weight:600}
+.workspace-navigation .workspace-navigation-group>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:.35rem .8rem;border-radius:12px;color:#b9dbe5;font-size:.875rem;font-weight:600}
+.workspace-navigation .workspace-navigation-group>summary::-webkit-details-marker{display:none}
+.workspace-navigation .workspace-navigation-group>summary::after{content:'▾';font-size:.9rem}
+.workspace-navigation .workspace-navigation-group[open]>summary::after{content:'▴'}
+.workspace-navigation .workspace-navigation-group>summary:hover{background:#ffffff12;color:#fff}
+.workspace-navigation .workspace-navigation-group>div{display:grid;gap:.2rem}
 .workspace-nav-icon{flex:none;width:20px;height:20px}
 .workspace-navigation-account{margin-block-start:auto;display:grid;gap:.6rem;border-block-start:1px solid #ffffff1f;padding-block-start:.9rem}
 .workspace-navigation-secondary a{font-size:.88rem!important;min-height:44px!important}
@@ -27,7 +35,7 @@
   .workspace-navigation-mobile .workspace-brand span{display:none}
   .workspace-navigation-current{flex:1;min-width:0}
   .workspace-navigation-current strong{display:block;color:#fff;font-size:.98rem;line-height:1.5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .workspace-navigation-caption{display:block;color:#9cc9d6;font-size:.75rem;line-height:1.4}
+  .workspace-navigation-caption{display:block;color:#9cc9d6;font-size:.875rem;line-height:1.4}
   .workspace-navigation-toggle{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:0 .9rem;border-radius:10px;border:1px solid #ffffff40;color:#fff;font-size:.88rem;font-weight:600}
   .workspace-navigation-close-label{display:none}
   .workspace-navigation-mobile[open] .workspace-navigation-open-label{display:none}
