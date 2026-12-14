@@ -67,7 +67,6 @@ export function ActivityEdit({ kind, offering, item, learnerWork }: { kind: 'ass
         <label>حد الاجتياز بالنسبة المئوية<input name="pass_percent" type="number" min={0} max={100} step={1} required defaultValue={(item.pass_bps ?? 0) / 100} disabled={learnerWork} /></label>{learnerWork && <Locked>{`حد الاجتياز ${LOCK}`}</Locked>}
         <label>عدد المحاولات المسموح<input name="max_attempts" type="number" min={learnerWork ? item.max_attempts : 1} max={5} required defaultValue={item.max_attempts} /></label>{learnerWork && <Locked>يمكن زيادة المحاولات فقط، لا إنقاصها.</Locked>}
         {learnerWork ? <><h4>الأسئلة والإجابات الصحيحة</h4><Locked>{`الأسئلة والإجابات الصحيحة ${LOCK} لتغييرها انشر اختبارًا جديدًا.`}</Locked><ol>{item.questions?.map((q, i) => <li key={i}>{q.text}</li>)}</ol></> : <QuestionsEditor initial={item.questions ?? []} />}</>}
-      <label>سبب التعديل<input name="reason" required minLength={3} maxLength={500} placeholder="مثل: توضيح المطلوب في الفقرة الثانية" /></label>
     </ActionForm>
   </details>;
 }
@@ -77,8 +76,7 @@ export function ActivityDelete({ kind, offering, id, version, learnerWork }: { k
     {learnerWork ? <p className="hint">لا يمكن الحذف لأن متدربين بدأوا العمل على هذا العنصر. استخدم الإغلاق ليتوقف استقبال المشاركات ويبقى السجل.</p>
       : <ActionForm action={deleteActivity} label="تأكيد الحذف النهائي">
         <input type="hidden" name="kind" value={kind} /><input type="hidden" name="activity_id" value={id} /><input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="version" value={version} />
-        <label>سبب الحذف<input name="reason" required minLength={3} maxLength={500} /></label>
-        <label className="product-check"><input type="checkbox" name="confirmed" required />أفهم أن الحذف نهائي ولا يمكن التراجع عنه؛ تبقى آخر نسخة وسبب الحذف في سجل التدقيق فقط.</label>
+        <label className="product-check"><input type="checkbox" name="confirmed" required />أفهم أن الحذف نهائي ولا يمكن التراجع عنه؛ تبقى آخر نسخة في سجل التدقيق فقط.</label>
       </ActionForm>}
   </details>;
 }

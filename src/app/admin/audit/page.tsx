@@ -4,7 +4,7 @@ import { ROLE_LABELS, hasPermission, isStaffRole } from '@/lib/access/types';
 import { trainingAuditDetails } from '@/lib/access/audit-presentation';
 import { actionNames } from '@/lib/access/action-labels';
 export const metadata = { title: 'سجل الإجراءات' };
-type AuditEvent = { id: string; actor_id: string | null; action: string; target_user_id: string | null; reason: string; created_at: string; details: Record<string, unknown> };
+type AuditEvent = { id: string; actor_id: string | null; action: string; target_user_id: string | null; reason: string | null; created_at: string; details: Record<string, unknown> };
 function displayAction(event: AuditEvent) {
   if (event.action === 'training.trainer.assign' && event.details.enabled === false) return 'إزالة تعيين مدرب';
   return actionNames[event.action] ?? event.action;
@@ -12,7 +12,7 @@ function displayAction(event: AuditEvent) {
 function displayReason(event: AuditEvent) {
   if (event.action === 'audit.read' && event.reason === 'Administrator viewed audit log') return 'راجع مدير النظام سجل الإجراءات';
   if (event.action === 'sessions.revoke_current' && event.reason === 'User sign out') return 'سجّل صاحب الحساب الخروج';
-  return event.reason;
+  return event.reason ?? '';
 }
 export default async function AuditPage() {
   const { db, context } = await requireStaff('audit.view');

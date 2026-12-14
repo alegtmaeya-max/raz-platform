@@ -47,7 +47,7 @@ test('start opens 15 minutes before the session, only for the assigned trainer, 
   } finally { await f.db.close(); }
 });
 
-test('ending early needs a confirmation and is recorded; the record is permanent and only an administrator corrects it, with a reason', async () => {
+test('ending early needs a confirmation and is recorded; the record is permanent and only an administrator corrects it', async () => {
   const f = await productFixture();
   try {
     await placeSession(f, -10, 60);
@@ -76,7 +76,7 @@ test('ending early needs a confirmation and is recorded; the record is permanent
     await asUser(f.db, 2, { aal: 'aal2' });
     const row = (await rpc(f.db, 'offering_deliveries($1)', [f.offering.id])).sessions[0];
     assert.equal((await rpc(f.db, 'offering_deliveries($1)', [f.offering.id])).can_correct, true);
-    await assert.rejects(rpc(f.db, 'session_delivery_correct($1,$2,$3,null,null,$4)', [f.session.id, row.started_at, row.ended_at, '']));
+    await assert.rejects(rpc(f.db, 'session_delivery_correct($1,$2,$3,null,null,$4)', [f.session.id, row.started_at, row.ended_at, 'x'.repeat(501)]), { code: '22023' });
     // A correction cannot invent a future time.
     await assert.rejects(rpc(f.db, 'session_delivery_correct($1,$2,$3,null,null,$4)', [f.session.id, row.started_at, new Date(Date.now() + 30 * MIN).toISOString(), 'Future end']), { code: '22023' });
     const fixed = await rpc(f.db, 'session_delivery_correct($1,$2,$3,null,$4,$5)', [f.session.id, new Date(Date.parse(row.started_at) - 20 * MIN).toISOString(), new Date(Date.parse(row.started_at) - 5 * MIN).toISOString(), 'Ended after fifteen minutes', 'Trainer confirmed the real times']);

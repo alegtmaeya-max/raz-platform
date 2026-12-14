@@ -215,13 +215,13 @@ test('validation: lengths, no change, and who may submit',async()=>{
   }finally{await db.close();}
 });
 
-test('returning a revision needs a reason; the trainer sees it, the public page is unchanged, and a resubmission replaces it',async()=>{
+test('returning a revision takes an optional note; the trainer sees it, the public page is unchanged, and a resubmission replaces it',async()=>{
   const {db,trainer}=await productFixture();
   try{
     await asUser(db,3,ADMIN);
     const sent=await submit(db,'Needs Work','Spec','Bio');
     await asUser(db,2,ADMIN);
-    for(const bad of [null,'','  ','ab'])await assert.rejects(review(db,sent.id,false,bad),/Reason must contain/);
+    await assert.rejects(review(db,sent.id,false,'x'.repeat(501)),/Reason must not exceed/);
     assert.equal((await queue(db)).total,1);
     assert.equal((await review(db,sent.id,false,'  الاسم يحتاج إلى مراجعة  ')).status,'returned');
     assert.equal((await publicTrainers(db))[0].display_name,'Test trainer');

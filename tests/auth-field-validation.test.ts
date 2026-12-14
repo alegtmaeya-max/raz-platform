@@ -1,15 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeVerificationCode, securityReasonError, staffEmailError, verificationCodeError } from '../src/lib/auth-field-validation';
-import { validChangeInput } from '../src/lib/access/types';
 import { normalizeSaudiMobile } from '../src/lib/rules';
 
-test('inline security-reason feedback agrees with the existing server guard at every boundary', () => {
-  for (const reason of ['', '        ', 'abcdefg', 'abcdefgh', ' a reason ', 'a'.repeat(500), 'a'.repeat(501), `  ${'a'.repeat(500)}  `]) {
-    const form = new FormData();
-    form.set('user_id', '11111111-1111-4111-8111-111111111111');
-    form.set('reason', reason);
-    assert.equal(securityReasonError(reason) === null, validChangeInput(form) !== null, `length ${reason.length}`);
+// Since package 11أ no form asks for a reason; the helper is kept only until the owner approves deleting it.
+test('the unused security-reason helper keeps its own 8-to-500 rule', () => {
+  for (const [reason, ok] of [['', false], ['        ', false], ['abcdefg', false], ['abcdefgh', true], [' a reason ', true], ['a'.repeat(500), true], ['a'.repeat(501), false], [`  ${'a'.repeat(500)}  `, true]] as const) {
+    assert.equal(securityReasonError(reason) === null, ok, `length ${reason.length}`);
   }
 });
 

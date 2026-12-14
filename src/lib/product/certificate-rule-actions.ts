@@ -20,7 +20,7 @@ export async function saveCertificateRule(_: ProductResult, form: FormData): Pro
   const { db } = await requireStaff('certificates.issue');
   const { data, error } = await db.rpc('certificate_rule_save', {
     scope: parsed.target.scope, target: parsed.target.scope === 'default' ? null : parsed.target.id,
-    min_attendance_bps: parsed.min_attendance_bps, require_assessments: parsed.require_assessments, require_assignments: parsed.require_assignments, reason: parsed.reason,
+    min_attendance_bps: parsed.min_attendance_bps, require_assessments: parsed.require_assessments, require_assignments: parsed.require_assignments,
   });
   if (error || !data || typeof data.version !== 'number') return failure(error);
   revalidatePath('/admin/certificates/rules');

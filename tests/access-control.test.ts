@@ -24,7 +24,7 @@ test('M1 bootstrap is explicit, one-time and unavailable to application roles', 
     await createUser(db, 1, { mfa: true });
     await createUser(db, 8, { verified: false });
     await assert.rejects(db.query('select private.bootstrap_first_admin($1,$2)', [userId(8), 'Unverified fixture']), /verified employee/);
-    await assert.rejects(db.query('select private.bootstrap_first_admin($1,$2)', [userId(1), ' ']), /Reason/);
+    await assert.rejects(db.query('select private.bootstrap_first_admin($1,$2)', [userId(1), 'x'.repeat(501)]), /Reason/); // a blank reason is accepted since 11أ; only an over-long one is refused
     await asUser(db, 1);
     await assert.rejects(db.query('select private.bootstrap_first_admin($1,$2)', [userId(1), 'Forged bootstrap']), /permission denied/);
     await db.exec('reset role;');

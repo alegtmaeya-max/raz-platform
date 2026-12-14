@@ -55,7 +55,7 @@ export type OfferingInfo = { id: string; course_title: string; starts_at: string
 export type CertificateDetail = {
   certificate: {
     id: string; status: 'issued' | 'revoked'; certificate_number: string | null; verification_code: string; issued_at: string; revoked_at: string | null;
-    issue_reason: string; revoke_reason: string | null; issued_by_name: string | null; revoked_by_name: string | null;
+    issue_reason: string | null; revoke_reason: string | null; issued_by_name: string | null; revoked_by_name: string | null;
     snapshot: { learner_name: string; course_title: string; course_slug: string; offering_starts_at: string; offering_ends_at: string; delivery_mode: string; completion_requirements: string | null; hours?: number | null; template?: StoredTemplate | null };
     eligibility: { attended_seconds?: number; scheduled_seconds?: number; attendance_threshold_bps?: number | null } | null;
   };

@@ -54,14 +54,13 @@ export async function endSession(_: ProductResult, form: FormData): Promise<Prod
 export async function correctDelivery(_: ProductResult, form: FormData): Promise<ProductResult> {
   if (!productModulesEnabled()) return { error: 'هذه الميزة غير مفعّلة.' };
   const { db } = await requireStaff('learning.manage');
-  const target = ids(form), reason = text(form, 'reason'), note = text(form, 'note'), trainer = text(form, 'trainer_id');
+  const target = ids(form), note = text(form, 'note'), trainer = text(form, 'trainer_id');
   if (!target) return { error: 'تعذر تحديد الجلسة.' };
-  if (reason.length < 3 || reason.length > 500) return { error: 'اكتب سبب التصحيح (٣ أحرف على الأقل).' };
   const started = fromMakkahInput(text(form, 'started_at')), endedRaw = text(form, 'ended_at'), ended = endedRaw ? fromMakkahInput(endedRaw) : null;
   if (!started || (endedRaw && !ended)) return { error: 'راجع وقتي البدء والإنهاء.' };
   if (trainer && !UUID_PATTERN.test(trainer)) return { error: 'المدرب غير صالح.' };
-  const { error } = await db.rpc('session_delivery_correct', { target_session: target.session, new_started: started, new_ended: ended, trainer: trainer || null, note: note || null, reason });
+  const { error } = await db.rpc('session_delivery_correct', { target_session: target.session, new_started: started, new_ended: ended, trainer: trainer || null, note: note || null });
   if (error) return failure(error);
   refresh(target.offering);
-  return { message: 'حُفظ التصحيح كنسخة جديدة مع السبب في السجل.' };
+  return { message: 'حُفظ التصحيح كنسخة جديدة في السجل.' };
 }

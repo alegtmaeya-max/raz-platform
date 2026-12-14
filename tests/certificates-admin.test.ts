@@ -121,11 +121,11 @@ test('offering overview counts ready learners only after the offering ended and 
   }finally{await db.close();}
 });
 
-test('bulk issue needs a reason, issues only eligible learners once, and replays without duplicates',async()=>{
+test('bulk issue takes an optional reason, issues only eligible learners once, and replays without duplicates',async()=>{
   const {db,offering,enrollment,attend}=await endedFixture();
   try{
     await asUser(db,2,{aal:'aal2'});
-    await assert.rejects(productRpc(db,'certificate_issue_all($1,$2)',[offering.id,'x']),/reason/i);
+    await assert.rejects(productRpc(db,'certificate_issue_all($1,$2)',[offering.id,'x'.repeat(501)]),/reason/i);
     let result=await productRpc(db,'certificate_issue_all($1,$2)',[offering.id,REASON]);
     assert.equal(result.issued,0); // not eligible yet: attendance not recorded
     await attend(2879);

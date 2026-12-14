@@ -104,7 +104,7 @@ test('malformed requests are rejected before anything is called',async()=>{
   const bad:any[]=[
     post('{'),post([]),post('null'),post({action:'nope',user_id:ID}),post({action:'set_password'}),post({action:'set_password',user_id:'x'}),
     post({action:'create',email:'a@example.test',full_name:'سارة',roles:['Bad Role']}),post({action:'create',email:5,full_name:'سارة',roles:[]}),
-    post({action:'set_status',user_id:ID,enabled:'yes',reason:'سبب كافٍ'}),post({action:'set_status',user_id:ID,enabled:true}),
+    post({action:'set_status',user_id:ID,enabled:'yes',reason:'سبب كافٍ'}),post({action:'set_status',user_id:ID}),
     post({action:'set_email',user_id:ID}),post('x'.repeat(5000)),
   ];
   for(const request of bad)assert.ok([400,413].includes((await handleAdminUsers(request,deps)).status));

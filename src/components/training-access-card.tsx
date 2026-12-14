@@ -1,17 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useId, useState } from 'react';
+import { useActionState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { changeRole } from '@/app/admin/accounts/actions';
 import type { ActionResult } from '@/lib/access/types';
-import { securityReasonError } from '@/lib/auth-field-validation';
-import { SecurityReasonField } from '@/components/security-reason-field';
 
 export function TrainingAccessCard({ userId, enabled, mfaRecent }: { userId: string; enabled: boolean; mfaRecent: boolean }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(changeRole, {});
-  const [reason, setReason] = useState('إدارة وتشغيل الدورات والدفعات في مركز راز');
-  const reasonId = useId();
   const router = useRouter();
   useEffect(() => {
     if (state.message) { router.push('/admin/training'); router.refresh(); }
@@ -23,8 +19,8 @@ export function TrainingAccessCard({ userId, enabled, mfaRecent }: { userId: str
       : <><p>حسابك مدير للنظام. لإضافة الدورات والدفعات والجلسات، امنح حسابك أيضًا دور «إدارة التدريب» من هنا.</p>
         {mfaRecent ? <form action={action} className="form-stack workspace-note" aria-busy={pending}>
           <input type="hidden" name="user_id" value={userId} /><input type="hidden" name="role" value="training_admin" /><input type="hidden" name="enabled" value="true" />
-          <SecurityReasonField id={reasonId} label="سبب منح الدور" value={reason} onChange={setReason} disabled={pending} hint="يُضاف الدور إلى حسابك الحالي، ويُحفظ الإجراء وسببه في السجل." />
-          <div><button className="button" disabled={pending || Boolean(securityReasonError(reason))}>{pending ? 'جارٍ منح الدور…' : 'منح حسابي دور إدارة التدريب وفتح القسم'}</button></div>
+          <p className="hint">يُضاف الدور إلى حسابك الحالي، ويُسجَّل الإجراء في سجل التدقيق.</p>
+          <div><button className="button" disabled={pending}>{pending ? 'جارٍ منح الدور…' : 'منح حسابي دور إدارة التدريب وفتح القسم'}</button></div>
           <div role="status" aria-live="polite">{state.error && <><p className="form-error">{state.error}</p><Link href="/staff/access">تسجيل الدخول مجددًا</Link></>}{state.message && <p>تم منح الدور. جارٍ فتح إدارة التدريب…</p>}</div>
         </form> : <div className="notice workspace-note"><p>سجّل الدخول مجددًا، ثم عد إلى هذه الصفحة لمنح الدور وفتح إدارة التدريب.</p><div className="actions"><Link className="button" href="/staff/access">تسجيل الدخول</Link></div></div>}
       </>}

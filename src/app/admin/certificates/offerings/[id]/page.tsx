@@ -34,7 +34,6 @@ export default async function CertificateOfferingPage({ params }: { params: Prom
       <p className="hint">يصدر شهادة لكل متدرب مستوفٍ لا شهادة له بعد. من لا يستوفي الشروط يُترك، ومن لديه شهادة سارية لا تتكرر له. تُسجَّل كل شهادة على حدة في سجل الإجراءات.</p>
       <ActionForm action={issueAllCertificates} label="إصدار الشهادات للمؤهلين">
         <input type="hidden" name="offering_id" value={id} />
-        <label>سبب الإصدار<textarea name="reason" required minLength={3} maxLength={500} defaultValue="روجعت متطلبات الإتمام المحفوظة للدفعة" /></label>
         <label><input type="checkbox" name="confirm" required /> راجعت قائمة المؤهلين أدناه</label>
       </ActionForm>
     </section> : <p className="panel">الدفعة لم تنتهِ بعد، فلا يمكن إصدار الشهادات الآن.</p>}

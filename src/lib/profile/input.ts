@@ -55,8 +55,9 @@ export function parseReviewForm(form: FormData): { value: { id: string; approve:
   if (typeof id !== 'string' || !UUID_RE.test(id) || (decision !== 'approve' && decision !== 'return')) return { error: 'تعذر قراءة النموذج. أعد المحاولة.' };
   if (decision === 'approve') return { value: { id, approve: true, reason: null } };
   const clean = typeof reason === 'string' ? reason.trim() : '';
-  if (clean.length < REASON_MIN || clean.length > REASON_MAX) return { error: `اكتب سبب الإعادة (من ${REASON_MIN} إلى ${REASON_MAX} حرفًا) ليعرف المدرب ما يعدّله.` };
-  return { value: { id, approve: false, reason: clean } };
+  // The note to the trainer is optional; when written it must be 3-500 characters.
+  if (clean && (clean.length < REASON_MIN || clean.length > REASON_MAX)) return { error: `الملاحظة اختيارية، وإن كتبتها فمن ${REASON_MIN} إلى ${REASON_MAX} حرفًا.` };
+  return { value: { id, approve: false, reason: clean || null } };
 }
 
 /** Arabic text for the database refusals this feature can produce. */
@@ -70,7 +71,7 @@ export function profileErrorMessage(error: { code?: string; message?: string } |
   if (/Trainer profile unavailable/.test(message)) return 'ملف المدرب غير فعّال. تواصل مع إدارة التدريب.';
   if (/Revision already decided/.test(message)) return 'سبق أن قرّر مسؤول آخر في هذا الطلب. أعد تحميل الصفحة.';
   if (/Revision unavailable/.test(message)) return 'لم يعد هذا الطلب متاحًا. أعد تحميل الصفحة.';
-  if (/Reason must contain/.test(message)) return `اكتب سبب الإعادة (من ${REASON_MIN} إلى ${REASON_MAX} حرفًا).`;
+  if (/Reason must (contain|not exceed)/.test(message)) return `الملاحظة اختيارية، وإن كتبتها فمن ${REASON_MIN} إلى ${REASON_MAX} حرفًا.`;
   if (code === 'PT429' || /temporarily limited/.test(message)) return 'حفظت تعديلات كثيرة خلال وقت قصير. انتظر قليلًا ثم حاول مجددًا.';
   if (code === '42501' || /Account unavailable/.test(message)) return 'تعذر حفظ التعديل لهذا الحساب. أعد تسجيل الدخول ثم حاول مجددًا.';
   return 'تعذر حفظ التعديل الآن. حاول مجددًا بعد قليل.';

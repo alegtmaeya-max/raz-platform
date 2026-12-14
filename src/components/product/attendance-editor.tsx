@@ -23,6 +23,5 @@ function AttendancePeriods({offering,enrollment,session,record}:{offering:string
     {rows.map((row,i)=><div className="product-card" key={row.id}><label>الدخول — الفترة {i+1}<input type="datetime-local" step="1" name="interval_start" defaultValue={row.start} required/></label><label>الخروج — الفترة {i+1}<input type="datetime-local" step="1" name="interval_end" defaultValue={row.end} required/></label><button type="button" className="button secondary" onClick={()=>setRows(rows.filter(r=>r.id!==row.id))}>إزالة الفترة {i+1}</button></div>)}
     <button type="button" className="button secondary" disabled={rows.length>=1000} onClick={()=>{setRows([...rows,{id:nextId,start:'',end:''}]);setNextId(nextId+1);}}>إضافة فترة حضور</button>
     {!rows.length&&<label className="product-check"><input type="checkbox" name="absent" required/>تأكيد تسجيل الغياب الكامل</label>}
-    <label>مصدر الإدخال أو سبب التصحيح<input name="reason" required minLength={3} maxLength={500}/></label>
   </ActionForm>;
 }

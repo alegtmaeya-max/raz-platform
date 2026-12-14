@@ -40,13 +40,13 @@ test('resending the notice queues a new message with its own key, keeps history 
   }finally{await db.close();}
 });
 
-test('resend is limited to 3 a day, refused for revoked certificates, needs a reason and the certificates.issue permission',async()=>{
+test('resend is limited to 3 a day, refused for revoked certificates, takes an optional reason and the certificates.issue permission',async()=>{
   const {db,cert}=await issuedFixture();
   try{
     await asUser(db,2,{aal:'aal2'});
-    await assert.rejects(productRpc(db,'certificate_resend($1,$2)',[cert.id,'x']),/reason/i);
+    await assert.rejects(productRpc(db,'certificate_resend($1,$2)',[cert.id,'x'.repeat(501)]),/reason/i);
     await assert.rejects(productRpc(db,'certificate_resend($1,$2)',['00000000-0000-4000-8000-000000000000',REASON]),{code:'22023'});
-    for(let i=0;i<3;i++) await productRpc(db,'certificate_resend($1,$2)',[cert.id,REASON]);
+    for(let i=0;i<3;i++) await productRpc(db,'certificate_resend($1,$2)',[cert.id,i===0?null:REASON]); // the first one has no reason
     await assert.rejects(productRpc(db,'certificate_resend($1,$2)',[cert.id,REASON]),{code:'PT429'});
     assert.equal((await outbox(db)).length,4,'the refused fourth send queued nothing');
     for(const user of [3,4,5]){await asUser(db,user,{aal:'aal2'});await assert.rejects(productRpc(db,'certificate_resend($1,$2)',[cert.id,REASON]),/denied|permission/i,`user ${user}`);}

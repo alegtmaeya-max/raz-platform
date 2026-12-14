@@ -106,7 +106,7 @@ test('template content is validated: variables, sizes, image kinds and unknown k
     await bad(template({logo_asset_id:'00000000-0000-0000-0000-000000000000'}),/Template image unavailable/);
     await bad(template({logo_asset_id:'not-a-uuid'}));
     await assert.rejects(save(db,'00000000-0000-0000-0000-000000000000',template(),true),/Course unavailable/);
-    await assert.rejects(productRpc(db,'certificate_template_save($1,$2,$3,$4)',[null,JSON.stringify(template()),true,'x']),/reason/i);
+    await assert.rejects(productRpc(db,'certificate_template_save($1,$2,$3,$4)',[null,JSON.stringify(template()),true,'x'.repeat(501)]),/reason/i);
     const ok=await save(db,null,template({logo_asset_id:logo.id,signatories:[{name:'علي',title:'مدير التدريب',asset_id:sign.id},{name:'سارة',title:'المشرفة'}]}),true);
     assert.equal(ok.version,1);assert.equal(ok.status,'approved');
     const read=await productRpc(db,'certificate_template_read($1)',[null]);

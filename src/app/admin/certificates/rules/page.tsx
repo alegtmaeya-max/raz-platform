@@ -61,7 +61,6 @@ export default async function CertificateRulesPage({ searchParams }: { searchPar
         <p className="hint">لا تقل عن 50٪. إن كان الحد الذي وافق عليه المتدرب عند التسجيل أعلى من هذه النسبة فالأعلى هو المعتمد، فلا تُسهّل القاعدة شرطًا وُعد به المتدرب.</p>
         <label><input type="checkbox" name="require_assessments" defaultChecked={initial.require_assessments} /> يجب اجتياز كل اختبارات الدفعة</label>
         <label><input type="checkbox" name="require_assignments" defaultChecked={initial.require_assignments} /> يجب اعتماد كل تكاليف الدفعة بدرجة النجاح أو أعلى</label>
-        <label>سبب التعديل<textarea name="reason" required minLength={3} maxLength={500} defaultValue="" /></label>
       </ActionForm>
       <p className="hint">تُطبَّق القاعدة الجديدة على من لم تصدر شهادته بعد. الشهادات الصادرة تحتفظ بما صدرت به ولا تتغير؛ ومن أُلغيت شهادته تُراجَع أهليته بالقاعدة السارية عند إصدار شهادة جديدة.</p>
     </section>

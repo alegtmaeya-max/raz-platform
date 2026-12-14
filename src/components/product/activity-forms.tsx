@@ -30,7 +30,6 @@ export function FeedbackCreate({offering}:{offering:string}){
 export function ActivityClose({offering,id,kind}:{offering:string;id:string;kind:'assignment'|'feedback'}){
   return <details><summary>إغلاق استقبال {kind==='assignment'?'التسليمات':'التقييمات'}</summary><ActionForm action={closeActivity} label="تأكيد الإغلاق">
     <input type="hidden" name="offering_id" value={offering}/><input type="hidden" name="activity_id" value={id}/><input type="hidden" name="kind" value={kind}/>
-    <label>سبب الإغلاق<input name="reason" required minLength={3} maxLength={500}/></label>
     <label className="product-check"><input type="checkbox" name="confirmed" required/>أفهم أن الإغلاق يمنع المشاركات الجديدة فورًا، بما فيها تسليم مسودة واجب موجودة، ويحفظ السجل السابق.</label>
   </ActionForm></details>;
 }

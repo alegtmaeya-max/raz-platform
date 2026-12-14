@@ -43,11 +43,10 @@ export function parseEmailForm(form: FormData): Parsed<{ userId: string; email: 
   if (!validEmail(email)) return { error: 'اكتب بريدًا إلكترونيًا صحيحًا.' };
   return { value: { userId, email } };
 }
-export function parseStatusForm(form: FormData): Parsed<{ userId: string; enabled: boolean; reason: string }> {
-  const userId = parseUserId(form), enabled = form.get('enabled'), reason = clean(form.get('reason'));
+export function parseStatusForm(form: FormData): Parsed<{ userId: string; enabled: boolean }> {
+  const userId = parseUserId(form), enabled = form.get('enabled');
   if (!userId || (enabled !== 'true' && enabled !== 'false')) return { error: 'الحساب أو الإجراء غير صالح.' };
-  if (reason.length < 8 || reason.length > 500) return { error: 'اكتب سببًا من 8 إلى 500 حرف.' };
-  return { value: { userId, enabled: enabled === 'true', reason } };
+  return { value: { userId, enabled: enabled === 'true' } };
 }
 
 export const USER_KINDS = ['all', 'staff', 'trainee', 'trainer'] as const;

@@ -62,7 +62,7 @@ test('certificates require server-side eligibility, a training admin and are rep
   }finally{await db.close();}
 });
 
-test('public verification is bounded; revocation is reasoned, audited and history stays immutable',async()=>{
+test('public verification is bounded; revocation is audited and history stays immutable',async()=>{
   const {db,enrollment,attend}=await endedFixture();
   try{
     await attend(3600);
@@ -79,7 +79,7 @@ test('public verification is bounded; revocation is reasoned, audited and histor
     await assert.rejects(productRpc(db,'certificate_mine()'),/permission denied/);
 
     await asUser(db,2,{aal:'aal2'});
-    await assert.rejects(productRpc(db,'certificate_revoke($1,$2)',[cert.id,'x']),/reason/i);
+    await assert.rejects(productRpc(db,'certificate_revoke($1,$2)',[cert.id,'x'.repeat(501)]),/reason/i);
     await productRpc(db,'certificate_revoke($1,$2)',[cert.id,'Issued against corrected attendance']);
     await productRpc(db,'certificate_revoke($1,$2)',[cert.id,'Issued against corrected attendance']);
     await asAnon(db);

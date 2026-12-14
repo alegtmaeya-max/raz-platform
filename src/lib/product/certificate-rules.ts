@@ -45,16 +45,13 @@ export function percentToBps(value: unknown): number | null {
 }
 export const bpsToPercent = (bps: number) => String(bps / 100);
 
-export type RuleInput = { target: RuleTarget; min_attendance_bps: number; require_assessments: boolean; require_assignments: boolean; reason: string };
+export type RuleInput = { target: RuleTarget; min_attendance_bps: number; require_assessments: boolean; require_assignments: boolean };
 export function parseRuleForm(form: FormData): RuleInput | { error: string } {
   const target = parseRuleTarget(form.get('target'));
   if (!target) return { error: 'اختر القاعدة التي تحفظها من القائمة.' };
   const min = percentToBps(form.get('min_attendance'));
   if (min === null) return { error: 'اكتب نسبة الحضور رقمًا بين 50 و100.' };
-  const reasonValue = form.get('reason');
-  const reason = typeof reasonValue === 'string' ? reasonValue.trim() : '';
-  if (reason.length < 3 || reason.length > 500) return { error: 'اكتب سبب التعديل من 3 إلى 500 حرف.' };
-  return { target, min_attendance_bps: min, require_assessments: form.get('require_assessments') === 'on', require_assignments: form.get('require_assignments') === 'on', reason };
+  return { target, min_attendance_bps: min, require_assessments: form.get('require_assessments') === 'on', require_assignments: form.get('require_assignments') === 'on' };
 }
 
 const percentText = (bps: number) => `${(bps / 100).toLocaleString('ar-SA')}٪`;

@@ -183,7 +183,7 @@ test('rules need the certificates.issue permission, validate input, are audited 
       ['course','00000000-0000-4000-8000-000000000000',8000,false,false],['offering','00000000-0000-4000-8000-000000000000',8000,false,false],
     ];
     for(const args of bad) await assert.rejects(productRpc(f.db,'certificate_rule_save($1,$2,$3,$4,$5,$6)',[...args,'Approved rule for isolated fixture']),{code:'22023'},JSON.stringify(args));
-    await assert.rejects(productRpc(f.db,'certificate_rule_save($1,$2,$3,$4,$5,$6)',['default',null,8000,false,false,'']),/./);
+    await assert.rejects(productRpc(f.db,'certificate_rule_save($1,$2,$3,$4,$5,$6)',['default',null,8000,false,false,'x'.repeat(501)]),{code:'22023'});
     await f.saveRule('default',null,9000,true,false);
     await f.saveRule('course',f.course.id,8500,false,true);
     await f.saveRule('offering',f.offering.id,9500);

@@ -19,7 +19,7 @@ test('anyone can read the public organization details; only administrators chang
     assert.equal(saved.version, 2); assert.equal(saved.support_email, 'info@example.test');
     await assert.rejects(save(f.db, { version: 1 }), { code: '40001' }, 'stale version');
     assert.equal((await save(f.db, { version: 2 })).version, 2, 'no change keeps the version');
-    for (const bad of <Record<string, string | number>[]>[{ email: 'not-an-email' }, { email: 'a@b' }, { phone: 'call me' }, { name: ' ' }, { reason: '' }, { address: 'x'.repeat(301) }])
+    for (const bad of <Record<string, string | number>[]>[{ email: 'not-an-email' }, { email: 'a@b' }, { phone: 'call me' }, { name: ' ' }, { reason: 'x'.repeat(501) }, { address: 'x'.repeat(301) }])
       await assert.rejects(save(f.db, { version: 2, ...bad }), (e: any) => ['22023', '23514'].includes(e.code), JSON.stringify(bad));
     await f.db.exec('reset role');
     const audit = (await f.db.query<any>(`select details::text d from private.audit_events where action='organization.settings_saved'`)).rows;

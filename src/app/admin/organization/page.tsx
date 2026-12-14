@@ -25,6 +25,5 @@ export default async function OrganizationSettings() {
       <label>رقم الهاتف<input name="phone" type="tel" dir="ltr" maxLength={30} pattern="[0-9+()\-\s]{0,30}" defaultValue={org.phone}/></label>
       <label>العنوان<textarea name="address" rows={2} maxLength={300} defaultValue={org.address}/></label>
       <label>ساعات العمل<textarea name="working_hours" rows={2} maxLength={300} defaultValue={org.working_hours}/></label>
-      <label>سبب التعديل (يُحفظ في سجل الإجراءات)<input name="reason" required minLength={3} maxLength={500}/></label>
     </ActionForm></section></div>;
 }

@@ -33,9 +33,9 @@ export async function configureRegistration(_: ProductResult, form: FormData): P
   if (!productModulesEnabled()) return failure('55000');
   const { db } = await requireStaff('registrations.manage');
   const version = Number(value(form, 'version'));
-  const title = value(form, 'title'), body = value(form, 'body'), reason = value(form, 'reason');
-  if (!Number.isSafeInteger(version) || version < 1 || title.length < 3 || title.length > 180 || body.length < 20 || body.length > 20000 || reason.length < 3 || reason.length > 500) return failure();
-  const { error } = await db.rpc('registration_configure', { title, body, reason, expected_version: version, enabled: form.get('enabled') === 'on' });
+  const title = value(form, 'title'), body = value(form, 'body');
+  if (!Number.isSafeInteger(version) || version < 1 || title.length < 3 || title.length > 180 || body.length < 20 || body.length > 20000) return failure();
+  const { error } = await db.rpc('registration_configure', { title, body, expected_version: version, enabled: form.get('enabled') === 'on' });
   if (error) return /Placeholders remain/i.test(error.message) ? { error: 'لا يمكن تفعيل التسجيل: ما زالت في السياسة أقواس مربعة [ ] لم تُملأ. املأها أو احفظ السياسة دون تفعيل التسجيل.' } : failure(error.code);
   revalidatePath('/admin/operations');
   return { message: 'حُفظت نسخة السياسة وإعداد التسجيل.' };
@@ -75,9 +75,9 @@ export async function saveAttendance(_: ProductResult, form: FormData): Promise<
   if (!productModulesEnabled()) return failure('55000');
   const {db}=await requireStaff();
   const enrollment=value(form,'enrollment_id'), session=value(form,'session_id'), offering=value(form,'offering_id');
-  const version=Number(value(form,'version')),reason=value(form,'reason');
+  const version=Number(value(form,'version'));
   const starts=form.getAll('interval_start'),ends=form.getAll('interval_end');
-  if (![enrollment,session,offering].every(id=>UUID_PATTERN.test(id)) || !Number.isSafeInteger(version) || version<0 || reason.length<3 || reason.length>500 || starts.length!==ends.length || starts.length>1000) return failure();
+  if (![enrollment,session,offering].every(id=>UUID_PATTERN.test(id)) || !Number.isSafeInteger(version) || version<0 || starts.length!==ends.length || starts.length>1000) return failure();
   const periods=[];
   for(let i=0;i<starts.length;i++) {
     const start=typeof starts[i]==='string'?makkahSeconds(starts[i] as string):null;
@@ -86,7 +86,7 @@ export async function saveAttendance(_: ProductResult, form: FormData): Promise<
     periods.push({start,end});
   }
   if(!periods.length && form.get('absent')!=='on') return {error:'أضف فترات الحضور أو أكد الغياب الكامل.'};
-  const {error}=await db.rpc('learning_attendance_save',{target_enrollment:enrollment,target_session:session,periods,expected_version:version,reason});
+  const {error}=await db.rpc('learning_attendance_save',{target_enrollment:enrollment,target_session:session,periods,expected_version:version});
   if(error)return failure(error.code);
   revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`);revalidatePath(`/trainer/learning/${offering}`);revalidatePath(`/my-courses/${offering}/learn`);
   return {message:'حُفظ الحضور مع سجل التعديل.'};

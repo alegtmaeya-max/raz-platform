@@ -29,7 +29,7 @@ test('an assignment is fully editable before any submission and every edit is a 
     assert.equal(edited.version, 2);
     assert.deepEqual(edited.changed_fields, ['due_at', 'instructions', 'max_score', 'pass_score', 'title']);
     await assert.rejects(rpc(db, 'activity_update($1,$2,1,$3,$4)', ['assignment', assignment, JSON.stringify({ title: 'Stale edit' }), 'Stale version']), { code: '40001' });
-    await assert.rejects(rpc(db, 'activity_update($1,$2,2,$3,$4)', ['assignment', assignment, JSON.stringify({ title: 'No reason' }), '']));
+    await assert.rejects(rpc(db, 'activity_update($1,$2,2,$3,$4)', ['assignment', assignment, JSON.stringify({ title: 'Long reason' }), 'x'.repeat(501)]), { code: '22023' });
     await assert.rejects(rpc(db, 'activity_update($1,$2,2,$3,$4)', ['assignment', assignment, JSON.stringify({ title: 'Edited title' }), 'Nothing changes']), { code: '22023' });
     await assert.rejects(rpc(db, 'activity_update($1,$2,2,$3,$4)', ['assignment', assignment, JSON.stringify({ offering_id: offering.id }), 'Unknown field']), { code: '22023' });
     const logged = await actions(db, 'learning.assignment_edited');

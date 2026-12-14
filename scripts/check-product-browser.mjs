@@ -96,12 +96,10 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await reviewer.getByRole('link', { name: 'عرض تسليم متدرب اختبار التعلم', exact: true }).click();
     await reviewer.getByLabel('قرار المراجعة').selectOption('revise');
     await reviewer.getByLabel('تعليق يظهر للمتدرب').fill('أضف مثالًا واضحًا إلى إجابتك.');
-    await reviewer.getByLabel('سبب الإجراء أو التصحيح للسجل الداخلي').fill('سبب داخلي اصطناعي لا يظهر للمتدرب');
     await reviewer.getByRole('button', { name: 'حفظ المراجعة', exact: true }).click();
     await reviewer.getByText('مطلوب تعديل وإعادة تقديم', { exact: true }).waitFor();
     await learner.goto(learnerAssignment());
     await learner.getByRole('heading', { name: 'إعادة تقديم الواجب', exact: true }).waitFor();
-    assert.equal((await learner.locator('body').innerText()).includes('سبب داخلي اصطناعي'), false);
     await learner.getByLabel('نص الإجابة').fill(answer + ' أضفت المثال المطلوب.');
     await learner.getByRole('button', { name: 'تسليم الواجب', exact: true }).click();
     await learner.getByRole('heading', { name: 'التسليم 2', exact: true }).waitFor();
@@ -114,7 +112,6 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await reviewer.getByRole('link', { name: 'عرض تسليم متدرب اختبار التعلم', exact: true }).click();
     await reviewer.getByLabel('الدرجة عند اختيار التقييم').fill('80');
     await reviewer.getByLabel('تعليق يظهر للمتدرب').fill('إجابة مكتملة بعد التعديل.');
-    await reviewer.getByLabel('سبب الإجراء أو التصحيح للسجل الداخلي').fill('مراجعة المثال الإضافي');
     await reviewer.getByRole('button', { name: 'حفظ المراجعة', exact: true }).click();
     await reviewer.getByText('80 من 100 — اجتاز الواجب', { exact: true }).waitFor();
     await reviewer.getByRole('navigation', { name: 'نسخ تسليم المتدرب' }).getByRole('link', { name: /^النسخة 1/ }).click();
@@ -174,7 +171,6 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     assert.equal(await edit.getByLabel('درجة الاجتياز', { exact: true }).isDisabled(), true);
     await edit.getByText('مقفل بعد بدء المتدربين', { exact: false }).first().waitFor();
     await edit.getByLabel('التعليمات ومعايير التصحيح').fill('اكتب إجابة تجريبية واضحة، ثم عدلها وفق تعليق المدرب. أضفنا توضيحًا للمعيار الثاني.');
-    await edit.getByLabel('سبب التعديل').fill('توضيح المعيار الثاني');
     await edit.getByRole('button', { name: 'حفظ التعديل', exact: true }).click();
     await reviewer.getByText('حُفظ التعديل كنسخة جديدة', { exact: false }).waitFor();
     await reviewer.locator('summary', { hasText: /^حذف$/ }).click();
@@ -454,7 +450,6 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     stage = 206;
     await staff.getByLabel('يجب اعتماد كل تكاليف الدفعة').check();
     stage = 207;
-    await staff.getByLabel('سبب التعديل').fill('قاعدة اختبارية لهذه الدفعة');
     stage = 208;
     await staff.getByRole('button', { name: 'حفظ كنسخة جديدة', exact: true }).click();
     stage = 209;
