@@ -6,7 +6,8 @@ export function PageHeader({ title, total, description, action, eyebrow }: { tit
   return <header className="ui-page-header">
     <div>
       {eyebrow && <span className="eyebrow">{eyebrow}</span>}
-      <h1>{title}{total !== undefined && <span className="ui-count num" aria-label={`الإجمالي ${formatNumber(total)}`}>{formatNumber(total)}</span>}</h1>
+      {/* The total sits beside the heading, not inside it, so the heading's accessible name stays the page title. */}
+      <div className="ui-title-row"><h1>{title}</h1>{total !== undefined && <span className="ui-count num"><span aria-hidden="true">{formatNumber(total)}</span><span className="visually-hidden">الإجمالي {formatNumber(total)}</span></span>}</div>
       {description && <p>{description}</p>}
     </div>
     {action && <div className="ui-page-header-action">{action}</div>}
