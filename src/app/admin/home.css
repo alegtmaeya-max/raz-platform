@@ -6,7 +6,7 @@
 .home-actions a{display:flex;align-items:center;gap:.85rem;padding:1rem 1.15rem;background:var(--paper);border:1px solid var(--line);border-radius:16px;text-decoration:none;color:var(--ink);box-shadow:var(--shadow);min-width:0}
 .home-actions a:hover{border-color:var(--teal);color:var(--ink)}
 .home-actions strong{display:block;font-weight:600}
-.home-actions small{display:block;color:var(--muted);font-size:.82rem;overflow-wrap:anywhere}
+.home-actions small{display:block;color:var(--muted);font-size:.875rem;overflow-wrap:anywhere}
 .home-action-icon{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--deep);font-size:1.3rem}
 .home-columns{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:1.5rem;align-items:start}
 .home .panel{padding:1.5rem}
@@ -23,12 +23,12 @@
 .home-week ol{display:grid;gap:.6rem}
 .home-week li{display:flex;gap:.85rem;align-items:center;padding:.75rem;border:1px solid var(--line);border-radius:14px}
 .home-week li:first-child{background:#f1f8fb;border-color:transparent}
-.home-day{flex:none;width:64px;text-align:center;line-height:1.4}.home-day strong{display:block;color:var(--deep);font-size:.9rem}.home-day small{color:var(--muted);font-size:.78rem}
+.home-day{flex:none;width:64px;text-align:center;line-height:1.4}.home-day strong{display:block;color:var(--deep);font-size:.9rem}.home-day small{color:var(--muted);font-size:.875rem}
 .home-week li>div{min-width:0}.home-week li a{display:block;font-weight:600;text-decoration:none;color:var(--ink)}.home-week li a:hover{text-decoration:underline}
-.home-week li small{display:block;color:var(--muted);font-size:.82rem}
+.home-week li small{display:block;color:var(--muted);font-size:.875rem}
 .home-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;margin:1rem 0 0}
 .home-stats div{padding:.85rem 1rem;border:1px solid var(--line);border-radius:14px}
-.home-stats dt{font-size:.82rem;color:var(--muted)}.home-stats dd{margin:0;font-size:1.6rem;font-weight:700;color:var(--deep);line-height:1.4}
+.home-stats dt{font-size:.875rem;color:var(--muted)}.home-stats dd{margin:0;font-size:1.6rem;font-weight:700;color:var(--deep);line-height:1.4}
 .home-offerings li{display:flex;justify-content:space-between;gap:1rem;padding-block:.7rem;border-block-start:1px solid var(--line);flex-wrap:wrap}
 .home-offerings li:first-child{border:0}.home-offerings li a{font-weight:600}
 @media(max-width:1100px){.home-columns{grid-template-columns:1fr}}

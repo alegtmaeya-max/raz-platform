@@ -15,7 +15,7 @@ a.enrollment-card[aria-current="true"]{border-color:var(--ink,#14213d);box-shado
 .enrollment-table thead th{white-space:nowrap;background:var(--surface,#f2f4f7)}
 .cell-links{display:flex;flex-direction:column;align-items:flex-start;gap:.25rem}
 .cell-link{display:block;min-block-size:24px;line-height:1.5;font-weight:600;overflow-wrap:anywhere}
-.cell-link-sub{font-weight:400;font-size:.85rem;color:var(--muted,#475467)}
+.cell-link-sub{font-weight:400;font-size:.875rem;color:var(--muted,#475467)}
 .occupancy{display:flex;gap:.5rem;align-items:center;min-inline-size:8rem}
 .occupancy-bar{display:inline-block;inline-size:5rem;block-size:.6rem;background:var(--line,#e4e7ec);border-radius:999px;overflow:hidden}
 .occupancy-bar>span{display:block;block-size:100%;background:#067647}
@@ -45,7 +45,7 @@ a.enrollment-card[aria-current="true"]{border-color:var(--ink,#14213d);box-shado
   .enrollment-table,.enrollment-table tbody,.enrollment-table tr,.enrollment-table td,.enrollment-table th[scope="row"]{display:block}
   .enrollment-table tr{border:1px solid var(--line,#d0d5dd);border-radius:.75rem;margin-block-end:.75rem;padding:.5rem .75rem}
   .enrollment-table td,.enrollment-table th[scope="row"]{border:0;padding:.3rem 0}
-  .enrollment-table td::before,.enrollment-table th[scope="row"]::before{content:attr(data-label);display:block;color:var(--muted,#475467);font-size:.8rem;font-weight:400}
+  .enrollment-table td::before,.enrollment-table th[scope="row"]::before{content:attr(data-label);display:block;color:var(--muted,#475467);font-size:.875rem;font-weight:400}
   .report-roster{min-inline-size:0}
 }
 @media print{
@@ -55,6 +55,6 @@ a.enrollment-card[aria-current="true"]{border-color:var(--ink,#14213d);box-shado
   body:has(.report-print) .workspace{display:block!important;background:#fff!important}
   body:has(.report-print) .workspace-content{padding:0!important;margin:0!important;max-width:none!important}
   .print-only{display:block}
-  .report-print .report-roster{min-inline-size:0;font-size:.8rem}
+  .report-print .report-roster{min-inline-size:0;font-size:.875rem}
   .report-print tr{break-inside:avoid}
 }

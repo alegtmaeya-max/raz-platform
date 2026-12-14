@@ -13,7 +13,11 @@ export type WorkspaceNavItem = {
   match?: 'exact' | 'section';
   icon?: WorkspaceIcon;
   group?: 'main' | 'account';
+  /** Heading the link sits under in the staff sidebar; links without one are listed first, with no heading. */
+  section?: 'operations' | 'reports' | 'settings';
 };
+
+const SECTION_TITLES: Record<NonNullable<WorkspaceNavItem['section']>, string> = { operations: 'التشغيل', reports: 'التقارير', settings: 'الإعدادات' };
 
 const PATHS: Record<WorkspaceIcon, string> = {
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -59,8 +63,16 @@ export function WorkspaceSidebar({ title, eyebrow, description, label, links, ch
   const list = (items: WorkspaceNavItem[]) => items.map(item => (
     <Link key={item.href} href={item.href} prefetch={false} aria-current={active(item) ? 'page' : undefined}><Icon name={item.icon} /><span>{item.label}</span></Link>
   ));
+  const ungrouped = main.filter(item => !item.section);
+  const sections = (Object.keys(SECTION_TITLES) as Array<keyof typeof SECTION_TITLES>).map(key => ({ key, items: main.filter(item => item.section === key) })).filter(group => group.items.length > 0);
   const body = <>
-    <nav className="workspace-navigation-menu" aria-label={label}>{list(main)}</nav>
+    <nav className="workspace-navigation-menu" aria-label={label}>
+      {list(ungrouped)}
+      {sections.map(({ key, items }) => key === 'settings'
+        // Settings are rarely used, so they fold away unless the current page lives there.
+        ? <details key={key} className="workspace-navigation-group" open={items.some(active)}><summary>{SECTION_TITLES[key]}</summary><div>{list(items)}</div></details>
+        : <div key={key} className="workspace-navigation-group" role="group" aria-label={SECTION_TITLES[key]}><p className="workspace-navigation-heading">{SECTION_TITLES[key]}</p>{list(items)}</div>)}
+    </nav>
     <div className="workspace-navigation-account">
       {account.length > 0 && <nav className="workspace-navigation-menu workspace-navigation-secondary" aria-label="الحساب">{list(account)}</nav>}
       {children}

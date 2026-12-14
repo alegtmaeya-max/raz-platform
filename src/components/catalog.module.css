@@ -27,7 +27,7 @@
 .programSection{min-width:0;scroll-margin-block-start:1rem}.programSection>h3{margin-block-end:.75rem;font-size:1.02rem;color:var(--muted)}
 .sessions{list-style:none;padding:0;margin:0;display:grid}.sessions li{display:flex;gap:.9rem;align-items:center;padding-block:.75rem;border-block-start:1px solid var(--line)}.sessions li:first-child{border:0;padding-block-start:0}
 .sessions h4{margin:0;font-size:1rem}.sessions p{font-size:.875rem}
-.sessionDate{flex:none;width:54px;padding:.3rem 0;text-align:center;background:#f1f8fb;border-radius:12px;font-size:.75rem;color:var(--muted);line-height:1.4}.sessionDate b{display:block;font-size:1.15rem;color:var(--deep)}
+.sessionDate{flex:none;width:54px;padding:.3rem 0;text-align:center;background:#f1f8fb;border-radius:12px;font-size:.875rem;color:var(--muted);line-height:1.4}.sessionDate b{display:block;font-size:1.15rem;color:var(--deep)}
 .trainer{display:flex;gap:.9rem;align-items:flex-start;margin-block-end:1rem}.trainer h4{margin:0;font-size:1rem}.trainer p{font-size:.9rem}
 .avatar{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--deep);font-weight:700;font-size:1.15rem}
 .pagination{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin-block-start:1.25rem}.pagination>a{max-width:100%}

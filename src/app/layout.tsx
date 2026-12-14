@@ -11,6 +11,7 @@ import '@fontsource/ibm-plex-sans-arabic/arabic-700.css';
 import '@fontsource/ibm-plex-sans-arabic/latin-400.css';
 import '@fontsource/ibm-plex-sans-arabic/latin-600.css';
 import './globals.css';
+import '@/components/ui/ui.css';
 
 export async function generateMetadata(): Promise<Metadata> {
   const organization = await loadOrganization();

@@ -60,3 +60,17 @@ test('the learner section follows one rule: an account with a staff role sees it
   // a roleless learner keeps every learner page with no enrolments yet
   assert.deepEqual(hrefs(availablePages({roles:[],permissions:[]},true,0)),['/my-courses','/my-courses/certificates','/help']);
 });
+
+test('the staff sidebar is grouped: operations, reports, settings; the renamed pages keep their routes',()=>{
+  const admin=staffNavLinks(ctx(['system_admin']),true,1);
+  const bySection=(key:string)=>admin.filter((item)=>item.section===key).map((item)=>item.label);
+  assert.deepEqual(bySection('operations'),['الدورات','التسجيل والدفعات','المتدربون','رسائل المتدربين','الشهادات']);
+  assert.deepEqual(bySection('reports'),['سجل الإجراءات']);
+  assert.deepEqual(bySection('settings'),['بيانات الجهة','إعدادات التسجيل','النصوص القانونية','المستخدمون','الأدوار والصلاحيات']);
+  assert.equal(admin.find((item)=>item.href==='/admin/training')?.label,'الدورات');
+  assert.equal(admin.find((item)=>item.href==='/admin/enrollments')?.label,'التسجيل والدفعات');
+  // the trainer workspace link sits outside every group, right after home
+  assert.deepEqual(admin.slice(0,2).map((item)=>item.href),['/admin','/trainer']);
+  assert.equal(admin.find((item)=>item.href==='/trainer')?.section,undefined);
+  assert.ok(!admin.some((item)=>item.label==='الدورات والمواعيد'||item.label==='الدورات والتسجيل'));
+});

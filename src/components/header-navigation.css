@@ -22,4 +22,4 @@
   .site-header .brand img{width:44px;height:44px}
   .site-header .brand strong{font-size:1.08rem}
 }
-@media(max-width:420px){.site-header .header-staff-link{font-size:.8rem;padding-inline:.35rem}}
+@media(max-width:420px){.site-header .header-staff-link{font-size:.875rem;padding-inline:.35rem}}

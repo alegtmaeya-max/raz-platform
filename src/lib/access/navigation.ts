@@ -20,20 +20,22 @@ export const PROFILE_LINK: WorkspaceNavItem = { href: '/account', label: 'ملف
 
 export function staffNavLinks(context: NavContext, product: boolean, enrollments = 0): WorkspaceNavItem[] {
   const can = (key: Permission) => hasPermission(context, key);
+  const operations = 'operations' as const, reports = 'reports' as const, settings = 'settings' as const;
   return [
     { href: '/admin', label: 'الرئيسية', icon: 'home' },
-    ...(can('training.manage') ? [{ href: '/admin/training', label: 'الدورات والمواعيد', match: 'section' as const, icon: 'courses' as const }] : []),
-    ...(can('registrations.manage') && product ? [{ href: '/admin/enrollments', label: 'الدورات والتسجيل', match: 'section' as const, icon: 'courses' as const }] : []),
-    ...(can('certificates.issue') && product ? [{ href: '/admin/certificates', label: 'الشهادات', match: 'section' as const, icon: 'courses' as const }] : []),
-    ...(can('support.reply') && product ? [{ href: '/admin/support', label: 'رسائل المتدربين', match: 'section' as const, icon: 'support' as const }] : []),
+    // The trainer workspace is a different job, so it sits on its own at the top for people who hold both roles.
     ...(can('trainer.portal') ? [{ href: '/trainer', label: 'دفعاتي كمدرب', match: 'section' as const, icon: 'trainer' as const }] : []),
-    ...(can('registrations.manage') && product ? [{ href: '/admin/learners', label: 'المتدربون', match: 'section' as const, icon: 'learner' as const }] : []),
-    ...(can('registrations.manage') && product ? [{ href: '/admin/operations', label: 'إعدادات التسجيل', icon: 'settings' as const }] : []),
-    ...(can('settings.manage') ? [{ href: '/admin/organization', label: 'بيانات الجهة', icon: 'settings' as const }] : []),
-    ...(can('legal.manage') ? [{ href: '/admin/legal', label: 'النصوص القانونية', icon: 'audit' as const }] : []),
-    ...(can('users.view') ? [{ href: '/admin/users', label: 'المستخدمون', match: 'section' as const, icon: 'team' as const }] : []),
-    ...(can('roles.manage') ? [{ href: '/admin/roles', label: 'الأدوار والصلاحيات', icon: 'security' as const }] : []),
-    ...(can('audit.view') ? [{ href: '/admin/audit', label: 'سجل الإجراءات', icon: 'audit' as const }] : []),
+    ...(can('training.manage') ? [{ href: '/admin/training', label: 'الدورات', match: 'section' as const, icon: 'courses' as const, section: operations }] : []),
+    ...(can('registrations.manage') && product ? [{ href: '/admin/enrollments', label: 'التسجيل والدفعات', match: 'section' as const, icon: 'courses' as const, section: operations }] : []),
+    ...(can('registrations.manage') && product ? [{ href: '/admin/learners', label: 'المتدربون', match: 'section' as const, icon: 'learner' as const, section: operations }] : []),
+    ...(can('support.reply') && product ? [{ href: '/admin/support', label: 'رسائل المتدربين', match: 'section' as const, icon: 'support' as const, section: operations }] : []),
+    ...(can('certificates.issue') && product ? [{ href: '/admin/certificates', label: 'الشهادات', match: 'section' as const, icon: 'courses' as const, section: operations }] : []),
+    ...(can('audit.view') ? [{ href: '/admin/audit', label: 'سجل الإجراءات', icon: 'audit' as const, section: reports }] : []),
+    ...(can('settings.manage') ? [{ href: '/admin/organization', label: 'بيانات الجهة', icon: 'settings' as const, section: settings }] : []),
+    ...(can('registrations.manage') && product ? [{ href: '/admin/operations', label: 'إعدادات التسجيل', icon: 'settings' as const, section: settings }] : []),
+    ...(can('legal.manage') ? [{ href: '/admin/legal', label: 'النصوص القانونية', icon: 'audit' as const, section: settings }] : []),
+    ...(can('users.view') ? [{ href: '/admin/users', label: 'المستخدمون', match: 'section' as const, icon: 'team' as const, section: settings }] : []),
+    ...(can('roles.manage') ? [{ href: '/admin/roles', label: 'الأدوار والصلاحيات', match: 'section' as const, icon: 'security' as const, section: settings }] : []),
     PROFILE_LINK,
     { href: '/admin/security', label: 'أمان الحساب', icon: 'security', group: 'account' },
     ...(showLearnerSection(context.roles, enrollments) ? [{ href: '/my-courses', label: 'دوراتي كمتدرب', match: 'section' as const, icon: 'learner' as const, group: 'account' as const }] : []),

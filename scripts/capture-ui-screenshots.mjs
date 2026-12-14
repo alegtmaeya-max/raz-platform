@@ -1,11 +1,14 @@
 // Visits the main screens of the disposable browser QA stack (synthetic fixtures only) at 360, 768 and 1280px.
 // 1. Layout guard (permanent): fails the run on horizontal scrolling, overlapping controls, or controls in one
 //    form that touch (see scripts/ui-layout-guard.mjs). Controls under 44px are reported as WARN only.
-// 2. Screenshots (artifact `ui-screenshots`, when RAZ_SCREENSHOT_DIR is set): never fail the run.
+// 2. Contrast guard (package 11ب-1): axe `color-contrast` on every visited page. Fails only on the pages in CONTRAST_REQUIRED
+//    (`contrast-guard:N`); on all others the violations are printed and counted as `contrast-report:N` without failing.
+// 3. Screenshots (artifact `ui-screenshots`, when RAZ_SCREENSHOT_DIR is set): never fail the run.
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { GUARD_WIDTHS, layoutProblems } from './ui-layout-guard.mjs';
 import { setWhen } from './browser-fields.mjs';
+import { CONTRAST_REQUIRED, contrastProblems, describeContrast } from './ui-contrast-guard.mjs';
 
 export async function captureScreenshots({ appOrigin, pageFor, course, offering, assignment }) {
   if (process.env.GITHUB_ACTIONS !== 'true') return;
@@ -67,6 +70,8 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
     ['training', '25d-admin-learning-report', `/admin/training/offerings/${offering.id}?tab=report`],
   ];
   const failures = [];
+  const contrastFailures = [];
+  let contrastReport = 0;
   for (const width of GUARD_WIDTHS) {
     const pages = new Map();
     for (const [role, name, path] of shots) {
@@ -79,6 +84,17 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
         const { errors, warnings } = await layoutProblems(page);
         for (const warning of warnings) console.log(`WARN layout ${width}-${name}: ${warning}`);
         for (const error of errors) { failures.push(`${width}-${name}: ${error}`); console.log(`FAIL layout ${width}-${name}: ${error}`); }
+        const contrast = await contrastProblems(page).catch(error => { console.log(`WARN contrast ${width}-${name}: axe failed ${String(error?.message ?? '').split('\n')[0].slice(0, 100)}`); return null; });
+        const required = CONTRAST_REQUIRED.has(name);
+        if (contrast) {
+          console.log(`CONTRAST ${width}-${name}: checked=${contrast.checked} undecided=${contrast.undecided} failing=${contrast.problems.length}`);
+          for (const problem of contrast.problems) {
+            console.log(`${required ? 'FAIL' : 'REPORT'} contrast ${width}-${name}: ${describeContrast(problem)}`);
+            if (required) contrastFailures.push(`${width}-${name}`); else contrastReport += 1;
+          }
+          // A required page where axe evaluated nothing is a blind run, not a pass.
+          if (required && contrast.checked === 0) { contrastFailures.push(`${width}-${name}`); console.log(`FAIL contrast ${width}-${name}: axe evaluated no text (blind run)`); }
+        } else if (required) { contrastFailures.push(`${width}-${name}`); }
         if (dir) {
           await page.screenshot({ path: join(dir, `${width}-${name}.png`), fullPage: true });
           console.log(`SHOT ${width}-${name}`);
@@ -107,5 +123,7 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
       }
     }
   }
-  if (failures.length) throw new Error(`layout-guard:${failures.length}`);
+  console.log(`contrast-report:${contrastReport}`);
+  const summary = [failures.length && `layout-guard:${failures.length}`, contrastFailures.length && `contrast-guard:${contrastFailures.length}`].filter(Boolean);
+  if (summary.length) throw new Error(summary.join(' '));
 }
