@@ -6,7 +6,7 @@ import { USER_PAGE_SIZE, parseUserSearch, userSearchHref, type UserKind, type Us
 import { formatNumber } from '@/lib/format/plural';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
-import { DataTable, ListFooter, NameCell, type Column } from '@/components/ui/data-table';
+import { DataTable, ListFooter, Ltr, NameCell, RowLink, type Column } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterBar } from '@/components/ui/filter-bar';
 import { PageHeader } from '@/components/ui/page-header';
@@ -34,8 +34,8 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const filtered = Boolean(search.q || search.role || search.status !== 'all');
   // The query orders by name only, so no column offers sorting.
   const columns: Column<Row>[] = [
-    { key: 'name', label: 'المستخدم', cell: u => <NameCell primary={<Link prefetch={false} href={`/admin/users/${u.user_id}`}>{u.full_name || (u.email ? <bdi>{u.email}</bdi> : 'حساب دون اسم')}</Link>}
-      secondary={u.full_name ? (u.email ? <bdi>{u.email}</bdi> : u.phone ? <bdi>{u.phone}</bdi> : 'لا بريد') : (u.phone ? <bdi>{u.phone}</bdi> : undefined)} /> },
+    { key: 'name', label: 'المستخدم', cell: u => <NameCell primary={<RowLink href={`/admin/users/${u.user_id}`}>{u.full_name || (u.email ? <Ltr value={u.email} /> : 'حساب دون اسم')}</RowLink>}
+      secondary={<>{u.full_name ? (u.email ? <Ltr value={u.email} /> : 'لا بريد') : null}{u.phone && <Ltr value={u.phone} />}</>} /> },
     { key: 'roles', label: 'الدور', cell: u => u.roles.length ? <span className="ui-badges">{u.roles.map(r => <Badge key={r}>{labels.get(r) ?? r}</Badge>)}</span> : <span className="hint">متدرب</span> },
     { key: 'status', label: 'الحالة', cell: u => <span className="ui-badges"><Badge tone={u.status === 'active' ? 'success' : 'neutral'}>{u.status === 'active' ? 'نشط' : 'معطّل'}</Badge>
       {!u.full_name && <Badge tone="warning">الملف غير مكتمل</Badge>}

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { formatRange } from '@/lib/format/range';
 import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/access/server';
 import { formatMakkahDate } from '@/lib/catalog-data';
@@ -23,7 +24,7 @@ export default async function CertificateOfferingPage({ params }: { params: Prom
   if (error || !isOfferingInfo(data)) throw new Error('Offering could not be loaded');
   return <>
     <div className="page-heading"><span className="eyebrow">الشهادات</span><h1>{data.course_title}</h1>
-      <p>من {formatMakkahDate(data.starts_at)} إلى {formatMakkahDate(data.ends_at)}</p></div>
+      <p>{formatRange(data.starts_at, data.ends_at)}</p></div>
     <div className="actions"><Link className="button secondary" href="/admin/certificates/offerings">كل الدفعات</Link>
       <Link className="button secondary" href={`/admin/certificates?offering=${id}`}>شهادات هذه الدفعة</Link>
       <a className="button secondary" href={`/admin/certificates/export?offering=${id}`}>تصدير السجل CSV</a></div>

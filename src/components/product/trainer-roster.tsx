@@ -1,4 +1,5 @@
 import { requireStaff } from '@/lib/access/server';
+import { count } from '@/lib/format/plural';
 import { ENROLLMENT_LABELS, filterRoster, type Roster } from '@/lib/product/delivery';
 import { numberAr, percentAr } from '@/lib/product/results';
 
@@ -11,7 +12,7 @@ export async function TrainerRoster({ offering, query }: { offering: string; que
   const roster = data as Roster, rows = filterRoster(roster.rows, query);
   return <section className="panel product-shell" aria-labelledby="roster-heading">
     <div className="product-panel-heading"><div><h2 id="roster-heading">المتدربون المسجلون</h2>
-      <p className="hint">{numberAr(roster.rows.length)} متدربًا. نسبة الحضور محسوبة على الجلسات المنتهية حتى الآن.</p></div>
+      <p className="hint">{count(roster.rows.length, 'learner')}. نسبة الحضور محسوبة على الجلسات المنتهية حتى الآن.</p></div>
       <a className="button secondary" href={`/trainer/offerings/${offering}/roster/export`}>تنزيل الكشف (CSV)</a></div>
     <p className="notice">تظهر لك بيانات التواصل لأنك مدرب هذه الدفعة، وتُستخدم لأغراض التدريب وحدها. يُسجَّل كل تنزيل للكشف في سجل التدقيق.</p>
     <form method="get" className="product-filter" role="search" aria-label="بحث في المتدربين">

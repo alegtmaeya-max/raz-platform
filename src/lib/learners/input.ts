@@ -4,7 +4,7 @@ import { ROLE_LABELS, isStaffRole } from '@/lib/access/types';
 
 export const LEARNER_PAGE_SIZE = 25;
 export const LEARNER_EXPORT_CAP = 5000;
-/** «موظف · مدرب» for a staff member who is also enrolled; empty for an ordinary trainee. */
+/** «موظف، مدرب» for a staff member who is also enrolled; empty for an ordinary trainee. */
 export const staffRolesLabel = (roles: readonly string[] | null | undefined): string => (roles ?? []).map(role => (isStaffRole(role) ? ROLE_LABELS[role] : role)).join('، ');
 export const ENROLLMENT_LABELS: Record<string, string> = { pending: 'بانتظار التأكيد', active: 'نشط', completed: 'أتمّ الدورة', cancelled: 'ملغى' };
 export const ENROLLMENT_STATUS_OPTIONS: Array<[string, string]> = [['', 'كل الحالات'], ['pending', 'بانتظار التأكيد'], ['active', 'نشط'], ['completed', 'أتمّ الدورة'], ['cancelled', 'ملغى']];

@@ -19,9 +19,9 @@ export function courseJourney(input: {
   const offeringHref = (tab: string) => target ? `/admin/training/offerings/${target.id}?tab=${tab}` : `${courseHref}?tab=offerings`;
   const raw: Array<Omit<JourneyStep, 'state'> & { done: boolean }> = [
     { id: 'info', label: 'عن الدورة', hint: 'الاسم والوصف والتصنيف وماذا سيتعلم المتدرب', href: `${courseHref}?tab=info`, done: infoReady },
-    { id: 'offering', label: 'الموعد والمقاعد', hint: 'متى تبدأ، وكم متدربًا، وبكم', href: target ? offeringHref('details') : `${courseHref}?tab=offerings`, done: Boolean(target) },
-    { id: 'schedule', label: 'الجلسات والمدرب', hint: 'جدول اللقاءات ومن يقدّمها', href: offeringHref('schedule'), done: scheduleReady },
-    { id: 'publish', label: 'مراجعة ونشر', hint: 'معاينة ما سيراه المتدرب ثم النشر', href: target ? offeringHref('publish') : `${courseHref}?tab=publish`, done: published },
+    { id: 'offering', label: 'الموعد والمقاعد', hint: 'متى تبدأ، وكم متدربًا، وبكم', href: target ? offeringHref('overview') : `${courseHref}?tab=offerings`, done: Boolean(target) },
+    { id: 'schedule', label: 'الجلسات والمدرب', hint: 'جدول اللقاءات ومن يقدّمها', href: offeringHref('sessions'), done: scheduleReady },
+    { id: 'publish', label: 'مراجعة ونشر', hint: 'معاينة ما سيراه المتدرب ثم النشر', href: target ? offeringHref('overview') : `${courseHref}?tab=publish`, done: published },
   ];
   const current = raw.findIndex(step => !step.done);
   return raw.map(({ done, ...step }, index) => ({ ...step, state: done ? 'done' : index === current ? 'current' : 'todo' }));

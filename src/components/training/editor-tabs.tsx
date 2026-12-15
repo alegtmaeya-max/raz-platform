@@ -6,7 +6,8 @@ import { nextRtlTrainingTabIndex } from '@/lib/training/navigation';
 
 type EditorTab = { id: string; label: string; count?: number; content: React.ReactNode };
 
-export function EditorTabs({ tabs, initialTab, label }: { tabs: EditorTab[]; initialTab: string; label: string }) {
+/** `mobileSelect` swaps the tab strip for a dropdown under 768px (the offering page has five long labels; other pages keep the strip). */
+export function EditorTabs({ tabs, initialTab, label, mobileSelect = false }: { tabs: EditorTab[]; initialTab: string; label: string; mobileSelect?: boolean }) {
   const [selected, setSelected] = useState(tabs.some((tab) => tab.id === initialTab) ? initialTab : tabs[0].id);
   const prefix = useId();
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
@@ -34,7 +35,8 @@ export function EditorTabs({ tabs, initialTab, label }: { tabs: EditorTab[]; ini
     url.hash = '';
     window.history.replaceState(null, '', url);
   };
-  return <div className="training-editor">
+  return <div className={mobileSelect ? 'training-editor has-select' : 'training-editor'}>
+    {mobileSelect && <label className="training-tabs-select"><span className="visually-hidden">{label}</span><select value={selected} onChange={(event) => select(event.target.value)}>{tabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}{typeof tab.count === 'number' ? ` (${tab.count.toLocaleString('ar-SA')})` : ''}</option>)}</select></label>}
     <div className="training-editor-tabs" role="tablist" aria-label={label}>{tabs.map((tab, index) => <button
       key={tab.id} id={`${prefix}-tab-${tab.id}`} ref={(node) => { buttons.current[index] = node; }}
       type="button" role="tab" aria-selected={selected === tab.id} aria-controls={`${prefix}-panel-${tab.id}`} tabIndex={selected === tab.id ? 0 : -1}

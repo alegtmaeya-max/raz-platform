@@ -1,5 +1,6 @@
 'use client';
 import { useActionState, useState } from 'react';
+import { count } from '@/lib/format/plural';
 import { saveAttendance } from '@/lib/product/actions';
 import type { LearningWorkspace, ProductResult } from '@/lib/product/types';
 import { AttendanceEditor } from './attendance-editor';
@@ -43,13 +44,13 @@ export function AttendanceSheet({ offering, workspace }: { offering: string; wor
   return <div className="attendance-sheet">
     <div className="attendance-toolbar">
       <label>الجلسة<select value={sessionId} onChange={event => setSessionId(event.target.value)}>{sessions.map((s, i) => <option key={s.id} value={s.id}>{`${(i + 1).toLocaleString('ar-SA')}. ${s.title} — ${new Intl.DateTimeFormat('ar-SA', { timeZone: 'Asia/Riyadh', calendar: 'gregory', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(s.starts_at))}`}</option>)}</select></label>
-      <p className="hint" role="status">سُجّل الحضور لـ {recorded.toLocaleString('ar-SA')} من {rows.length.toLocaleString('ar-SA')} متدربًا. يُحفظ كل اختيار فورًا.</p>
+      <p className="hint" role="status">سُجّل الحضور لـ {recorded.toLocaleString('ar-SA')} من {count(rows.length, 'learner')}. يُحفظ كل اختيار فورًا.</p>
     </div>
     <ul className="attendance-list">{rows.map(({ learner, row }) => {
       const current = state(row);
       return <li key={learner.id}>
         <span className="attendance-avatar" aria-hidden="true">{(learner.full_name || 'م').trim().charAt(0)}</span>
-        <div className="attendance-person"><strong>{learner.full_name || 'متدرب بلا اسم'}</strong><span className={`attendance-state state-${current}`}>{LABELS[current]}{row && current === 'partial' ? ` · ${minutes(row.attended_seconds)} من ${minutes(row.scheduled_seconds)} دقيقة` : ''}</span></div>
+        <div className="attendance-person"><strong>{learner.full_name || 'متدرب بلا اسم'}</strong><span className={`attendance-state state-${current}`}>{LABELS[current]}{row && current === 'partial' ? `، ${minutes(row.attended_seconds)} من ${minutes(row.scheduled_seconds)} دقيقة` : ''}</span></div>
         <div className="attendance-actions" role="group" aria-label={`حضور ${learner.full_name || 'المتدرب'}`}>
           <MarkButton key={`f-${session.id}-${row?.version ?? 0}`} offering={offering} enrollment={learner.id} session={session} version={row?.version ?? 0} kind="full" current={current === 'full'} learner={learner.full_name} />
           <MarkButton key={`a-${session.id}-${row?.version ?? 0}`} offering={offering} enrollment={learner.id} session={session} version={row?.version ?? 0} kind="absent" current={current === 'absent'} learner={learner.full_name} />

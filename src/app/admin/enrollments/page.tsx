@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { count } from '@/lib/format/plural';
 import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/access/server';
 import { productModulesEnabled } from '@/lib/product/config';
@@ -58,13 +59,13 @@ export default async function EnrollmentsDashboard({ searchParams }: { searchPar
     </section>
     {hasAlerts && <section aria-label="تنبيهات" className="enrollment-alerts">
       {alerts.low_fill.length > 0 && <div className="enrollment-alert" role="note"><h2>تُغلق خلال ٤٨ ساعة وإشغالها أقل من ٥٠٪</h2><ul>{alerts.low_fill.map(a =>
-        <li key={a.offering_id}><Link href={`/admin/enrollments/${a.offering_id}`}>{a.course_title}</Link> — يُغلق {makkahDate(a.closes_at)} · {n(a.occupied)} من {n(a.capacity)} ({pct(a.occupancy_percent)})</li>)}</ul></div>}
+        <li key={a.offering_id}><Link href={`/admin/enrollments/${a.offering_id}`}>{a.course_title}</Link> — يُغلق {makkahDate(a.closes_at)}، {n(a.occupied)} من {n(a.capacity)} ({pct(a.occupancy_percent)})</li>)}</ul></div>}
       {alerts.incomplete.length > 0 && <div className="enrollment-alert" role="note"><h2>دفعات منشورة تنقصها بيانات</h2><ul>{alerts.incomplete.map(a =>
         <li key={a.offering_id}><Link href={`/admin/training/offerings/${a.offering_id}`}>{a.course_title}</Link> — تبدأ {makkahDate(a.starts_at)}: {[a.no_trainer && 'بلا مدرب', a.no_sessions && 'بلا جلسات'].filter(Boolean).join(' و')}</li>)}</ul></div>}
       {alerts.starting_open.length > 0 && <div className="enrollment-alert" role="note"><h2>تبدأ خلال ٤٨ ساعة وتسجيلها ما زال مفتوحًا</h2><ul>{alerts.starting_open.map(a =>
-        <li key={a.offering_id}><Link href={`/admin/enrollments/${a.offering_id}`}>{a.course_title}</Link> — تبدأ {makkahDate(a.starts_at)} · {n(a.occupied)} من {n(a.capacity)}</li>)}</ul></div>}
+        <li key={a.offering_id}><Link href={`/admin/enrollments/${a.offering_id}`}>{a.course_title}</Link> — تبدأ {makkahDate(a.starts_at)}، {n(a.occupied)} من {n(a.capacity)}</li>)}</ul></div>}
       {alerts.undelivered.length > 0 && <div className="enrollment-alert" role="note"><h2>جلسات انتهى وقتها دون «بدء» مسجّل</h2><ul>{alerts.undelivered.map(a =>
-        <li key={a.id}><Link href={`/admin/training/offerings/${a.offering_id}?tab=attendance`}>{a.course_title}</Link> — {a.title} (انتهت {makkahDate(a.ends_at)}){a.problem === 'not_ended' ? ' · بدأت ولم تُنهَ' : ''}</li>)}</ul></div>}
+        <li key={a.id}><Link href={`/admin/training/offerings/${a.offering_id}?tab=learners`}>{a.course_title}</Link> — {a.title} (انتهت {makkahDate(a.ends_at)}){a.problem === 'not_ended' ? '، بدأت ولم تُنهَ' : ''}</li>)}</ul></div>}
     </section>}
     <FilterBar action="/admin/enrollments" submitLabel="تصفية" hidden={{ quick: search.quick || undefined, cols: showAll ? 'all' : undefined }}
       search={{ name: 'q', label: 'اسم الدورة', value: search.q, placeholder: 'ابحث باسم الدورة' }}
@@ -77,14 +78,14 @@ export default async function EnrollmentsDashboard({ searchParams }: { searchPar
         { kind: 'date', name: 'from', label: 'يبدأ من تاريخ', value: search.from },
         { kind: 'date', name: 'to', label: 'إلى تاريخ', value: search.to },
       ]} />
-    {search.quick && <p className="hint">التصفية السريعة: <strong>{quickLabel(search.quick)}</strong> · <Link prefetch={false} href={dashboardHref({ ...search, quick: '', n: undefined })}>إلغاء</Link></p>}
+    {search.quick && <p className="hint">التصفية السريعة: <strong>{quickLabel(search.quick)}</strong>، <Link prefetch={false} href={dashboardHref({ ...search, quick: '', n: undefined })}>إلغاء</Link></p>}
     {!search.from && <p className="hint">تُعرض الدفعات التي انتهت خلال آخر ٩٠ يومًا أو لم تنتهِ بعد؛ حدّد «يبدأ من تاريخ» ضمن «فلاتر إضافية» لعرض الأقدم.</p>}
-    {result.total > DASHBOARD_EXPORT_CAP && <p className="hint" role="note">يضم الجدول {n(result.total)} دفعة، والتصدير يتوقف عند {n(DASHBOARD_EXPORT_CAP)} صف؛ ضيّق التصفية ليشمل التصدير كل ما تحتاجه.</p>}
+    {result.total > DASHBOARD_EXPORT_CAP && <p className="hint" role="note">يضم الجدول {count(result.total, 'offering')}، والتصدير يتوقف عند {n(DASHBOARD_EXPORT_CAP)} صف؛ ضيّق التصفية ليشمل التصدير كل ما تحتاجه.</p>}
     <div className="ui-table-tools"><ButtonLink variant="ghost" size="sm" href={columnsHref}>{showAll ? 'الأعمدة: الأساسية' : 'الأعمدة: عرض الكل'}</ButtonLink></div>
     {result.rows.length > 0
       ? <OfferingsTable rows={result.rows} serverNow={result.now} showAll={showAll} caption="جدول الدفعات مرتبًا بالأقرب إغلاقًا للتسجيل"
           footer={<ListFooter shown={result.rows.length} total={result.total} moreHref={result.has_more && search.n < DASHBOARD_MAX ? dashboardHref({ ...base, n: search.n + DASHBOARD_PAGE }) : null} />} />
       : <EmptyState text="لا توجد دفعات مطابقة." action={filtered ? <ButtonLink variant="secondary" href="/admin/enrollments">مسح التصفية</ButtonLink> : undefined} />}
-    {result.has_more && search.n >= DASHBOARD_MAX && <p className="hint" role="note">يعرض الجدول أول {n(DASHBOARD_MAX)} دفعة؛ ضيّق التصفية (التاريخ أو الدورة أو الحالة) لعرض الباقي.</p>}
+    {result.has_more && search.n >= DASHBOARD_MAX && <p className="hint" role="note">يعرض الجدول أول {count(DASHBOARD_MAX, 'offering')}؛ ضيّق التصفية (التاريخ أو الدورة أو الحالة) لعرض الباقي.</p>}
   </>;
 }

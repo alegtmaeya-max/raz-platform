@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { formatRange } from '@/lib/format/range';
 import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/access/server';
 import { formatMakkahDate } from '@/lib/catalog-data';
@@ -25,7 +26,7 @@ export default async function CertificateOfferingsPage({ searchParams }: { searc
     <CertificateHelp />
     <div className="user-table">{data.rows.length ? data.rows.map((o) => <article className="panel user-row" key={o.id}>
       <h2><Link className="user-link" href={`/admin/certificates/offerings/${o.id}`}>{o.course_title}</Link></h2>
-      <p>من {formatMakkahDate(o.starts_at)} إلى {formatMakkahDate(o.ends_at)}</p>
+      <p>{formatRange(o.starts_at, o.ends_at)}</p>
       <div className="user-meta">
         <span className={`role-badge ${o.ended ? '' : 'disabled'}`}>{o.ended ? 'انتهت' : 'لم تنتهِ بعد'}</span>
         <span>المتدربون: {number(o.enrolled)}</span><span>صادرة: {number(o.issued)}</span>

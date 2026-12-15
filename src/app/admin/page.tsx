@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { count } from '@/lib/format/plural';
 import { requireStaff } from '@/lib/access/server';
 import { hasPermission, roleLabel } from '@/lib/access/types';
 import { productModulesEnabled } from '@/lib/product/config';
@@ -52,11 +53,11 @@ export default async function WorkspaceHome() {
   const now = new Date();
 
   const todos: Todo[] = [];
-  for (const item of attention?.grading ?? []) todos.push({ key: `g-${item.offering_id}`, count: item.pending, tone: 'urgent', title: item.pending === 1 ? 'واجب بانتظار التصحيح' : 'واجبات بانتظار التصحيح', hint: `${item.course_title} · أقدمها سُلّم ${makkahDate(item.oldest)}`, href: offeringHref(item.offering_id, 'activities'), cta: 'ابدأ التصحيح' });
-  for (const item of attention?.certificates ?? []) todos.push({ key: `c-${item.offering_id}`, count: item.ready, tone: 'success', title: 'شهادات جاهزة للإصدار', hint: `${item.course_title} · انتهت الدورة وحقق المتدربون متطلبات الإتمام`, href: `/admin/training/offerings/${item.offering_id}?tab=certificates`, cta: 'أصدر الشهادات' });
+  for (const item of attention?.grading ?? []) todos.push({ key: `g-${item.offering_id}`, count: item.pending, tone: 'urgent', title: item.pending === 1 ? 'واجب بانتظار التصحيح' : 'واجبات بانتظار التصحيح', hint: `${item.course_title}، أقدمها سُلّم ${makkahDate(item.oldest)}`, href: offeringHref(item.offering_id, 'content'), cta: 'ابدأ التصحيح' });
+  for (const item of attention?.certificates ?? []) todos.push({ key: `c-${item.offering_id}`, count: item.ready, tone: 'success', title: 'شهادات جاهزة للإصدار', hint: `${item.course_title}، انتهت الدورة وحقق المتدربون متطلبات الإتمام`, href: `/admin/training/offerings/${item.offering_id}?tab=certificates`, cta: 'أصدر الشهادات' });
   // Sessions whose time passed with no start recorded (or a start never ended): the proof of delivery is missing.
   for (const item of attention?.undelivered ?? []) todos.push({ key: `d-${item.id}`, count: 1, tone: 'urgent', title: item.problem === 'not_started' ? 'جلسة انتهى وقتها دون تسجيل بدء' : 'جلسة بدأت ولم يُسجَّل إنهاؤها',
-    hint: `${item.course_title} · ${item.title} · ${makkahDate(item.starts_at)}${item.trainers ? ` · ${item.trainers}` : ''}`, href: offeringHref(item.offering_id, 'attendance'), cta: 'مراجعة' });
+    hint: `${item.course_title}، ${item.title}، ${makkahDate(item.starts_at)}${item.trainers ? `، ${item.trainers}` : ''}`, href: offeringHref(item.offering_id, 'learners'), cta: 'مراجعة' });
   if (attention?.support && attention.support.waiting > 0) todos.push({ key: 'support', count: attention.support.waiting, tone: 'info', title: 'رسائل متدربين بانتظار الرد', hint: attention.support.oldest ? `أقدمها منذ ${makkahDate(attention.support.oldest)}` : 'في صندوق رسائل المتدربين', href: '/admin/support', cta: 'افتح الرسائل' });
   if (typeof attention?.trainer_profiles === 'number' && attention.trainer_profiles > 0) todos.push({ key: 'trainer-profiles', count: attention.trainer_profiles, tone: 'warning', title: attention.trainer_profiles === 1 ? 'طلب تعديل ملف مدرب بانتظار الاعتماد' : 'طلبات تعديل ملفات مدربين بانتظار الاعتماد', hint: 'لا يتغير ما يراه المتدربون إلا بعد اعتمادك', href: '/admin/training/trainers', cta: 'راجع الطلبات' });
   if (overview && overview.draft_count > 0) todos.push({ key: 'drafts', count: overview.draft_count, tone: 'warning', title: overview.draft_count === 1 ? 'دورة لم تُنشر بعد' : 'دورات لم تُنشر بعد', hint: 'أكمل خطواتها لتظهر للمتدربين', href: '/admin/training/courses?status=draft', cta: 'أكمل التجهيز' });
@@ -65,14 +66,14 @@ export default async function WorkspaceHome() {
   const actions = [
     ...(trainingAdmin ? [{ href: '/admin/training/courses/new', title: 'إضافة دورة جديدة', hint: 'خطوات موجّهة حتى النشر' }] : []),
     ...(trainingAdmin ? [{ href: '/admin/training/courses', title: 'إضافة موعد لدورة', hint: 'اختر الدورة ثم أضف الموعد' }] : []),
-    ...(sessions.length ? [{ href: offeringHref(sessions[0].offering_id, 'attendance'), title: 'تسجيل الحضور', hint: `${sessions[0].course_title} · ${sessionDay(sessions[0].starts_at, now)}` }] : trainer && !trainingAdmin ? [{ href: '/trainer', title: 'دفعاتي كمدرب', hint: 'الحضور والتصحيح' }] : []),
+    ...(sessions.length ? [{ href: offeringHref(sessions[0].offering_id, 'learners'), title: 'تسجيل الحضور', hint: `${sessions[0].course_title}، ${sessionDay(sessions[0].starts_at, now)}` }] : trainer && !trainingAdmin ? [{ href: '/trainer', title: 'دفعاتي كمدرب', hint: 'الحضور والتصحيح' }] : []),
     ...(hasPermission(context, 'support.reply') && product ? [{ href: '/admin/support', title: 'رسائل المتدربين', hint: 'الرد على الاستفسارات' }] : []),
     ...(hasPermission(context, 'users.view') ? [{ href: '/admin/users', title: 'المستخدمون', hint: 'الحسابات والأدوار وكلمات المرور' }] : []),
   ].slice(0, 3);
 
   return <div className="home">
     <div className="home-heading">
-      <div><span className="eyebrow">مساحة عملك · {today(now)}</span><h1>{greeting(now)}</h1><p>{roles.map(role => roleLabel(context, role)).join('، ')}</p></div>
+      <div><span className="eyebrow">مساحة عملك، {today(now)}</span><h1>{greeting(now)}</h1><p>{roles.map(role => roleLabel(context, role)).join('، ')}</p></div>
     </div>
 
     {actions.length > 0 && <nav className="home-actions" aria-label="إجراءات سريعة">{actions.map(action => <Link key={action.title} href={action.href}>
@@ -93,7 +94,7 @@ export default async function WorkspaceHome() {
         <div className="home-week-heading"><h2 id="week-heading">جلسات الأيام السبعة القادمة</h2><span className="hint">بتوقيت مكة</span></div>
         {sessions.length ? <ol>{sessions.map(session => <li key={session.id}>
           <span className="home-day"><strong>{sessionDay(session.starts_at, now)}</strong><small>{sessionTime(session.starts_at)}</small></span>
-          <div><Link href={offeringHref(session.offering_id, 'attendance')}>{session.title}</Link><small>{session.course_title} · {n(session.learners)} متدربًا</small></div>
+          <div><Link href={offeringHref(session.offering_id, 'learners')}>{session.title}</Link><small>{session.course_title}، {count(session.learners, 'learner')}</small></div>
         </li>)}</ol> : <p className="hint">لا توجد جلسات في الأيام السبعة القادمة.</p>}
         {overview && <dl className="home-stats">
           <div><dt>الدورات</dt><dd>{n(overview.course_count)}</dd></div>

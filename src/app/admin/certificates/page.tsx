@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { count } from '@/lib/format/plural';
 import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/access/server';
 import { formatMakkahDate } from '@/lib/catalog-data';
@@ -41,7 +42,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
       <div><label htmlFor="cert-course">الدورة</label><select id="cert-course" name="course" defaultValue={search.course}><option value="">كل الدورات</option>
         {options.courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}</select></div>
       <div><label htmlFor="cert-offering">الدفعة</label><select id="cert-offering" name="offering" defaultValue={search.offering}><option value="">كل الدفعات</option>
-        {offerings.map((o) => <option key={o.id} value={o.id}>{courseTitle.get(o.course_id) ?? 'دورة'} · {formatMakkahDate(o.starts_at)}</option>)}</select></div>
+        {offerings.map((o) => <option key={o.id} value={o.id}>{courseTitle.get(o.course_id) ?? 'دورة'}، {formatMakkahDate(o.starts_at)}</option>)}</select></div>
       <div><label htmlFor="cert-status">الحالة</label><select id="cert-status" name="status" defaultValue={search.status}>
         <option value="all">الكل</option><option value="issued">سارية</option><option value="revoked">ملغاة</option></select></div>
       <div><label htmlFor="cert-from">صدرت من</label><input id="cert-from" type="date" name="from" defaultValue={search.from} /></div>
@@ -53,12 +54,12 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
       <a className="button secondary" href={certificateSearchHref({ offering: search.offering, status: search.status }, '/admin/certificates/export')}>تصدير السجل CSV</a>
     </div>
     <p className="hint" aria-live="polite">
-      {result.rows.length ? `عرض ${number(first)}–${number(first + result.rows.length - 1)} من ${number(result.total)} شهادة` : 'لا توجد شهادات مطابقة.'}
-      {' '}سارية: {number(result.issued)} · ملغاة: {number(result.revoked)}
+      {result.rows.length ? `عرض ${number(first)}–${number(first + result.rows.length - 1)} من ${count(result.total, 'certificate')}` : 'لا توجد شهادات مطابقة.'}
+      {' '}سارية: {number(result.issued)}، ملغاة: {number(result.revoked)}
     </p>
     <div className="user-table">{result.rows.map((c) => <article className="panel user-row" key={c.id}>
       <h2><Link className="user-link" href={`/admin/certificates/${c.id}`}>{c.learner_name || 'متدرب'}</Link></h2>
-      <p>{c.course_title} · {formatMakkahDate(c.starts_at)}{c.email && <> · <bdi>{c.email}</bdi></>}</p>
+      <p>{c.course_title}، {formatMakkahDate(c.starts_at)}{c.email && <>، <bdi>{c.email}</bdi></>}</p>
       <div className="user-meta">
         <span className={`role-badge ${c.status === 'issued' ? '' : 'disabled'}`}>{c.status === 'issued' ? 'سارية' : 'ملغاة'}</span>
         {c.certificate_number && <code dir="ltr">{c.certificate_number}</code>}

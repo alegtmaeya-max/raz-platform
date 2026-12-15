@@ -47,11 +47,12 @@ export function FilterBar({ action, clearHref, submitLabel = 'بحث', search, p
         <div className="ui-filter-row">
           {search && <label className="ui-field ui-field-search"><span>{search.label}</span><input type="search" name={search.name} defaultValue={search.value} placeholder={search.placeholder} autoComplete="off" /></label>}
           {primary.map(control)}
+          {/* The extra fields stay in the form even while folded, so they are still submitted. */}
+          {extra.length > 0 && <details className="ui-filter-more" open={extra.some(f => f.value)}><summary>فلاتر إضافية</summary><div className="ui-filter-extra">{extra.map(control)}</div></details>}
           {Object.entries(hidden).map(([k, v]) => v ? <input key={k} type="hidden" name={k} value={v} /> : null)}
           <button type="submit" className="button">{submitLabel}</button>
           {chips.length > 0 && <Link prefetch={false} className="button ghost" href={clear}>مسح</Link>}
         </div>
-        {extra.length > 0 && <details className="ui-filter-more" open={extra.some(f => f.value)}><summary>فلاتر إضافية</summary><div className="ui-filter-extra">{extra.map(control)}</div></details>}
         {children}
       </FilterFold>
     </form>

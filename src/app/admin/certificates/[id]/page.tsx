@@ -30,7 +30,7 @@ export default async function CertificateDetailPage({ params }: { params: Promis
   const revoked = c.status === 'revoked';
   return <>
     <div className="page-heading no-print"><span className="eyebrow">الشهادات</span><h1>{s.learner_name}</h1>
-      <p>{s.course_title} · <span className={`role-badge ${revoked ? 'disabled' : ''}`}>{revoked ? 'ملغاة' : 'سارية'}</span></p></div>
+      <p>{s.course_title}، <span className={`role-badge ${revoked ? 'disabled' : ''}`}>{revoked ? 'ملغاة' : 'سارية'}</span></p></div>
     <div className="actions no-print"><Link className="button secondary" href="/admin/certificates">كل الشهادات</Link>
       <Link className="button secondary" href={`/admin/certificates/offerings/${offering.id}`}>جدول الدفعة</Link><a className="button secondary" href={`/admin/certificates/${c.id}/pdf`}>تنزيل PDF</a><PrintButton /></div>
     <CertificateSheet data={{ learnerName: s.learner_name, courseTitle: s.course_title, startsAt: s.offering_starts_at, endsAt: s.offering_ends_at,
@@ -38,7 +38,7 @@ export default async function CertificateDetailPage({ params }: { params: Promis
     <div className="user-detail-grid no-print">
       <section className="panel" aria-labelledby="cert-facts"><h2 id="cert-facts">البيانات</h2>
         <dl>
-          <dt>المتدرب</dt><dd><Link href={`/admin/users/${learner.user_id}`}>{learner.full_name}</Link>{learner.email && <> · <bdi>{learner.email}</bdi></>}</dd>
+          <dt>المتدرب</dt><dd><Link href={`/admin/users/${learner.user_id}`}>{learner.full_name}</Link>{learner.email && <>، <bdi>{learner.email}</bdi></>}</dd>
           <dt>رقم الشهادة</dt><dd>{c.certificate_number ? <code dir="ltr">{c.certificate_number}</code> : 'لا رقم (شهادة قديمة)'}</dd>
           <dt>رمز التحقق</dt><dd><code dir="ltr">{formatCertificateCode(c.verification_code)}</code></dd>
           <dt>رابط التحقق</dt><dd><a href={url} dir="ltr">{url}</a></dd>
@@ -50,7 +50,7 @@ export default async function CertificateDetailPage({ params }: { params: Promis
       </section>
       <section className="panel" aria-labelledby="cert-history"><h2 id="cert-history">السجل</h2>
         <ol>{history.map((h, index) => <li key={`${h.created_at}-${index}`}><strong>{HISTORY_LABELS[h.action] ?? h.action}</strong>
-          {' '}· {formatMakkahDate(h.created_at, true)}{h.actor_name && <> · {h.actor_name}</>}{h.reason && <><br /><small>{h.reason}</small></>}</li>)}</ol>
+          ، {formatMakkahDate(h.created_at, true)}{h.actor_name && <>، {h.actor_name}</>}{h.reason && <><br /><small>{h.reason}</small></>}</li>)}</ol>
         {c.eligibility && typeof c.eligibility.attended_seconds === 'number' && typeof c.eligibility.scheduled_seconds === 'number' && c.eligibility.scheduled_seconds > 0 &&
           <p className="hint">وقت الحضور لحظة الإصدار: {Math.round(c.eligibility.attended_seconds / 60).toLocaleString('ar-SA')} من {Math.round(c.eligibility.scheduled_seconds / 60).toLocaleString('ar-SA')} دقيقة.</p>}
       </section>

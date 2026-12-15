@@ -50,8 +50,8 @@ export function LearningMatrixView({ offering, matrix, portal }: { offering: str
   const exportHref = `${activityRoot(offering, portal)}/export/matrix/${offering}`;
   return <section className="panel product-shell" aria-label="تقرير التعلم"><div className="product-panel-heading"><div><h2>تقرير التعلم</h2><p className="hint">حالة كل متدرب ودرجته في كل واجب واختبار، مع نسبة الحضور. التقييمات الاختيارية مجهولة ولا تظهر هنا.</p></div><a className="button secondary" href={exportHref}>تنزيل التقرير (CSV)</a></div>
     {!matrix.rows.length ? <p>لا يوجد متدربون مسجلون بعد.</p> : <div className="product-table-wrap"><table className="product-table"><caption className="visually-hidden">تقرير التعلم لمتدربي الدفعة</caption>
-      <thead><tr><th scope="col">المتدرب</th><th scope="col">الحضور</th>{matrix.items.map(item => <th scope="col" key={item.id}>{item.title}<small> ({item.kind === 'assignment' ? 'واجب' : 'اختبار'} · من {numberAr(item.full)})</small></th>)}</tr></thead>
+      <thead><tr><th scope="col">المتدرب</th><th scope="col">الحضور</th>{matrix.items.map(item => <th scope="col" key={item.id}>{item.title}<small> ({item.kind === 'assignment' ? 'واجب' : 'اختبار'}، من {numberAr(item.full)})</small></th>)}</tr></thead>
       <tbody>{matrix.rows.map(row => <tr key={row.enrollment_id}><th scope="row">{row.full_name || 'متدرب'}</th><td>{row.attendance_percent === null ? '—' : percentAr(Number(row.attendance_percent))}</td>
-        {matrix.items.map(item => { const cell = row.cells[item.id]; return <td key={item.id}>{STATUS_LABELS[cell?.status ?? ''] ?? '—'}{cell?.score !== null && cell?.score !== undefined ? ` · ${numberAr(cell.score)}` : ''}</td>; })}</tr>)}</tbody></table></div>}
+        {matrix.items.map(item => { const cell = row.cells[item.id]; return <td key={item.id}>{STATUS_LABELS[cell?.status ?? ''] ?? '—'}{cell?.score !== null && cell?.score !== undefined ? `، ${numberAr(cell.score)}` : ''}</td>; })}</tr>)}</tbody></table></div>}
   </section>;
 }

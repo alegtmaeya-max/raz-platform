@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { formatRange } from '@/lib/format/range';
 import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/access/server';
 import { productModulesEnabled } from '@/lib/product/config';
@@ -19,7 +20,7 @@ export default async function OfferingReportPage({ params }: { params: Promise<{
   const report = data as OfferingReport | null;
   if (error || !report || !report.offering || !Array.isArray(report.roster)) throw new Error('Offering report could not be loaded');
   return <><div className="page-heading"><span className="eyebrow"><Link href="/admin/enrollments">التسجيل والدفعات</Link></span><h1>تقرير الدفعة: {report.offering.course_title}</h1>
-    <p>{makkahDate(report.offering.starts_at)} — {makkahDate(report.offering.ends_at)} · أُعدّ {makkahDate(report.generated_at)}</p>
+    <p>{formatRange(report.offering.starts_at, report.offering.ends_at)}، أُعدّ {makkahDate(report.generated_at)}</p>
     <p className="actions no-print"><a className="button secondary" href={`/admin/enrollments/${id}/export`}>تصدير الكشف CSV</a>
       <Link className="button secondary" href={`/admin/enrollments/${id}/print`}>نسخة للطباعة</Link>
       <Link className="button secondary" href={`/admin/training/offerings/${id}`}>إدارة الدفعة</Link>

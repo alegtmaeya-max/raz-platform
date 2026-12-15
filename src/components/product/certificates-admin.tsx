@@ -1,4 +1,5 @@
 import { requireStaff } from '@/lib/access/server';
+import { count } from '@/lib/format/plural';
 import { formatMakkahDate } from '@/lib/catalog-data';
 import { issueCertificate, revokeCertificate } from '@/lib/product/certificate-actions';
 import { attendancePercent, formatCertificateCode, isCandidateList, type CertificateCandidate } from '@/lib/product/certificates';
@@ -8,7 +9,7 @@ function blockers(row: CertificateCandidate): string[] {
   const e = row.eligibility, out: string[] = [];
   if (!e.offering_ended) out.push('الدفعة لم تنتهِ بعد');
   if (e.session_count === 0) out.push('لا توجد جلسات نشطة');
-  else if (e.recorded_sessions < e.session_count) out.push(`حضور غير مسجل لـ ${e.session_count - e.recorded_sessions} من ${e.session_count} جلسات`);
+  else if (e.recorded_sessions < e.session_count) out.push(`حضور غير مسجل لـ ${e.session_count - e.recorded_sessions} من ${count(e.session_count, 'session')}`);
   if (e.stale_sessions > 0) out.push('حضور يحتاج مراجعة بعد تعديل جلسة');
   if (e.session_count > 0 && !e.meets_attendance && e.stale_sessions === 0) out.push('نسبة الحضور أقل من الحد المعتمد');
   if (e.rule?.require_assessments && e.meets_assessments === false) out.push(`اختبارات لم تُجتز: ${(e.assessments_total ?? 0) - (e.assessments_passed ?? 0)} من ${e.assessments_total ?? 0}`);
@@ -56,7 +57,7 @@ export async function CertificatesAdmin({ offering }: { offering: string }) {
               <ActionForm action={issueCertificate} label="إصدار الشهادة">
                 <input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="enrollment_id" value={row.enrollment_id} />
               </ActionForm> : <span>غير متاحة بعد</span>}
-            {row.certificates.some(c => c.status === 'revoked') && <p className="hint">يوجد {row.certificates.filter(c => c.status === 'revoked').length} شهادة ملغاة في السجل.</p>}
+            {row.certificates.some(c => c.status === 'revoked') && <p className="hint">يوجد في السجل {count(row.certificates.filter(c => c.status === 'revoked').length, 'certificate')} ملغاة.</p>}
           </td>
         </tr>;
       })}</tbody>
