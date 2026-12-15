@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { count } from '@/lib/format/plural';
 import { requireStaff } from '@/lib/access/server';
 import { hasPermission } from '@/lib/access/types';
 import { readTrainingWorkspace } from '@/lib/training/server';
@@ -31,18 +32,18 @@ export default async function TrainingTrainers({ searchParams }: { searchParams:
         : queue.rows.length ? <><p className="hint">لا يتغير ما يراه المتدربون إلا بعد اعتماد الطلب.</p><div className="training-list">{queue.rows.map((row) => <article className="panel review-card" key={row.id}>
           <div className="training-section-heading"><h3>{canView ? <Link href={`/admin/users/${row.user_id}`}>{row.full_name || row.current.display_name}</Link> : row.full_name || row.current.display_name}</h3><span className="hint">أُرسل {makkahDate(row.submitted_at)}</span></div>
           <dl className="review-diff">{FIELDS.map(([key, label]) => { const before = row.current[key], after = row.proposed[key], changed = before !== after;
-            return <div key={key} className={changed ? 'is-changed' : undefined}><dt>{label}{changed ? <span className="review-changed"> · تغيّر</span> : <span className="hint"> · دون تغيير</span>}</dt>
+            return <div key={key} className={changed ? 'is-changed' : undefined}><dt>{label}{changed ? <span className="review-changed">، تغيّر</span> : <span className="hint">، دون تغيير</span>}</dt>
               <dd><div><small>المعتمد حاليًا</small><p className="training-preserve">{before || '—'}</p></div>{changed && <div><small>المقترح</small><p className="training-preserve">{after || '—'}</p></div>}</dd></div>; })}</dl>
           <ReviewControls revisionId={row.id} /></article>)}</div>
           {queue.next && <p><Link className="button secondary" href={`/admin/training/trainers?after_at=${encodeURIComponent(queue.next.submitted_at)}&after_id=${queue.next.id}`}>عرض المزيد من الطلبات</Link></p>}</>
         : <p className="hint">لا توجد طلبات بانتظار الاعتماد.</p>}
     </section>
-    <section className="training-section"><div className="training-section-heading"><h2>فريق التدريب</h2><span className="hint">{trainers.length.toLocaleString('ar-SA')} مدرب</span></div>
+    <section className="training-section"><div className="training-section-heading"><h2>فريق التدريب</h2><span className="hint">{count(trainers.length, 'trainer')}</span></div>
       <form className="workspace-toolbar" action="/admin/training/trainers"><div><label htmlFor="trainer-search">البحث بالاسم أو التخصص</label><input id="trainer-search" type="search" name="q" defaultValue={q} maxLength={160} /></div><button className="button secondary">بحث</button>{q && <Link href="/admin/training/trainers">مسح البحث</Link>}</form>
       {visible.length ? <div className="training-list">{visible.map((trainer) => <article className="panel" key={trainer.id}>
         <div className="training-section-heading"><div><h3>{canView ? <Link href={`/admin/users/${trainer.user_id}`}>{trainer.display_name}</Link> : trainer.display_name}</h3>{trainer.specialty && <p>{trainer.specialty}</p>}</div><ActiveBadge active={trainer.active} /></div>
         {trainer.bio && <p className="training-preserve">{trainer.bio}</p>}
-        <p className="hint training-meta">{load(trainer.id).toLocaleString('ar-SA')} دفعة مسندة{canView && <> · <Link href={`/admin/users/${trainer.user_id}`}>فتح صفحة المستخدم لتعديل الملف</Link></>}</p>
+        <p className="hint training-meta">{count(load(trainer.id), 'offering')} مسندة{canView && <>، <Link href={`/admin/users/${trainer.user_id}`}>فتح صفحة المستخدم لتعديل الملف</Link></>}</p>
       </article>)}</div> : <EmptyTraining title={q ? 'لا توجد نتائج مطابقة' : 'لا يوجد مدربون بعد'} description={q ? 'جرّب اسمًا أو تخصصًا آخر.' : 'أنشئ حسابًا بدور «مدرب» من قسم المستخدمين، وسيظهر هنا تلقائيًا.'} href={canManage && !q ? '/admin/users/new?role=trainer' : undefined} linkLabel="إضافة مدرب" />}
     </section>
   </>;

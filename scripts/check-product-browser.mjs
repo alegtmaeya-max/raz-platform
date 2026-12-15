@@ -194,7 +194,7 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     const page = (await staff.locator('body').innerText()).replace(/\s+/g, ' ');
     assert.match(page, /التقييم مجهول/);
     assert.equal(page.includes('متدرب اختبار التعلم'), false);
-    await staff.goto(`${appOrigin}/admin/training/offerings/${offering.id}?tab=report`);
+    await staff.goto(`${appOrigin}/admin/training/offerings/${offering.id}?tab=certificates`);
     const report = staff.getByRole('region', { name: 'تقرير التعلم' });
     await report.getByRole('heading', { name: 'تقرير التعلم', exact: true }).waitFor();
     await report.locator('tbody tr').filter({ hasText: 'متدرب اختبار التعلم' }).waitFor();
@@ -239,7 +239,7 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
       await audit.getByText('تنزيل كشف المتدربين', { exact: false }).first().waitFor();
     } finally { await audit.close(); }
     // Administration sees the same session table with the correction control; a trainer of another offering reads neither page nor file.
-    await staff.goto(`${appOrigin}/admin/training/offerings/${offering.id}?tab=attendance`);
+    await staff.goto(`${appOrigin}/admin/training/offerings/${offering.id}?tab=learners`);
     const adminDeliveries = staff.getByRole('region', { name: 'تنفيذ الجلسات' });
     await adminDeliveries.getByText('لم تبدأ', { exact: true }).waitFor();
     await adminDeliveries.locator('summary', { hasText: 'تصحيح السجل' }).waitFor();
@@ -313,7 +313,7 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await staff.goto(`${appOrigin}/admin/enrollments/courses/${course.id}`);
     await staff.getByRole('heading', { level: 1, name: /^تقرير الدورة/ }).waitFor();
     await staff.getByRole('heading', { level: 2, name: 'دفعات الدورة', exact: true }).waitFor();
-    await staff.goto(`${appOrigin}/admin/training/offerings/${offering.id}?tab=enrollment-report`);
+    await staff.goto(`${appOrigin}/admin/training/offerings/${offering.id}?tab=certificates`);
     await staff.getByRole('link', { name: /تقرير الدفعة/ }).first().waitFor();
     const audit = await pageFor('admin');
     try {

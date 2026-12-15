@@ -12,7 +12,7 @@ export default async function EditRolePage({ params }: { params: Promise<{ name:
   const role = roles.find(r => r.name === decodeURIComponent(name));
   if (!role) notFound();
   return <>
-    <PageHeader eyebrow="الأدوار والصلاحيات" title={role.label} description={<>{count(role.holders, 'member')} · <Link href="/admin/roles">العودة إلى الأدوار</Link></>} />
+    <PageHeader eyebrow="الأدوار والصلاحيات" title={role.label} description={<>{count(role.holders, 'member')}، <Link href="/admin/roles">العودة إلى الأدوار</Link></>} />
     {!context.mfa_recent && <div className="notice workspace-note"><p>سجّل الدخول مجددًا قبل تعديل دور.</p><Link href="/staff/access">تسجيل الدخول</Link></div>}
     <section className="panel ui-form-column"><RoleEditor role={role} /></section>
   </>;

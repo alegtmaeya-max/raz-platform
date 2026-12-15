@@ -51,10 +51,10 @@ export default async function CertificateTemplatesPage({ searchParams }: { searc
     <CertificateTemplateEditor key={course || "default"} course={course} courseTitle={courseTitle} initial={initial} assets={assets.data}
       startsAt={now.toISOString()} endsAt={later.toISOString()} issuedAt={now.toISOString()} />
     {template.history.length > 0 && <section className="panel" aria-labelledby="tpl-history"><h2 id="tpl-history">نسخ هذا القالب</h2>
-      <ol>{template.history.map((h) => <li key={h.id}><strong>النسخة {number(h.version)}</strong> · {STATUS[h.status]} · {formatMakkahDate(h.created_at, true)}
-        {h.created_by_name && <> · {h.created_by_name}</>}<br /><small>{h.note}</small></li>)}</ol></section>}
+      <ol>{template.history.map((h) => <li key={h.id}><strong>النسخة {number(h.version)}</strong>، {STATUS[h.status]}، {formatMakkahDate(h.created_at, true)}
+        {h.created_by_name && <>، {h.created_by_name}</>}<br /><small>{h.note}</small></li>)}</ol></section>}
     <section className="panel" aria-labelledby="tpl-courses"><h2 id="tpl-courses">الدورات التي لها قالب خاص</h2>
       {summary.courses.length ? <ul>{summary.courses.map((c) => <li key={c.course_id}><Link href={`/admin/certificates/templates?course=${c.course_id}`}>{c.title}</Link>
-        {' '}· النسخة {number(c.version)} ({STATUS[c.status]}){!c.approved && ' · لا نسخة معتمدة بعد'}</li>)}</ul> : <p className="hint">لا توجد دورة بقالب خاص؛ كل الدورات تستعمل القالب الافتراضي.</p>}</section>
+        ، النسخة {number(c.version)} ({STATUS[c.status]}){!c.approved && '، لا نسخة معتمدة بعد'}</li>)}</ul> : <p className="hint">لا توجد دورة بقالب خاص؛ كل الدورات تستعمل القالب الافتراضي.</p>}</section>
   </>;
 }

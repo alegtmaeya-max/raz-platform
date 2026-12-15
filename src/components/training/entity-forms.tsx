@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { count } from '@/lib/format/plural';
 import { saveTraining, transitionTraining, assignTrainer, publishTrainingOffering } from '@/lib/training/actions';
 import { toMakkahInput } from '@/lib/training/validation';
 import type { TrainingInputContext } from '@/lib/training/input-validation';
@@ -43,11 +44,11 @@ function OfferingDates({ item, locked, activeSessions }: { item?: TrainingOfferi
     else if (previous) setValue('ends_at', followEnd(previous, next, values.ends_at, endEditedByHand.current));
   };
   return <>
-    {locked && <p className="notice" role="status">المواعيد مقفلة لأن في الدفعة {item?.occupied_seats} متدرب مسجل. يمكنك تعديل فترة التسجيل والمقاعد.</p>}
+    {locked && <p className="notice" role="status">المواعيد مقفلة لأن في الدفعة {count(Number(item?.occupied_seats ?? 0), 'learner')} مسجّلين. يمكنك تعديل فترة التسجيل والمقاعد.</p>}
     <MakkahNow />
     <DateTimeField name="starts_at" label="بداية الدفعة" required readOnly={locked} onValueChange={onStart} />
     <DateTimeField name="ends_at" label="نهاية الدفعة" required readOnly={locked} onValueChange={() => { endEditedByHand.current = true; }} />
-    {startMoved && activeSessions > 0 && <fieldset className="training-choice training-field-wide"><legend>للدفعة {activeSessions} جلسة قائمة، فماذا نفعل بها؟</legend>
+    {startMoved && activeSessions > 0 && <fieldset className="training-choice training-field-wide"><legend>للدفعة {count(activeSessions, 'session')} قائمة، فماذا نفعل بها؟</legend>
       <label><input type="radio" name="session_mode" value="shift" checked={values.session_mode !== 'manual'} onChange={() => setValue('session_mode', 'shift')} /> انقل الجلسات بنفس الفارق الزمني</label>
       <label><input type="radio" name="session_mode" value="manual" checked={values.session_mode === 'manual'} onChange={() => setValue('session_mode', 'manual')} /> سأعدّل الجلسات يدويًا</label>
     </fieldset>}

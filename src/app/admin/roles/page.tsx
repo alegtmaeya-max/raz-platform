@@ -4,7 +4,7 @@ import { PERMISSIONS, permissionsByGroup } from '@/lib/access/permissions';
 import { count, formatNumber } from '@/lib/format/plural';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
-import { DataTable, NameCell, type Column } from '@/components/ui/data-table';
+import { DataTable, NameCell, RowLink, type Column } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { RowActions } from '@/components/ui/row-actions';
@@ -15,7 +15,7 @@ export default async function RolesPage() {
   const { roles, context } = await readRoles('roles.manage');
   const has = (role: Role, key: string) => role.name === 'system_admin' || role.permissions.includes(key);
   const columns: Column<Role>[] = [
-    { key: 'name', label: 'الدور', cell: r => <NameCell primary={<Link prefetch={false} href={`/admin/roles/${encodeURIComponent(r.name)}`}>{r.label}</Link>} secondary={r.description || undefined} /> },
+    { key: 'name', label: 'الدور', cell: r => <NameCell primary={<RowLink href={`/admin/roles/${encodeURIComponent(r.name)}`}>{r.label}</RowLink>} secondary={r.description || undefined} /> },
     { key: 'kind', label: 'النوع', cell: r => <span className="ui-badges"><Badge tone={r.is_system ? 'info' : 'neutral'}>{r.is_system ? 'دور أساسي' : 'دور مخصص'}</Badge>{!r.active && <Badge tone="warning">معطّل</Badge>}</span> },
     { key: 'members', label: 'الأعضاء', align: 'end', cell: r => <span className="num">{count(r.holders, 'member')}</span> },
     { key: 'permissions', label: 'الصلاحيات', align: 'end', cell: r => <span className="num">{formatNumber(PERMISSIONS.filter(p => has(r, p.key)).length)} من {formatNumber(PERMISSIONS.length)}</span> },

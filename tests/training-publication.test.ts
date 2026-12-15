@@ -105,7 +105,7 @@ test('registration deadline at the current instant is expired and explains past 
   assert.match(item.detail, /١٢:٠٠/);
   assert.match(item.detail, /بتوقيت مكة/);
   assert.doesNotMatch(item.detail, /بداية التدريب مضى/);
-  assert.equal(item.href, '/admin/training/offerings/offering?tab=details&focus=registration_closes_at');
+  assert.equal(item.href, '/admin/training/offerings/offering?tab=overview&focus=registration_closes_at');
   data.offerings[0].starts_at = '2026-09-07T09:00:00Z';
   data.offerings[0].registration_closes_at = '2026-09-07T09:00:00Z';
   item = checks(data).find((check) => check.id === 'registration')!;
@@ -113,10 +113,10 @@ test('registration deadline at the current instant is expired and explains past 
   assert.match(item.detail, /بداية التدريب مضى أيضًا/);
   assert.match(item.detail, /راجع الجلسات أولًا/);
   assert.match(item.detail, /مدّد نهاية الدفعة قبل نقل الجلسات/);
-  assert.equal(item.href, '/admin/training/offerings/offering?tab=schedule');
+  assert.equal(item.href, '/admin/training/offerings/offering?tab=sessions');
   data.sessions = [];
   item = checks(data).find((check) => check.id === 'registration')!;
-  assert.equal(item.href, '/admin/training/offerings/offering?tab=details&focus=starts_at');
+  assert.equal(item.href, '/admin/training/offerings/offering?tab=overview&focus=starts_at');
   assert.match(item.detail, /ثم أضف الجلسات داخل الفترة الجديدة/);
 });
 

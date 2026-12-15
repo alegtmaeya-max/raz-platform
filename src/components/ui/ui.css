@@ -16,12 +16,17 @@
 .ui-filter-bar{margin-block-end:var(--space-2)}
 .ui-filter-fold>summary{display:none}
 .ui-filter-row{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem}
-.ui-field{display:grid;gap:.25rem;min-width:9rem;font-weight:600;font-size:.9375rem;color:var(--ink)}
-.ui-field-search{flex:1 1 16rem}
+.ui-field{display:grid;gap:.25rem;flex:0 1 11rem;min-width:8rem;font-weight:600;font-size:.9375rem;color:var(--ink)}
+.ui-field-search{flex:1 1 15rem}
+.ui-field select{text-overflow:ellipsis}
 .ui-field input,.ui-field select{width:100%;min-height:44px;border:1px solid var(--control-border);border-radius:var(--radius-sm);padding:.4rem .85rem;background:var(--paper);color:var(--ink);font-size:1rem}
-.ui-filter-more{margin-block-start:.5rem}
-.ui-filter-more>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--teal)}
-.ui-filter-extra{display:flex;flex-wrap:wrap;gap:.75rem;padding-block:.5rem}
+.ui-filter-more{position:relative;align-self:end}
+.ui-filter-more>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 .9rem;border:1px solid var(--control-border);border-radius:var(--radius-sm);background:var(--paper);font-weight:600;color:var(--deep);white-space:nowrap;list-style:none}
+.ui-filter-more>summary::-webkit-details-marker{display:none}
+.ui-filter-more[open]>summary{background:var(--soft)}
+/* The open panel stays in the flow on its own row: a floating panel would cover the table below it. */
+.ui-filter-more[open]{flex:1 1 100%;order:20}
+.ui-filter-extra{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;margin-block-start:.5rem;padding:.75rem 0 0;border-block-start:1px solid var(--line)}
 .ui-chips{list-style:none;margin:0 0 var(--space-2);padding:0;display:flex;flex-wrap:wrap;gap:.5rem}
 .ui-chips li{display:inline-flex;align-items:center;gap:.25rem;background:var(--soft);color:var(--ink);border-radius:999px;padding:0 .25rem 0 .85rem;font-size:.9375rem;min-height:36px}
 .ui-chips a{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--deep);font-size:1.2rem;line-height:1}
@@ -85,3 +90,58 @@
 .ui-table-tools{display:flex;justify-content:flex-end;margin-block-end:.5rem}
 /* An open «⋯» menu may not be clipped by the table's scroll box. */
 .ui-table-scroll:has(.ui-row-more[open]){min-height:13rem}
+
+/* Row actions never wrap; the whole row opens its item through the stretched name link. */
+.ui-table td .button{white-space:nowrap}
+.ui-table tbody tr{position:relative}
+.ui-row-link::after{content:"";position:absolute;inset:0;z-index:0}
+.ui-table tbody tr:has(.ui-row-link){cursor:pointer}
+.ui-table td:has(.ui-row-actions){position:relative;z-index:1;white-space:nowrap}
+.ui-ltr{display:block;direction:ltr;text-align:right;max-inline-size:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ui-name .ui-ltr{max-inline-size:26ch}
+.ui-field select{max-inline-size:100%}
+@media(max-width:767px){
+  .ui-filter-more{align-self:stretch}.ui-filter-more>summary{display:flex}
+  .ui-filter-extra{display:grid}
+  .ui-table tbody tr{position:static}.ui-row-link::after{content:none}
+  .ui-ltr{max-inline-size:100%}
+}
+
+/* Offering page: five tabs fit one row on wide screens (no sideways scroll), a dropdown replaces them on phones. */
+.training-editor.has-select .training-editor-tabs{overflow-x:visible;flex-wrap:wrap;gap:.25rem 1.25rem}
+.training-tabs-select{display:none}
+.offering-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-4)}
+.offering-stack>*{min-width:0}
+.offering-stack>section[id]{scroll-margin-block-start:1rem}
+@media(max-width:767px){
+  .training-editor.has-select .training-editor-tabs{display:none}
+  .training-tabs-select{display:block;margin-block-end:var(--space-2)}
+  .training-tabs-select select{width:100%;min-height:44px;border:1px solid var(--control-border);border-radius:var(--radius-sm);padding:.4rem .85rem;background:var(--paper);color:var(--ink);font-size:1rem;font-weight:600}
+}
+
+/* Staff inbox: queue and open ticket side by side; under 900px one at a time. */
+.ui-inbox-page{max-inline-size:1240px;margin-inline:auto;padding-block:var(--space-4)}
+.ui-inbox{display:grid;grid-template-columns:minmax(18rem,26rem) minmax(0,1fr);gap:var(--space-4);align-items:start}
+.ui-inbox-list,.ui-inbox-thread{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3)}
+.ui-inbox-list ul{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-1)}
+.ui-inbox-list li{border-radius:var(--radius-sm);border:1px solid transparent}
+.ui-inbox-list li.is-selected{background:var(--surface-2,#eef4f6);border-color:var(--line)}
+.ui-inbox-item{display:grid;gap:.35rem;padding:.7rem .8rem;color:var(--ink);text-decoration:none;min-block-size:44px}
+.ui-inbox-item strong{font-size:1rem;font-weight:600;overflow-wrap:anywhere}
+.ui-inbox-meta{display:flex;flex-wrap:wrap;gap:.5rem .75rem;align-items:center;color:var(--text-2);font-size:.875rem}
+.ui-inbox-list nav{display:flex;gap:var(--space-3);margin-block-start:var(--space-3)}
+.ui-thread{display:grid;gap:var(--space-4)}
+.ui-thread>header{display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between}
+.ui-thread h2{font-size:1.375rem;margin:0}
+.ui-thread h3{font-size:1rem;margin:0}
+.ui-thread-messages{display:grid;gap:var(--space-2);max-block-size:32rem;overflow-y:auto}
+.ui-message{border:1px solid var(--line);border-radius:var(--radius-sm);padding:.8rem 1rem;background:var(--paper)}
+.ui-message.is-staff{background:var(--surface-2,#eef4f6)}
+.ui-message h3{display:flex;justify-content:space-between;gap:1rem;color:var(--text-2);font-size:.9375rem}
+.ui-inbox-back{display:none}
+@media(max-width:899px){
+  .ui-inbox{grid-template-columns:1fr}
+  .ui-inbox.has-selection .ui-inbox-list{display:none}
+  .ui-inbox:not(.has-selection) .ui-inbox-thread{display:none}
+  .ui-inbox-back{display:inline-flex;align-items:center;min-block-size:44px}
+}

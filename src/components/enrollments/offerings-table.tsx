@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { formatRange } from '@/lib/format/range';
 import type { ReactNode } from 'react';
 import { makkahDate } from '@/components/training/display';
 import { PHASE_LABELS, REGISTRATION_LABELS } from '@/lib/enrollments/rules';
@@ -6,7 +7,7 @@ import type { DashboardRow } from '@/lib/enrollments/input';
 import { count, formatNumber } from '@/lib/format/plural';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
-import { DataTable, NameCell, type Column } from '@/components/ui/data-table';
+import { DataTable, NameCell, RowLink, type Column } from '@/components/ui/data-table';
 import { RowActions } from '@/components/ui/row-actions';
 import { RegistrationCountdown } from './countdown';
 import './enrollments.css';
@@ -27,14 +28,15 @@ export function OccupancyBar({ percent, label }: { percent: number | null; label
 export function OfferingsTable({ rows, serverNow, caption, courseColumn = true, showAll = false, footer }: { rows: DashboardRow[]; serverNow: string; caption: string; courseColumn?: boolean; showAll?: boolean; footer?: ReactNode }) {
   const columns: Column<DashboardRow>[] = [
     ...(courseColumn ? [{ key: 'course', label: 'الدورة', cell: (r: DashboardRow) => <NameCell
-      primary={<Link prefetch={false} href={`/admin/enrollments/${r.id}`}>{r.course_title}</Link>} secondary={r.trainers || 'لا مدرب'} /> }] : []),
-    { key: 'when', label: 'الموعد', cell: r => <NameCell primary={<span className="num">{makkahDate(r.starts_at)}</span>} secondary={<>إلى <span className="num">{makkahDate(r.ends_at)}</span></>} /> },
+      primary={<RowLink href={`/admin/enrollments/${r.id}`}>{r.course_title}</RowLink>} secondary={r.trainers || 'لا مدرب'} /> }] : []),
+    { key: 'when', label: 'الموعد', cell: r => <span className="num">{formatRange(r.starts_at, r.ends_at)}</span> },
     ...(showAll ? [{ key: 'phase', label: 'الحالة', cell: (r: DashboardRow) => PHASE_LABELS[r.phase] ?? r.phase }] : []),
     { key: 'registration', label: 'التسجيل', cell: r => <div className="ui-name"><span><Badge tone={REGISTRATION_TONE[r.registration_state] ?? 'neutral'}>{REGISTRATION_LABELS[r.registration_state]}</Badge></span>
       {(r.registration_state === 'open' || r.registration_state === 'not_open') && <RegistrationCountdown serverNow={serverNow} status={r.status} opens={r.registration_opens_at} closes={r.registration_closes_at} capacity={r.capacity} occupied={r.occupied} />}</div> },
     { key: 'seats', label: 'المقاعد', cell: r => <div className="ui-name"><OccupancyBar percent={r.occupancy_percent} label="نسبة الإشغال" /><span className="num">{formatNumber(r.occupied)} من {formatNumber(r.capacity)}</span></div> },
-    ...(showAll ? [{ key: 'enrolled', label: 'المسجلون', cell: (r: DashboardRow) => <NameCell primary={<span className="num">نشط {formatNumber(r.active)} · مكتمل {formatNumber(r.completed)} · ملغى {formatNumber(r.cancelled)}</span>} secondary={r.pending > 0 ? `بانتظار التأكيد ${formatNumber(r.pending)}` : undefined} /> }] : []),
-    { key: 'attendance', label: 'الحضور', cell: r => <NameCell primary={<span className="num">{pct(r.attendance_percent)}</span>} secondary={`${formatNumber(r.sessions_delivered)} من ${count(r.sessions_total, 'session')}`} /> },
+    ...(showAll ? [{ key: 'enrolled', label: 'المسجلون', cell: (r: DashboardRow) => <NameCell primary={<span className="num">نشط {formatNumber(r.active)}، مكتمل {formatNumber(r.completed)}، ملغى {formatNumber(r.cancelled)}</span>} secondary={r.pending > 0 ? `بانتظار التأكيد ${formatNumber(r.pending)}` : undefined} /> }] : []),
+    { key: 'attendance', label: 'الحضور', cell: r => <NameCell primary={<span className="num">{r.sessions_delivered > 0 && r.attendance_percent !== null ? `الحضور ${pct(r.attendance_percent)}` : '—'}</span>}
+      secondary={r.sessions_total > 0 ? `قُدّمت ${formatNumber(r.sessions_delivered)} من ${count(r.sessions_total, 'session')}` : 'لا جلسات بعد'} /> },
     ...(showAll ? [{ key: 'certificates', label: 'الشهادات', align: 'end' as const, cell: (r: DashboardRow) => <span className="num">{formatNumber(r.certificates)}</span> }] : []),
     { key: 'actions', label: 'الإجراءات', hideLabel: true, align: 'end', cell: r => <RowActions more={<>
       {courseColumn && <Link prefetch={false} href={`/admin/training/offerings/${r.id}`}>إدارة الدفعة</Link>}

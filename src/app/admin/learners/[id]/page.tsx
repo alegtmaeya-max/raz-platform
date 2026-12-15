@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { formatRange } from '@/lib/format/range';
 import { notFound } from 'next/navigation';
 import { requireStaff } from '@/lib/access/server';
 import { makkahDate } from '@/components/training/display';
@@ -32,23 +33,23 @@ export default async function LearnerPage({ params }: { params: Promise<{ id: st
   if (error || !detail?.profile) throw new Error('Learner could not be loaded');
   const { profile } = detail;
   return <><div className="page-heading"><span className="eyebrow"><Link href="/admin/learners">المتدربون</Link></span><h1>{profile.full_name || 'حساب دون اسم'}</h1>
-    <p>{profile.email ? <bdi>{profile.email}</bdi> : 'لا بريد'}{profile.phone ? <> · <bdi>{profile.phone}</bdi></> : null} · {profile.status === 'active' ? 'نشط' : 'معطّل'}{profile.staff_roles.length > 0 ? ` · فريق العمل: ${staffRolesLabel(profile.staff_roles)}` : ''}
-      {' · '}{profile.last_sign_in_at ? `آخر دخول: ${makkahDate(profile.last_sign_in_at)}` : 'لم يدخل بعد'}</p></div>
+    <p>{profile.email ? <bdi>{profile.email}</bdi> : 'لا بريد'}{profile.phone ? <>، <bdi>{profile.phone}</bdi></> : null}، {profile.status === 'active' ? 'نشط' : 'معطّل'}{profile.staff_roles.length > 0 ? `، فريق العمل: ${staffRolesLabel(profile.staff_roles)}` : ''}
+      {'، '}{profile.last_sign_in_at ? `آخر دخول: ${makkahDate(profile.last_sign_in_at)}` : 'لم يدخل بعد'}</p></div>
     <p><Link className="button secondary" href={`/admin/users/${profile.id}`}>إدارة الحساب</Link></p>
     <section className="panel" aria-labelledby="enrollments-h"><h2 id="enrollments-h">التسجيلات</h2>
       {detail.enrollments.length ? detail.enrollments.map(e => <article key={e.id} className="panel" aria-label={e.course_title}>
         <h3>{e.course_title}</h3>
-        <p className="hint">{makkahDate(e.starts_at)} — {makkahDate(e.ends_at)} · {ENROLLMENT_LABELS[e.status] ?? e.status} · سُجّل في {makkahDate(e.created_at)}</p>
+        <p className="hint">{formatRange(e.starts_at, e.ends_at)}، {ENROLLMENT_LABELS[e.status] ?? e.status}، سُجّل في {makkahDate(e.created_at)}</p>
         <h4>الحضور</h4>
         {e.attendance.length ? <ul>{e.attendance.map(a => <li key={a.session_id}>{a.title} ({makkahDate(a.starts_at)}): {a.recorded ? `${minutes(a.attended_seconds)} من ${minutes(a.scheduled_seconds)}` : 'لم يُسجَّل حضور'}</li>)}</ul> : <p className="hint">لا جلسات.</p>}
         <h4>الواجبات</h4>
         {e.assignments.length ? <ul>{e.assignments.map(a => <li key={a.id}>{a.title}: {CELL[a.cell.status] ?? a.cell.status}{a.cell.score !== undefined && a.cell.score !== null ? ` — ${score(a.cell, a.full)}` : ''}</li>)}</ul> : <p className="hint">لا واجبات.</p>}
         <h4>الاختبارات</h4>
-        {e.assessments.length ? <ul>{e.assessments.map(a => <li key={a.id}>{a.title}: {CELL[a.cell.status] ?? a.cell.status}{a.cell.score !== undefined && a.cell.score !== null ? ` — ${score(a.cell)}` : ''}{a.cell.attempts ? ` · محاولات: ${number(a.cell.attempts)}` : ''}</li>)}</ul> : <p className="hint">لا اختبارات.</p>}
+        {e.assessments.length ? <ul>{e.assessments.map(a => <li key={a.id}>{a.title}: {CELL[a.cell.status] ?? a.cell.status}{a.cell.score !== undefined && a.cell.score !== null ? ` — ${score(a.cell)}` : ''}{a.cell.attempts ? `، محاولات: ${number(a.cell.attempts)}` : ''}</li>)}</ul> : <p className="hint">لا اختبارات.</p>}
         <h4>الشهادات</h4>
-        {e.certificates.length ? <ul>{e.certificates.map(c => <li key={c.id}>{c.status === 'issued' ? 'صادرة' : 'مسحوبة'} في {makkahDate(c.issued_at)} · رمز التحقق <bdi>{c.verification_code}</bdi></li>)}</ul> : <p className="hint">لا شهادة.</p>}
+        {e.certificates.length ? <ul>{e.certificates.map(c => <li key={c.id}>{c.status === 'issued' ? 'صادرة' : 'مسحوبة'} في {makkahDate(c.issued_at)}، رمز التحقق <bdi>{c.verification_code}</bdi></li>)}</ul> : <p className="hint">لا شهادة.</p>}
       </article>) : <p>لا تسجيلات بعد.</p>}
     </section>
     <section className="panel" aria-labelledby="tickets-h"><h2 id="tickets-h">تذاكر الدعم</h2>
-      {detail.tickets.length ? <ul>{detail.tickets.map(t => <li key={t.id}>{t.subject} — {TICKET[t.status] ?? t.status} · {makkahDate(t.updated_at)}</li>)}</ul> : <p>لا تذاكر.</p>}</section></>;
+      {detail.tickets.length ? <ul>{detail.tickets.map(t => <li key={t.id}>{t.subject} — {TICKET[t.status] ?? t.status}، {makkahDate(t.updated_at)}</li>)}</ul> : <p>لا تذاكر.</p>}</section></>;
 }

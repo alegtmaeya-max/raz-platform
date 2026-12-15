@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { Key, ReactNode } from 'react';
+import type { ComponentProps, Key, ReactNode } from 'react';
 import { formatNumber } from '@/lib/format/plural';
 
 export type Column<T> = {
@@ -64,4 +64,14 @@ export function ListFooter({ from, shown, total, previousHref, nextHref, moreHre
       {moreHref && <Link prefetch={false} className="button secondary compact" href={moreHref}>عرض المزيد</Link>}
     </nav>}
   </div>;
+}
+
+/** The name link of a row. Its ::after stretches over the whole row, so a click anywhere opens the item; the «فتح» button stays for keyboard and screen readers. */
+export function RowLink({ className, ...props }: ComponentProps<typeof Link>) {
+  return <Link prefetch={false} className={['ui-row-link', className].filter(Boolean).join(' ')} {...props} />;
+}
+
+/** An email, phone or code: always left-to-right, one line, cut with «…» (full value in the tooltip) instead of breaking mid-word. */
+export function Ltr({ value }: { value: string }) {
+  return <bdi dir="ltr" className="ui-ltr" title={value}>{value}</bdi>;
 }

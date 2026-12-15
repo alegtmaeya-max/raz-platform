@@ -1,11 +1,10 @@
-import Link from 'next/link';
 import { requireStaff } from '@/lib/access/server';
 import { makkahDate } from '@/components/training/display';
 import { ENROLLMENT_STATUS_OPTIONS, LEARNER_EXPORT_CAP, LEARNER_PAGE_SIZE, learnerHref, parseLearnerSearch, staffRolesLabel } from '@/lib/learners/input';
 import { formatNumber } from '@/lib/format/plural';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
-import { DataTable, ListFooter, NameCell, type Column } from '@/components/ui/data-table';
+import { DataTable, ListFooter, Ltr, NameCell, RowLink, type Column } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterBar } from '@/components/ui/filter-bar';
 import { PageHeader } from '@/components/ui/page-header';
@@ -28,13 +27,12 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
   // The list is paged by a cursor on the name only, so no column here can be sorted over all results: no sortable headers.
   const columns: Column<Row>[] = [
     { key: 'name', label: 'المتدرب', cell: l => <NameCell
-      primary={<Link prefetch={false} href={`/admin/learners/${l.user_id}`}>{l.full_name || (l.email ? <bdi>{l.email}</bdi> : 'حساب دون اسم')}</Link>}
-      secondary={l.full_name ? (l.email ? <bdi>{l.email}</bdi> : 'لا بريد') : (l.phone ? <bdi>{l.phone}</bdi> : undefined)} /> },
-    { key: 'phone', label: 'الجوال', cell: l => l.phone ? <bdi className="num">{l.phone}</bdi> : '—' },
+      primary={<RowLink href={`/admin/learners/${l.user_id}`}>{l.full_name || (l.email ? <Ltr value={l.email} /> : 'حساب دون اسم')}</RowLink>}
+      secondary={<>{l.full_name ? (l.email ? <Ltr value={l.email} /> : 'لا بريد') : null}{l.phone && <Ltr value={l.phone} />}</>} /> },
     { key: 'state', label: 'الحساب', cell: l => <span className="ui-badges">
       <Badge tone={l.status === 'active' ? 'success' : 'neutral'}>{l.status === 'active' ? 'نشط' : 'معطّل'}</Badge>
       {!l.full_name && <Badge tone="warning">الملف غير مكتمل</Badge>}
-      {l.staff_roles.length > 0 && <Badge>فريق العمل · {staffRolesLabel(l.staff_roles)}</Badge>}</span> },
+      {l.staff_roles.length > 0 && <Badge>فريق العمل، {staffRolesLabel(l.staff_roles)}</Badge>}</span> },
     { key: 'enrollments', label: 'التسجيلات', align: 'end', cell: l => <span className="num">{formatNumber(l.enrollments)}</span> },
     { key: 'certificates', label: 'الشهادات', align: 'end', cell: l => <span className="num">{formatNumber(l.certificates)}</span> },
     { key: 'activity', label: 'آخر نشاط', cell: l => l.last_activity ? <span className="num">{makkahDate(l.last_activity)}</span> : <span className="hint">لا نشاط بعد</span> },
@@ -49,8 +47,8 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
       primary={[
         { kind: 'select', name: 'course', label: 'الدورة', value: search.course, options: [{ value: '', label: 'كل الدورات' }, ...result.options.courses.map(c => ({ value: c.id, label: c.title }))] },
         { kind: 'select', name: 'offering', label: 'الدفعة', value: search.offering, options: [{ value: '', label: 'كل الدفعات' }, ...offerings.map(o => ({ value: o.id, label: `${o.title} — ${makkahDate(o.starts_at)}` }))] },
-        { kind: 'select', name: 'status', label: 'حالة التسجيل', value: search.status, options: ENROLLMENT_STATUS_OPTIONS.map(([value, label]) => ({ value, label })) },
-      ]} />
+      ]}
+      extra={[{ kind: 'select', name: 'status', label: 'حالة التسجيل', value: search.status, options: ENROLLMENT_STATUS_OPTIONS.map(([value, label]) => ({ value, label })) }]} />
     <DataTable caption="قائمة المتدربين" columns={columns} rows={result.learners} rowKey={l => l.user_id}
       empty={<EmptyState text={filtered ? 'لا يوجد متدربون يطابقون التصفية.' : 'لا يوجد متدربون بعد.'} action={filtered ? <ButtonLink variant="secondary" href="/admin/learners">مسح التصفية</ButtonLink> : undefined} />}
       footer={<ListFooter shown={result.learners.length} total={result.total}

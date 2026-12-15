@@ -69,7 +69,7 @@ export function Footer({ organization, legalLinks = [] }: { organization: Organi
     <div><strong>{organization.name}</strong>{organization.tagline && <p style={{ color: 'inherit', fontSize: '.9rem' }}>{organization.tagline}</p>}
       {(organization.support_email || organization.phone) && <p style={{ color: 'inherit', fontSize: '.9rem' }}>
         {organization.support_email && <a href={`mailto:${organization.support_email}`} dir="ltr">{organization.support_email}</a>}
-        {organization.support_email && organization.phone && ' · '}
+        {organization.support_email && organization.phone && '، '}
         {organization.phone && <a href={telHref(organization.phone)} dir="ltr">{organization.phone}</a>}</p>}</div>
     <nav aria-label="روابط التذييل">
       <Link href="/courses">الدورات</Link>

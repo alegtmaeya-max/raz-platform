@@ -143,7 +143,7 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
           <Link className={styles.offeringChoice} aria-current={selected?.id === offering.id ? 'true' : undefined} href={`${coursePageHref(slug, query, { offeringId: offering.id, sessionCursor: null, trainerCursor: null })}#course-offerings`}>
             <span className={styles.radio} aria-hidden="true" />
             <span><span className={styles.choiceTitle}>يبدأ <time dateTime={offering.starts_at}>{formatMakkahDate(offering.starts_at, true)}</time></span>
-            <span className={styles.choiceMeta}>{modeLabel(offering)} · {priceLabel(offering.price_halalas)}</span></span>
+            <span className={styles.choiceMeta}>{modeLabel(offering)}، {priceLabel(offering.price_halalas)}</span></span>
           </Link>
         </li>)}</ul> : <p className={styles.resultCount}>{query.offeringCursor ? 'لا توجد مواعيد أخرى في هذه الصفحة.' : 'لا توجد مواعيد قادمة معلنة حاليًا. سيُعلن الموعد القادم هنا.'}</p>}
         {(query.offeringCursor || result.offerings_has_more) && <nav className={styles.pagination} aria-label="صفحات مواعيد الدورة">

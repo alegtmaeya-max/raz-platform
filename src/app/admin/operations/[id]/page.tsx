@@ -8,5 +8,5 @@ export default async function OperationsOffering({ params }: { params: Promise<{
   await requireStaff('registrations.manage');
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
-  redirect(`/admin/training/offerings/${id}?tab=activities`);
+  redirect(`/admin/training/offerings/${id}?tab=content`);
 }

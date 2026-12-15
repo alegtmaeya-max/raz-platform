@@ -17,6 +17,6 @@ test('journey moves from course info to offering, schedule and publication in or
   assert.equal(states({ course, categories, offerings: [offering('draft')], ...ready }), 'done,done,done,current');
   assert.equal(states({ course: { ...course, status: 'published' } as TrainingCourse, categories, offerings: [offering('published')], ...ready }), 'done,done,done,done');
   const steps = courseJourney({ course, categories, offerings: [offering('draft')], sessions: [], assignments: [] });
-  assert.equal(steps[2].href, '/admin/training/offerings/o1?tab=schedule');
+  assert.equal(steps[2].href, '/admin/training/offerings/o1?tab=sessions');
   assert.equal(courseJourney({ course, categories, offerings: [offering('archived')], sessions: [], assignments: [] })[1].state, 'current');
 });

@@ -46,12 +46,12 @@ function overlaps(a: Pick<TrainingSession, 'starts_at' | 'ends_at'>, b: Pick<Tra
 }
 
 function scheduleCheck(offering: TrainingOffering, data: TrainingWorkspace): PublicationCheck {
-  const href = `/admin/training/offerings/${offering.id}?tab=schedule`;
+  const href = `/admin/training/offerings/${offering.id}?tab=sessions`;
   const base = { id: 'schedule', label: 'الجلسات ومواعيدها', href, actionLabel: 'تجهيز الجلسات' };
   const sessions = data.sessions.filter((session) => session.offering_id === offering.id && session.active);
   if (!sessions.length) return { ...base, ready: false, detail: 'أضف جلسة تدريب واحدة على الأقل.' };
   const range = interval(offering);
-  if (!range.valid) return { ...base, ready: false, href: `/admin/training/offerings/${offering.id}?tab=details`, actionLabel: 'تصحيح موعد الدفعة', detail: 'حدّد بداية ونهاية صحيحتين للدفعة قبل ترتيب الجلسات.' };
+  if (!range.valid) return { ...base, ready: false, href: `/admin/training/offerings/${offering.id}?tab=overview`, actionLabel: 'تصحيح موعد الدفعة', detail: 'حدّد بداية ونهاية صحيحتين للدفعة قبل ترتيب الجلسات.' };
   const invalid = sessions.find((session) => !interval(session).valid);
   if (invalid) return { ...base, ready: false, actionLabel: 'تصحيح موعد الجلسة', detail: `موعد «${invalid.title}» غير صحيح؛ يجب أن تسبق البداية النهاية.` };
   const outside = sessions.find((session) => { const time = interval(session); return time.start < range.start || time.end > range.end; });
@@ -77,8 +77,8 @@ function scheduleCheck(offering: TrainingOffering, data: TrainingWorkspace): Pub
 
 /** Mirrors the six publishing requirement groups without changing any saved dates or status. */
 export function offeringPublicationChecks(offering: TrainingOffering, course: TrainingCourse, data: TrainingWorkspace, now: number | Date = Date.now()): PublicationCheck[] {
-  const detailHref = `/admin/training/offerings/${offering.id}?tab=details`;
-  const scheduleHref = `/admin/training/offerings/${offering.id}?tab=schedule`;
+  const detailHref = `/admin/training/offerings/${offering.id}?tab=overview`;
+  const scheduleHref = `/admin/training/offerings/${offering.id}?tab=sessions`;
   const courseChecks = coursePublicationChecks(course, data.categories);
   const courseSummary = publicationSummary(courseChecks);
   const assignedIds = new Set(data.assignments.filter((assignment) => assignment.offering_id === offering.id && assignment.active).map((assignment) => assignment.trainer_id));
