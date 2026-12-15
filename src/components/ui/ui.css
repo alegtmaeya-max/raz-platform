@@ -24,7 +24,9 @@
 .ui-filter-more>summary{cursor:pointer;display:inline-flex;align-items:center;min-height:44px;padding:0 .9rem;border:1px solid var(--control-border);border-radius:var(--radius-sm);background:var(--paper);font-weight:600;color:var(--deep);white-space:nowrap;list-style:none}
 .ui-filter-more>summary::-webkit-details-marker{display:none}
 .ui-filter-more[open]>summary{background:var(--soft)}
-.ui-filter-extra{position:absolute;inset-inline-start:0;inset-block-start:calc(100% + .35rem);z-index:6;display:grid;gap:.75rem;min-width:17rem;padding:1rem;background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--radius-sm);box-shadow:var(--shadow-lg)}
+/* The open panel stays in the flow on its own row: a floating panel would cover the table below it. */
+.ui-filter-more[open]{flex:1 1 100%;order:20}
+.ui-filter-extra{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;margin-block-start:.5rem;padding:.75rem 0 0;border-block-start:1px solid var(--line)}
 .ui-chips{list-style:none;margin:0 0 var(--space-2);padding:0;display:flex;flex-wrap:wrap;gap:.5rem}
 .ui-chips li{display:inline-flex;align-items:center;gap:.25rem;background:var(--soft);color:var(--ink);border-radius:999px;padding:0 .25rem 0 .85rem;font-size:.9375rem;min-height:36px}
 .ui-chips a{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;color:var(--deep);font-size:1.2rem;line-height:1}
@@ -100,7 +102,7 @@
 .ui-field select{max-inline-size:100%}
 @media(max-width:767px){
   .ui-filter-more{align-self:stretch}.ui-filter-more>summary{display:flex}
-  .ui-filter-extra{position:static;box-shadow:none;margin-block-start:.5rem}
+  .ui-filter-extra{display:grid}
   .ui-table tbody tr{position:static}.ui-row-link::after{content:none}
   .ui-ltr{max-inline-size:100%}
 }
@@ -108,7 +110,8 @@
 /* Offering page: five tabs fit one row on wide screens (no sideways scroll), a dropdown replaces them on phones. */
 .training-editor.has-select .training-editor-tabs{overflow-x:visible;flex-wrap:wrap;gap:.25rem 1.25rem}
 .training-tabs-select{display:none}
-.offering-stack{display:grid;gap:var(--space-4)}
+.offering-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-4)}
+.offering-stack>*{min-width:0}
 .offering-stack>section[id]{scroll-margin-block-start:1rem}
 @media(max-width:767px){
   .training-editor.has-select .training-editor-tabs{display:none}
