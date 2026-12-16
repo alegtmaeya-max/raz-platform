@@ -12,6 +12,7 @@ function harness(over:{rpc?:(name:string,args:any)=>any;admin?:Partial<AdminUser
     admin:{
       createUser:async(a)=>{calls.push('auth:create');return {data:{user:{id:ID}},error:null};},
       updateUserById:async(id,a)=>{calls.push('auth:update:'+Object.keys(a).join(','));return {error:null};},
+      deleteUser:async()=>{calls.push('auth:delete');return {error:null};},
       ...over.admin,
     },
     random,
@@ -111,4 +112,71 @@ test('malformed requests are rejected before anything is called',async()=>{
   assert.equal((await handleAdminUsers(new Request('http://x',{method:'GET'}),deps)).status,405);
   assert.equal((await handleAdminUsers(post({action:'set_password',user_id:ID},{'content-type':'text/plain'}),deps)).status,415);
   assert.deepEqual(calls,[]);
+});
+
+test('archive: the database stops the account first, then Auth bans it; unarchive restores the database first and lifts the ban',async()=>{
+  const a=harness();
+  const archived=await json(await handleAdminUsers(post({action:'archive',user_id:ID,reason:'Left the program'}),a.deps));
+  assert.deepEqual(a.calls,['db:admin_user_archive','auth:update:ban_duration']);
+  assert.equal(archived.status,200);assert.equal(archived.body.archived,true);
+  const b=harness();
+  const back=await json(await handleAdminUsers(post({action:'unarchive',user_id:ID}),b.deps));
+  assert.deepEqual(b.calls,['db:admin_user_unarchive','auth:update:ban_duration']);
+  assert.equal(back.body.archived,false);
+  // A refused database step never reaches Auth.
+  const c=harness({rpc:()=>({data:null,error:{code:'23514',message:'detail'}})});
+  assert.equal((await json(await handleAdminUsers(post({action:'archive',user_id:ID}),c.deps))).status,409);
+  assert.deepEqual(c.calls,['db:admin_user_archive']);
+  // The ban failing is reported, and repeating the request is safe because the database step is idempotent.
+  const d=harness({admin:{updateUserById:async()=>({error:{code:'x'}})}});
+  assert.equal((await json(await handleAdminUsers(post({action:'archive',user_id:ID}),d.deps))).body.error,'ban_failed');
+  const e=harness({admin:{updateUserById:async()=>({error:{code:'x'}})}});
+  assert.equal((await json(await handleAdminUsers(post({action:'unarchive',user_id:ID}),e.deps))).body.error,'unban_failed');
+});
+
+test('delete: approve and disable, ban, remove the data in one step, and only then delete the Auth user',async()=>{
+  const {calls,deps}=harness({rpc:(name)=>name==='admin_user_delete_prepare'?{data:{state:'prepared'},error:null}:{data:{state:'data_removed'},error:null}});
+  const res=await json(await handleAdminUsers(post({action:'delete',user_id:ID,reason:'Created by mistake'}),deps));
+  assert.deepEqual(calls,['db:admin_user_delete_prepare','auth:update:ban_duration','db:admin_user_delete_data','auth:delete']);
+  assert.equal(res.status,200);assert.equal(res.body.deleted,true);assert.equal(res.cache,'no-store');
+});
+
+test('delete: an account with activity is refused before anything changes anywhere',async()=>{
+  const {calls,deps}=harness({rpc:()=>({data:null,error:{code:'23514',message:'Account has activity; archive it instead'}})});
+  const res=await json(await handleAdminUsers(post({action:'delete',user_id:ID}),deps));
+  assert.equal(res.status,409);assert.equal(res.body.error,'db_23514');
+  assert.deepEqual(calls,['db:admin_user_delete_prepare']);
+});
+
+test('delete: when the ban fails nothing is removed; when the data step fails the account stays disabled and banned',async()=>{
+  const prepared=(name:string)=>name==='admin_user_delete_prepare'?{data:{state:'prepared'},error:null}:undefined;
+  const a=harness({rpc:prepared,admin:{updateUserById:async()=>({error:{code:'x'}})}});
+  assert.equal((await json(await handleAdminUsers(post({action:'delete',user_id:ID}),a.deps))).body.error,'ban_failed');
+  assert.deepEqual(a.calls,['db:admin_user_delete_prepare']);
+  const b=harness({rpc:(name)=>name==='admin_user_delete_prepare'?{data:{state:'prepared'},error:null}:{data:null,error:{code:'XX000',message:'secret'}}});
+  const res=await json(await handleAdminUsers(post({action:'delete',user_id:ID}),b.deps));
+  assert.equal(res.status,502);assert.equal(res.body.error,'db_unavailable');
+  assert.ok(!b.calls.includes('auth:delete'));
+});
+
+test('delete: when the Auth delete fails the data is already gone, and repeating the request resumes at the Auth step only',async()=>{
+  const failing=harness({rpc:(name)=>name==='admin_user_delete_prepare'?{data:{state:'prepared'},error:null}:{data:{state:'data_removed'},error:null},admin:{deleteUser:async()=>({error:{code:'unexpected_failure',status:500}})}});
+  const res=await json(await handleAdminUsers(post({action:'delete',user_id:ID}),failing.deps));
+  assert.equal(res.status,502);assert.equal(res.body.error,'auth_delete_failed');
+  // Retry: the database says the data is already removed, so neither the ban nor the data step runs again.
+  const retry=harness({rpc:()=>({data:{state:'data_removed'},error:null})});
+  const again=await json(await handleAdminUsers(post({action:'delete',user_id:ID}),retry.deps));
+  assert.deepEqual(retry.calls,['db:admin_user_delete_prepare','auth:delete']);
+  assert.equal(again.status,200);
+  // An Auth user that is already gone counts as done.
+  const gone=harness({rpc:()=>({data:{state:'data_removed'},error:null}),admin:{deleteUser:async()=>({error:{code:'user_not_found',status:404}})}});
+  assert.equal((await json(await handleAdminUsers(post({action:'delete',user_id:ID}),gone.deps))).status,200);
+});
+
+test('delete, archive and unarchive need a valid account id',async()=>{
+  for(const action of ['delete','archive','unarchive']){
+    const {calls,deps}=harness();
+    assert.equal((await json(await handleAdminUsers(post({action,user_id:'not-an-id'}),deps))).status,400);
+    assert.deepEqual(calls,[]);
+  }
 });

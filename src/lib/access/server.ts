@@ -53,7 +53,7 @@ export async function requireLearner(next?: string) {
   if (access.kind === 'unavailable') throw new Error('Account access could not be verified');
   // Keep the learner's destination (for example a chosen offering) through sign-in.
   if (access.kind !== 'session') redirect(next ? `/access?next=${encodeURIComponent(next)}` : '/access');
-  if (access.context.status === 'disabled') redirect('/access-denied?reason=disabled&portal=learner');
+  if (access.context.status !== 'active') redirect('/access-denied?reason=disabled&portal=learner');
   if (access.context.must_change_password) redirect(PASSWORD_CHANGE_PATH);
   if (!access.context.session_valid) redirect('/access?session=expired');
   return access;

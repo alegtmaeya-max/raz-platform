@@ -9,6 +9,7 @@ export interface AdminUsersDeps {
   admin: {
     createUser(attributes: Record<string, unknown>): Promise<{ data: { user: { id: string } | null }; error: { code?: string; status?: number } | null }>;
     updateUserById(id: string, attributes: Record<string, unknown>): Promise<{ error: { code?: string; status?: number } | null }>;
+    deleteUser(id: string): Promise<{ error: { code?: string; status?: number } | null }>;
   };
   random(length: number): Uint8Array;
 }
@@ -130,6 +131,46 @@ export async function handleAdminUsers(request: Request, deps: AdminUsersDeps): 
       if (banned.error) return fail(502, 'ban_failed');
     }
     return ok({ user_id: target, enabled: body.enabled });
+  }
+
+  // Archive keeps everything and only stops the account: it is the answer for any account that has history.
+  if (action === 'archive' || action === 'unarchive') {
+    const reason = text(body.reason, 500) || null;
+    if (action === 'archive') {
+      const changed = await deps.caller.rpc('admin_user_archive', { target, reason });
+      if (changed.error) return dbFailure(changed.error);
+      // The database already refuses every sign-in and ended the sessions; the ban stops new sign-ins at Auth.
+      const banned = await deps.admin.updateUserById(target, { ban_duration: '876000h' });
+      if (banned.error) return fail(502, 'ban_failed');
+      return ok({ user_id: target, archived: true });
+    }
+    const changed = await deps.caller.rpc('admin_user_unarchive', { target, reason });
+    if (changed.error) return dbFailure(changed.error);
+    const lifted = await deps.admin.updateUserById(target, { ban_duration: 'none' });
+    // The account is active in the database but still banned at Auth: repeating the request lifts the ban.
+    if (lifted.error) return fail(502, 'unban_failed');
+    return ok({ user_id: target, archived: false });
+  }
+
+  // Delete is for an account that never did anything. Order: the database approves and disables it (nothing can act from here on),
+  // Auth bans it, one transaction removes its data, and only then is the Auth user removed. A failure leaves the account disabled
+  // and banned, never half-visible; repeating the request resumes at the first step that is not done yet.
+  if (action === 'delete') {
+    const reason = text(body.reason, 500) || null;
+    const prepared = await deps.caller.rpc('admin_user_delete_prepare', { target, reason });
+    if (prepared.error) return dbFailure(prepared.error);
+    const state = (prepared.data as { state?: string } | null)?.state;
+    if (state !== 'prepared' && state !== 'data_removed') return fail(502, 'db_unavailable');
+    if (state === 'prepared') {
+      const banned = await deps.admin.updateUserById(target, { ban_duration: '876000h' });
+      if (banned.error) return fail(502, 'ban_failed');
+      const removed = await deps.caller.rpc('admin_user_delete_data', { target, reason });
+      if (removed.error) return dbFailure(removed.error);
+    }
+    const deleted = await deps.admin.deleteUser(target);
+    // «Not found» means an earlier attempt already removed it.
+    if (deleted.error && deleted.error.status !== 404 && deleted.error.code !== 'user_not_found') return fail(502, 'auth_delete_failed');
+    return ok({ user_id: target, deleted: true });
   }
 
   return fail(400, 'invalid_request');
