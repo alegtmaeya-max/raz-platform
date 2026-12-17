@@ -90,7 +90,7 @@ export async function asAnon(db: PGlite) {
 }
 
 export type AccessContext = {
-  user_id: string; status: 'active' | 'disabled'; session_valid: boolean;
+  user_id: string; status: 'active' | 'disabled' | 'archived'; session_valid: boolean;
   roles: string[]; aal: string; staff_verified: boolean; mfa_recent: boolean;
 };
 

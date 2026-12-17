@@ -50,7 +50,7 @@ export function parseStatusForm(form: FormData): Parsed<{ userId: string; enable
 }
 
 export const USER_KINDS = ['all', 'staff', 'trainee', 'trainer'] as const;
-export const USER_STATUSES = ['all', 'active', 'disabled'] as const;
+export const USER_STATUSES = ['all', 'active', 'disabled', 'archived'] as const;
 export type UserKind = typeof USER_KINDS[number];
 export type UserStatus = typeof USER_STATUSES[number];
 export type UserSearch = { q: string; kind: UserKind; role: string; status: UserStatus; page: number };

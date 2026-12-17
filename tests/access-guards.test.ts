@@ -49,3 +49,10 @@ test('administrative changes require an explicit UUID and no longer a reason', (
   form.set('reason', 'سبب معتمد'); form.set('user_id', 'someone@example.com');
   assert.equal(validChangeInput(form), null);
 });
+
+test('an archived account is read as a valid context and is refused everywhere a disabled one is', () => {
+  const archived = parseAccessContext({ ...admin, status: 'archived' });
+  assert.equal(archived?.status, 'archived');
+  assert.equal(staffAccessDecision(archived, 'system_admin'), 'disabled');
+  assert.equal(parseAccessContext({ ...admin, status: 'deleted' }), null);
+});

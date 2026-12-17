@@ -12,7 +12,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const { id } = await params;
   if (!productModulesEnabled() || !UUID_PATTERN.test(id)) return pdfError(404, 'غير موجود');
   const access = await readAccess();
-  if (access.kind !== 'session' || access.context.must_change_password || access.context.status === 'disabled' || !access.context.session_valid) return pdfError(401, 'سجّل الدخول أولًا');
+  if (access.kind !== 'session' || access.context.must_change_password || access.context.status !== 'active' || !access.context.session_valid) return pdfError(401, 'سجّل الدخول أولًا');
   const { data, error } = await access.db.rpc('certificate_mine');
   if (error || !Array.isArray(data)) return pdfError(503, 'تعذر تحميل الشهادة. أعد المحاولة بعد قليل.');
   const certificate = (data as LearnerCertificate[]).find((c) => c.id === id);

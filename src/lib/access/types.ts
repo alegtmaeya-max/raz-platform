@@ -13,7 +13,7 @@ export const ROLE_DESCRIPTIONS: Record<StaffRole, string> = {
   support: 'يرد على رسائل المتدربين في صندوق الدعم فقط.',
 };
 export type AccessContext = {
-  user_id: string; status: 'active' | 'disabled'; session_valid: boolean;
+  user_id: string; status: 'active' | 'disabled' | 'archived'; session_valid: boolean;
   /** Names of the active roles held (system roles or roles created in /admin/roles). */
   roles: string[]; role_labels: Record<string, string>;
   /** Effective permissions; a system administrator has every key. */
@@ -44,7 +44,7 @@ export function isStaffRole(value: string): value is StaffRole {
 export function parseAccessContext(value: unknown): AccessContext | null {
   if (!value || typeof value !== 'object') return null;
   const v = value as Record<string, unknown>;
-  if (typeof v.user_id !== 'string' || !v.user_id || !['active', 'disabled'].includes(String(v.status))
+  if (typeof v.user_id !== 'string' || !v.user_id || !['active', 'disabled', 'archived'].includes(String(v.status))
     || typeof v.session_valid !== 'boolean' || typeof v.staff_verified !== 'boolean'
     || typeof v.mfa_recent !== 'boolean' || typeof v.aal !== 'string'
     || !Array.isArray(v.roles) || !v.roles.every((r) => typeof r === 'string' && /^[a-z][a-z0-9_]{2,40}$/.test(r))) return null;
