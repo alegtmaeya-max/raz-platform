@@ -257,6 +257,19 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
       assert.equal((await denied.locator('body').innerText()).includes('متدرب اختبار التعلم'), false);
     } finally { await denied.close(); }
   });
+  // Package 11د: the staff home reads one workspace_metrics() call: nine number cards, a 12-week chart with a table behind it,
+  // attention grouped by type, one schedule section; the two old stat cards and the recent-actions list are gone.
+  await caseOf('product-admin-home-metrics', async () => {
+    await staff.goto(`${appOrigin}/admin`);
+    await staff.getByRole('heading', { level: 2, name: 'يحتاج انتباهك', exact: true }).waitFor();
+    for (const label of ['المتدربون النشطون', 'التسجيلات هذا الأسبوع', 'دفعات مفتوحة للتسجيل', 'الإشغال المرجّح', 'جلسات اليوم', 'نسبة الإتمام']) {
+      await staff.locator('.home-stat-label', { hasText: label }).first().waitFor();
+    }
+    assert.equal(await staff.locator('.home-chart tbody tr').count(), 12, 'twelve weekly windows in the chart table');
+    await staff.getByRole('heading', { level: 2, name: 'الجدول القادم', exact: true }).waitFor();
+    const text = await staff.locator('main').innerText();
+    for (const gone of ['مواعيد متاحة للتسجيل', 'آخر 6 إجراءات']) assert.equal(text.includes(gone), false, gone);
+  });
   // Package 10c-1: the administrator's «المتدربون» section: list, search, filters, learner page, offering link, audited CSV, denied to others.
   await caseOf('product-admin-learners-list-detail-and-export', async () => {
     await staff.goto(`${appOrigin}/admin/learners`);
