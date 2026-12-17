@@ -9,6 +9,11 @@
 .training-workspace .button:hover{background:var(--training-accent-dark)}
 .training-workspace .button.secondary,.training-workspace .training-button-secondary{background:#fff;border-color:var(--line);color:var(--deep)}
 .training-workspace .button.secondary:hover,.training-workspace .training-button-secondary:hover{background:var(--training-tint);border-color:#a3c9c8}
+/* 11ج-٢: the shared ghost and danger buttons keep their look inside the training workspace (its `.button` rule has the same specificity and loads later). */
+.training-workspace .button.ghost{background:transparent;border-color:transparent;color:var(--deep)}
+.training-workspace .button.ghost:hover{background:var(--soft);border-color:transparent;color:var(--deep)}
+.training-workspace .button.danger{background:var(--paper);border-color:#e5b8bf;color:var(--red)}
+.training-workspace .button.danger:hover{background:var(--red-bg);border-color:var(--red);color:var(--red)}
 .training-workspace .training-button-danger{background:#fff;color:var(--red);border-color:#ecc7cc}
 .training-workspace h2{font-size:1.3rem}.training-workspace h3{font-size:1.03rem}.training-workspace .hint{font-size:.875rem;line-height:1.8}
 .training-nav{display:flex;gap:.3rem;overflow-x:auto;max-width:100%;padding:.35rem;background:#e8eff2;border:1px solid #dce7eb;border-radius:12px;margin-block-end:1.6rem}
