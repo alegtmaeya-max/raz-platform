@@ -173,8 +173,13 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await edit.getByLabel('التعليمات ومعايير التصحيح').fill('اكتب إجابة تجريبية واضحة، ثم عدلها وفق تعليق المدرب. أضفنا توضيحًا للمعيار الثاني.');
     await edit.getByRole('button', { name: 'حفظ التعديل', exact: true }).click();
     await reviewer.getByText('حُفظ التعديل كنسخة جديدة', { exact: false }).waitFor();
-    await reviewer.locator('summary', { hasText: /^حذف$/ }).click();
-    await reviewer.getByText('لا يمكن الحذف لأن متدربين بدأوا العمل', { exact: false }).waitFor();
+    // Package 11ج-2: one dialog asks the database. With learner work it offers closing (no permanent delete button) and keeps their work.
+    await reviewer.getByRole('button', { name: 'حذف أو إغلاق', exact: true }).click();
+    const removal = reviewer.locator('dialog.ui-dialog[open]');
+    await removal.getByText('عليه عمل متدربين، فلا يُحذف', { exact: false }).waitFor();
+    assert.equal(await removal.getByRole('button', { name: 'حذف نهائي' }).count(), 0, 'no permanent delete once learners have worked on it');
+    assert.equal(await removal.getByRole('button', { name: 'إغلاق', exact: true }).count() >= 1, true);
+    await removal.getByRole('button', { name: 'إلغاء', exact: true }).click();
     // The learner sees that the instructions changed, and when.
     await learner.goto(learnerAssignment());
     await learner.getByText('عُدّلت التعليمات في', { exact: false }).waitFor();
