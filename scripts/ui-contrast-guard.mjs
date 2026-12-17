@@ -3,10 +3,8 @@
 // not only text on white. Elements axe cannot decide (images, gradients) come back as "incomplete" and are not counted.
 import AxeBuilder from '@axe-core/playwright';
 
-/** Pages where a contrast failure fails the run (package 11ب-1). Everywhere else it is reported only; 11ج makes it strict. */
-export const CONTRAST_REQUIRED = new Set([
-  '10-admin-home', '11-admin-training', '27-learners', '22-users', '21-roles', '28-enrollments', '19b-audit',
-]);
+/** Since package 11ج-2 a contrast failure fails the run on every visited page (11ب-1 only required it on seven pages). */
+export const CONTRAST_REQUIRED = { has: () => true };
 
 const short = value => String(value ?? '').replace(/\s+/g, ' ').slice(0, 90);
 

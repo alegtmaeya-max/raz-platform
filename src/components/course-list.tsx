@@ -12,8 +12,8 @@ export function CourseList({ result, query }: { result: CatalogPageResult; query
   if (!result.courses.length && (query?.q || query?.category)) return <div className="empty" role="status"><h2>لا توجد دورات تطابق بحثك</h2><p>جرّب كلمات أخرى أو اختر تصنيفًا مختلفًا.</p><Link className="button secondary" href="/courses">عرض جميع الدورات</Link></div>;
   if (!result.courses.length) return <div className="empty"><span className="eyebrow">الدورات القادمة</span><h2>نجهز فرصتك القادمة للتعلم</h2><p>ستظهر هنا الدورات بعد اعتمادها وإعلان تفاصيلها.</p></div>;
   return <>{query && <p className={styles.resultCount} role="status">الدورات في هذه الصفحة: {new Intl.NumberFormat('ar-SA').format(result.courses.length)}{result.has_more ? '، وتتوفر دورات أخرى في الصفحة التالية.' : ''}</p>}
-    <div className="course-grid">{result.courses.map((course, i) => <article className="course-card" key={course.id}>
-      <div className="card-top"><span className="badge">{course.category?.name ?? 'مركز راز'}</span><b aria-hidden="true">{String(i + 1).padStart(2, '0')}</b></div>
+    <div className="course-grid">{result.courses.map(course => <article className="course-card" key={course.id}>
+      <div className="card-top"><span className="badge">{course.category?.name ?? 'مركز راز'}</span></div>
       <div className="card-body"><h2><Link href={`/courses/${encodeURIComponent(course.slug)}`}>{course.title}</Link></h2><p>{course.summary}</p>{course.next_offering ? <p className="course-next"><span>أقرب موعد: <strong>{formatMakkahDate(course.next_offering.starts_at)}</strong></span><span>{course.next_offering.delivery_mode === 'online' ? 'عن بُعد' : 'حضوري'}، <strong>{course.next_offering.price_halalas === 0 ? 'مجانية' : formatHalalas(course.next_offering.price_halalas)}</strong></span></p> : <p className="course-next"><span>لا يوجد موعد قادم حاليًا.</span></p>}<Link className="button" href={`/courses/${encodeURIComponent(course.slug)}`} aria-label={`التفاصيل والتسجيل: ${course.title}`}>التفاصيل والتسجيل</Link></div>
     </article>)}</div>
     {query && (query.cursor || result.has_more) && <nav className={styles.pagination} aria-label="صفحات الدورات">

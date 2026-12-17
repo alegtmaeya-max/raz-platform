@@ -2,7 +2,8 @@
 import { useId, useState } from 'react';
 import { ActionForm } from './action-form';
 import { DateTimeInput } from '@/components/training/date-time-field';
-import { deleteActivity, editActivity } from '@/lib/product/activity-edit-actions';
+import { editActivity } from '@/lib/product/activity-edit-actions';
+import { RemovalButton, RestoreButton } from '@/components/ui/removal-dialog';
 import { toMakkahInput } from '@/lib/training/validation';
 import { localToInstant } from '@/lib/training/schedule-rules';
 
@@ -70,13 +71,7 @@ export function ActivityEdit({ kind, offering, item, learnerWork }: { kind: 'ass
     </ActionForm>
   </details>;
 }
-/** «حذف»: only while no learner has worked on the item; otherwise the way out is closing it. */
-export function ActivityDelete({ kind, offering, id, version, learnerWork }: { kind: 'assignment' | 'feedback' | 'assessment'; offering: string; id: string; version: number; learnerWork: boolean }) {
-  return <details className="product-edit"><summary>حذف</summary>
-    {learnerWork ? <p className="hint">لا يمكن الحذف لأن متدربين بدأوا العمل على هذا العنصر. استخدم الإغلاق ليتوقف استقبال المشاركات ويبقى السجل.</p>
-      : <ActionForm action={deleteActivity} label="تأكيد الحذف النهائي">
-        <input type="hidden" name="kind" value={kind} /><input type="hidden" name="activity_id" value={id} /><input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="version" value={version} />
-        <label className="product-check"><input type="checkbox" name="confirmed" required />أفهم أن الحذف نهائي ولا يمكن التراجع عنه؛ تبقى آخر نسخة في سجل التدقيق فقط.</label>
-      </ActionForm>}
-  </details>;
+/** «حذف أو إغلاق»: one dialog asks the database. With no learner work the item is deleted; with work it is closed and everything the learners did stays. A closed item can be reopened. */
+export function ActivityDelete({ kind, id, closed }: { kind: 'assignment' | 'feedback' | 'assessment'; id: string; closed?: boolean; offering?: string; version?: number; learnerWork?: boolean }) {
+  return <span className="ui-card-actions">{closed && <RestoreButton entity={kind} id={id} label="إعادة الفتح" size="sm" />}<RemovalButton entity={kind} id={id} label="حذف أو إغلاق" variant="ghost" size="sm" /></span>;
 }

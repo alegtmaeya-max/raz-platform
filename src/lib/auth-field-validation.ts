@@ -1,12 +1,4 @@
 // Local input checks improve feedback; authorization and verification remain server-owned.
-export function securityReasonError(value: string): string | null {
-  const length = value.trim().length;
-  if (!length) return 'اكتب سبب الإجراء.';
-  if (length < 8) return `أكمل السبب إلى 8 أحرف على الأقل؛ يتبقى ${8 - length}.`;
-  if (length > 500) return 'اختصر السبب إلى 500 حرف كحد أقصى.';
-  return null;
-}
-
 export function normalizeVerificationCode(value: string): string {
   return value
     .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))

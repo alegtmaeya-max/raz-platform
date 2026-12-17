@@ -32,13 +32,13 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
   const isAdmin = context.roles.includes('system_admin');
   const canManage = isAdmin || context.permissions.includes('users.manage');
   const canRoles = isAdmin || context.permissions.includes('roles.manage');
-  const u = detail.user, self = u.user_id === context.user_id, active = u.status === 'active';
+  const u = detail.user, self = u.user_id === context.user_id, active = u.status === 'active', archived = u.status === 'archived';
   return <><div className="page-heading"><span className="eyebrow">المستخدمون</span><h1>{u.full_name || 'حساب دون اسم'}</h1>
     <p>{u.email ? <bdi>{u.email}</bdi> : 'لا بريد'}</p></div>
     <p><Link href="/admin/users">← رجوع إلى المستخدمين</Link></p>
     <div className="user-detail-grid">
       <section className="panel"><h2>الحالة</h2><div className="user-meta">
-        <span className={`role-badge ${active ? '' : 'disabled'}`}>{active ? 'نشط' : 'معطّل'}</span>
+        <span className={`role-badge ${active ? '' : 'disabled'}`}>{active ? 'نشط' : archived ? 'مؤرشف' : 'معطّل'}</span>
         {u.must_change_password && <span className="role-badge disabled">بانتظار تغيير كلمة المرور</span>}
         {detail.roles.length ? detail.roles.map((r) => <span className="role-badge" key={r.name}>{r.label}</span>) : <span className="hint">متدرب</span>}</div>
         <dl className="training-facts"><div><dt>أُنشئ</dt><dd>{makkahDate(u.created_at)}</dd></div>
@@ -51,7 +51,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
         {!detail.trainer && canRoles && <p className="hint">عند منح دور «مدرب» يُنشأ ملف المدرب تلقائيًا ويظهر هنا للتعديل.</p>}
         {canRoles && <><h3>الأدوار</h3><AccountControls userId={u.user_id} active={active} roles={grantable} hideStatus /></>}
       </section>
-      {canManage && <UserControls userId={u.user_id} name={u.full_name ?? ''} email={u.email ?? ''} active={active} self={self} />}
+      {canManage && <UserControls userId={u.user_id} name={u.full_name ?? ''} email={u.email ?? ''} active={active} archived={archived} self={self} />}
     </div>
     <section className="panel"><h2>الدورات والحضور والشهادات</h2>
       {detail.enrollments.length ? <div className="user-table">{detail.enrollments.map((e) => <article key={e.enrollment_id}>

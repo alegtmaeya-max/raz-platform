@@ -1,8 +1,8 @@
 // Visits the main screens of the disposable browser QA stack (synthetic fixtures only) at 360, 768 and 1280px.
 // 1. Layout guard (permanent): fails the run on horizontal scrolling, overlapping controls, or controls in one
 //    form that touch (see scripts/ui-layout-guard.mjs). Controls under 44px are reported as WARN only.
-// 2. Contrast guard (package 11ب-1): axe `color-contrast` on every visited page. Fails only on the pages in CONTRAST_REQUIRED
-//    (`contrast-guard:N`); on all others the violations are printed and counted as `contrast-report:N` without failing.
+// 2. Contrast guard (package 11ب-1, strict on every page since 11ج-2): axe `color-contrast` on every visited page; any violation
+//    fails the run (`contrast-guard:N`). `contrast-report:N` stays at 0 and is kept only so the CI summary line does not change.
 // 3. Screenshots (artifact `ui-screenshots`, when RAZ_SCREENSHOT_DIR is set): never fail the run.
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
