@@ -156,3 +156,5 @@
 .ui-dialog-label{font-weight:600}
 .ui-dialog-actions{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:flex-start;margin-block-start:var(--space-1)}
 .ui-card-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-block:var(--space-1)}
+.ui-list{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.ui-list>li{justify-content:space-between;align-items:center}

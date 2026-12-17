@@ -10,6 +10,10 @@ import { serverSupabase } from '@/lib/supabase/server';
 import { listFiles } from '@/lib/product/files';
 import { FileAttachments } from './file-attachments';
 import { MeetingLinksPanel } from './meeting-links';
+import { RestoreButton } from '@/components/ui/removal-dialog';
+import { formatMakkahDate } from '@/lib/catalog-data';
+
+type DeletedMaterial={id:string;title:string;version:number;deleted_at:string};
 
 function MaterialForm({offering,material}:{offering:string;material?:LearningMaterial}) {
   return <ActionForm action={material?editMaterial:saveMaterial} label={material?'حفظ نسخة المادة':'إضافة المادة'}>
@@ -25,6 +29,8 @@ function MaterialForm({offering,material}:{offering:string;material?:LearningMat
 const minutes=(seconds:number)=>Math.round(seconds/60).toLocaleString('ar-SA');
 export async function MaterialsPanel({offering,workspace}:{offering:string;workspace:LearningWorkspace}) {
   const db=await serverSupabase();
+  // Editors also see what was deleted, so a material removed by mistake can come back (as an unpublished draft).
+  const deleted:DeletedMaterial[]=db&&workspace.can_edit?(await db.rpc('learning_materials_deleted',{target_offering:offering})).data??[]:[];
   const files=db?await Promise.all(workspace.materials.map(m=>listFiles(db,'material',m.id))):workspace.materials.map(()=>[]);
   return <section className="panel"><h2>المواد التعليمية</h2>
     {workspace.materials.length?workspace.materials.map((material,i)=><article className="product-card" key={material.id}>
@@ -36,6 +42,8 @@ export async function MaterialsPanel({offering,workspace}:{offering:string;works
         <ActionForm action={deleteMaterial} label="تأكيد الحذف"><input type="hidden" name="offering_id" value={offering}/><input type="hidden" name="material_id" value={material.id}/><input type="hidden" name="version" value={material.version}/>
           <label className="product-check"><input type="checkbox" name="confirmed" required/>أفهم أن المادة ستختفي من مساحة التعلم.</label></ActionForm></details>}
     </article>):<p>لا توجد مواد متاحة حاليًا.</p>}
+    {workspace.can_edit&&deleted.length>0&&<details className="product-edit"><summary>المواد المحذوفة ({deleted.length.toLocaleString('ar-SA')})</summary><p className="hint">تعود المادة المستعادة مسودة غير منشورة؛ راجعها ثم انشرها عندما تكون جاهزة.</p>
+      <ul className="ui-list">{deleted.map(m=><li key={m.id} className="ui-card-actions"><span>{m.title}<span className="hint"> — حُذفت في {formatMakkahDate(m.deleted_at)}</span></span><RestoreButton entity="material" id={m.id} version={m.version} offeringId={offering} size="sm"/></li>)}</ul></details>}
     {workspace.can_edit&&<details className="product-add"><summary>＋ إضافة مادة تعليمية</summary><MaterialForm offering={offering}/><p className="hint">احفظ المادة أولًا ثم أرفق ملفاتها من بطاقتها.</p></details>}
   </section>;
 }
