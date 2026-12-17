@@ -30,7 +30,7 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
       primary={<RowLink href={`/admin/learners/${l.user_id}`}>{l.full_name || (l.email ? <Ltr value={l.email} /> : 'حساب دون اسم')}</RowLink>}
       secondary={<>{l.full_name ? (l.email ? <Ltr value={l.email} /> : 'لا بريد') : null}{l.phone && <Ltr value={l.phone} />}</>} /> },
     { key: 'state', label: 'الحساب', cell: l => <span className="ui-badges">
-      <Badge tone={l.status === 'active' ? 'success' : 'neutral'}>{l.status === 'active' ? 'نشط' : 'معطّل'}</Badge>
+      <Badge tone={l.status === 'active' ? 'success' : 'neutral'}>{l.status === 'active' ? 'نشط' : l.status === 'archived' ? 'مؤرشف' : 'معطّل'}</Badge>
       {!l.full_name && <Badge tone="warning">الملف غير مكتمل</Badge>}
       {l.staff_roles.length > 0 && <Badge>فريق العمل، {staffRolesLabel(l.staff_roles)}</Badge>}</span> },
     { key: 'enrollments', label: 'التسجيلات', align: 'end', cell: l => <span className="num">{formatNumber(l.enrollments)}</span> },

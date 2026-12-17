@@ -6,7 +6,8 @@ export type EdgePayload =
   | { action: 'create'; email: string; full_name: string; roles: string[] }
   | { action: 'set_password'; user_id: string }
   | { action: 'set_email'; user_id: string; email: string }
-  | { action: 'set_status'; user_id: string; enabled: boolean; reason?: string };
+  | { action: 'set_status'; user_id: string; enabled: boolean; reason?: string }
+  | { action: 'delete' | 'archive' | 'unarchive'; user_id: string };
 export type EdgeResult = { ok: true; data: Record<string, unknown> } | { ok: false; error: string; userId?: string };
 
 type Db = { auth: { getSession(): Promise<{ data: { session: { access_token: string } | null } }> } };

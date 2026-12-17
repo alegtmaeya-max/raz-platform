@@ -145,3 +145,14 @@
   .ui-inbox:not(.has-selection) .ui-inbox-thread{display:none}
   .ui-inbox-back{display:inline-flex;align-items:center;min-block-size:44px}
 }
+
+/* Confirmation dialog (11ج-٢): one native <dialog>, so focus is trapped and Escape closes it without script. */
+.ui-dialog{border:1px solid var(--line-strong);border-radius:var(--radius);padding:0;max-width:min(32rem,calc(100vw - 2rem));width:100%;color:var(--ink);background:var(--paper);box-shadow:0 24px 64px #0b1d2a40}
+.ui-dialog::backdrop{background:#0b1d2a73}
+.ui-dialog-body{padding:var(--space-3);display:grid;gap:var(--space-2)}
+.ui-dialog h2{margin:0;font-size:1.375rem}
+.ui-dialog p,.ui-dialog ul{margin:0;color:var(--ink)}
+.ui-dialog ul{padding-inline-start:1.25rem;display:grid;gap:.25rem}
+.ui-dialog-label{font-weight:600}
+.ui-dialog-actions{display:flex;gap:.75rem;flex-wrap:wrap;justify-content:flex-start;margin-block-start:var(--space-1)}
+.ui-card-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-block:var(--space-1)}

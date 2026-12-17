@@ -92,7 +92,7 @@ p{color:var(--text-2)}.hint{color:var(--muted)}
 .card-top{display:flex;justify-content:space-between;align-items:flex-end;gap:.5rem;min-height:108px;padding:1rem 1.25rem;background:var(--soft);color:var(--deep);font-size:.875rem}
 .course-card:nth-child(3n+2) .card-top{background:#e8eef8}.course-card:nth-child(3n) .card-top{background:#e3f1ec}
 .card-top .badge{background:#fff}
-.card-top b{font-size:2rem;line-height:1;color:#0e3b5233}
+.course-grid{counter-reset:course}.card-top::after{counter-increment:course;content:counter(course,decimal-leading-zero) / "";font-size:2rem;font-weight:700;line-height:1;color:#0e3b5233}
 .card-body{padding:1.25rem;display:flex;flex-direction:column;gap:.85rem;flex:1}
 .card-body h2{font-size:1.2rem;line-height:1.55}
 .card-body h2 a{text-decoration:none;color:var(--ink)}.card-body h2 a:hover{color:var(--teal)}

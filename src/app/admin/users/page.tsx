@@ -37,7 +37,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
     { key: 'name', label: 'المستخدم', cell: u => <NameCell primary={<RowLink href={`/admin/users/${u.user_id}`}>{u.full_name || (u.email ? <Ltr value={u.email} /> : 'حساب دون اسم')}</RowLink>}
       secondary={<>{u.full_name ? (u.email ? <Ltr value={u.email} /> : 'لا بريد') : null}{u.phone && <Ltr value={u.phone} />}</>} /> },
     { key: 'roles', label: 'الدور', cell: u => u.roles.length ? <span className="ui-badges">{u.roles.map(r => <Badge key={r}>{labels.get(r) ?? r}</Badge>)}</span> : <span className="hint">متدرب</span> },
-    { key: 'status', label: 'الحالة', cell: u => <span className="ui-badges"><Badge tone={u.status === 'active' ? 'success' : 'neutral'}>{u.status === 'active' ? 'نشط' : 'معطّل'}</Badge>
+    { key: 'status', label: 'الحالة', cell: u => <span className="ui-badges"><Badge tone={u.status === 'active' ? 'success' : 'neutral'}>{u.status === 'active' ? 'نشط' : u.status === 'archived' ? 'مؤرشف' : 'معطّل'}</Badge>
       {!u.full_name && <Badge tone="warning">الملف غير مكتمل</Badge>}
       {u.must_change_password && <Badge tone="warning">بانتظار تغيير كلمة المرور</Badge>}</span> },
     { key: 'last', label: 'آخر دخول', cell: u => u.last_sign_in_at ? <span className="num">{makkahDate(u.last_sign_in_at)}</span> : <span className="hint">لم يدخل بعد</span> },
@@ -52,7 +52,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       search={{ name: 'q', label: 'الاسم أو البريد أو الجوال', value: search.q, placeholder: 'ابحث عن مستخدم' }}
       primary={[
         { kind: 'select', name: 'role', label: 'الدور', value: search.role, options: [{ value: '', label: 'كل الأدوار' }, ...roles.map(r => ({ value: r.name, label: r.label }))] },
-        { kind: 'select', name: 'status', label: 'الحالة', value: search.status === 'all' ? '' : search.status, options: [{ value: '', label: 'الكل' }, { value: 'active', label: 'نشط' }, { value: 'disabled', label: 'معطّل' }] },
+        { kind: 'select', name: 'status', label: 'الحالة', value: search.status === 'all' ? '' : search.status, options: [{ value: '', label: 'الكل' }, { value: 'active', label: 'نشط' }, { value: 'disabled', label: 'معطّل' }, { value: 'archived', label: 'المؤرشفة' }] },
       ]} />
     <DataTable caption="قائمة المستخدمين" columns={columns} rows={result.users} rowKey={u => u.user_id}
       empty={<EmptyState text={filtered ? 'لا يوجد مستخدمون يطابقون التصفية.' : 'لا يوجد مستخدمون في هذا القسم.'} action={filtered ? <ButtonLink variant="secondary" href={link({ q: '', role: '', status: 'all' })}>مسح التصفية</ButtonLink> : undefined} />}

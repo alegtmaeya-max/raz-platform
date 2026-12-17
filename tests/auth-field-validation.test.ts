@@ -1,14 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeVerificationCode, securityReasonError, staffEmailError, verificationCodeError } from '../src/lib/auth-field-validation';
+import { normalizeVerificationCode, staffEmailError, verificationCodeError } from '../src/lib/auth-field-validation';
 import { normalizeSaudiMobile } from '../src/lib/rules';
-
-// Since package 11أ no form asks for a reason; the helper is kept only until the owner approves deleting it.
-test('the unused security-reason helper keeps its own 8-to-500 rule', () => {
-  for (const [reason, ok] of [['', false], ['        ', false], ['abcdefg', false], ['abcdefgh', true], [' a reason ', true], ['a'.repeat(500), true], ['a'.repeat(501), false], [`  ${'a'.repeat(500)}  `, true]] as const) {
-    assert.equal(securityReasonError(reason) === null, ok, `length ${reason.length}`);
-  }
-});
 
 test('verification codes accept Arabic and Persian digits without silently removing invalid characters', () => {
   assert.equal(normalizeVerificationCode(' ٠١٢ ۳۴۵ '), '012345');

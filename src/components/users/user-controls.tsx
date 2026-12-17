@@ -2,13 +2,14 @@
 import { useActionState } from 'react';
 import { changeAccountStatus, changeEmail, changeName, resetPassword, saveTrainerProfile, type UserActionResult } from '@/app/admin/users/actions';
 import { TemporaryPassword } from './temporary-password';
+import { RemovalButton, RestoreButton } from '@/components/ui/removal-dialog';
 import './user-admin.css';
 
 function Status({ state }: { state: UserActionResult }) {
   return <div role="status" aria-live="polite">{state.error && <p className="form-error">{state.error}</p>}{state.message && <p>{state.message}</p>}</div>;
 }
 
-export function UserControls({ userId, name, email, active, self }: { userId: string; name: string; email: string; active: boolean; self: boolean }) {
+export function UserControls({ userId, name, email, active, archived = false, self }: { userId: string; name: string; email: string; active: boolean; archived?: boolean; self: boolean }) {
   const [nameState, nameAction, namePending] = useActionState<UserActionResult, FormData>(changeName, {});
   const [emailState, emailAction, emailPending] = useActionState<UserActionResult, FormData>(changeEmail, {});
   const [passState, passAction, passPending] = useActionState<UserActionResult, FormData>(resetPassword, {});
@@ -22,7 +23,8 @@ export function UserControls({ userId, name, email, active, self }: { userId: st
         <label htmlFor="edit-email">البريد الإلكتروني</label><input id="edit-email" name="email" type="email" defaultValue={email} dir="ltr" required maxLength={254} disabled={emailPending || self} />
         {self ? <p className="hint">لا تعدّل بريد حسابك من هنا.</p> : <button className="button secondary" disabled={emailPending}>{emailPending ? 'جارٍ الحفظ…' : 'حفظ البريد'}</button>}<Status state={emailState} /></form>
     </section>
-    {!self && <section className="panel"><h2>كلمة مرور مؤقتة</h2>
+    {!self && archived && <section className="panel"><h2>حساب مؤرشف</h2><p className="hint">الحساب موقوف ومخفي من القوائم، واسمه باقٍ في السجلات والشهادات. الاستعادة تعيده نشطًا بكلمة مروره الحالية.</p><RestoreButton entity="user" id={userId} label="استعادة الحساب" /></section>}
+    {!self && !archived && <section className="panel"><h2>كلمة مرور مؤقتة</h2>
       <p className="hint">تنهي جلسات الحساب الحالية، وتظهر لك الكلمة الجديدة مرة واحدة. سيُجبر صاحب الحساب على تغييرها قبل أي شيء آخر.</p>
       {passState.password
         ? <TemporaryPassword password={passState.password} />
@@ -30,10 +32,11 @@ export function UserControls({ userId, name, email, active, self }: { userId: st
             <label className="user-role-option"><input type="checkbox" name="confirmed" required disabled={passPending} /><span>أؤكد تعيين كلمة مرور مؤقتة جديدة لهذا الحساب</span></label>
             <button className="button secondary" disabled={passPending}>{passPending ? 'جارٍ التعيين…' : 'تعيين كلمة مرور مؤقتة'}</button></form>}
       <Status state={passState} /></section>}
-    {!self && <section className="panel"><h2>{active ? 'تعطيل الحساب' : 'تفعيل الحساب'}</h2>
+    {!self && !archived && <section className="panel"><h2>{active ? 'تعطيل الحساب' : 'تفعيل الحساب'}</h2>
       <p className="hint">{active ? 'يُنهي جلساته فورًا ويمنعه من الدخول حتى يُفعَّل مجددًا. لا يحذف شيئًا.' : 'يسمح له بتسجيل الدخول مجددًا بكلمة مروره.'}</p>
       <form action={statusAction} className="form-stack" aria-busy={statusPending}><input type="hidden" name="user_id" value={userId} /><input type="hidden" name="enabled" value={active ? 'false' : 'true'} />
         <button className="button secondary" disabled={statusPending}>{statusPending ? 'جارٍ الحفظ…' : active ? 'تعطيل الحساب' : 'تفعيل الحساب'}</button><Status state={statusState} /></form></section>}
+      {!self && !archived && <section className="panel"><h2>حذف الحساب</h2><p className="hint">يُحذف نهائيًا إن لم يفعل شيئًا في النظام؛ وإلا يُؤرشف فيُوقف ويختفي من القوائم وتبقى سجلاته. تخبرك النافذة بما سيحدث قبل التأكيد.</p><RemovalButton entity="user" id={userId} label="حذف أو أرشفة الحساب" afterHref="/admin/users" /></section>}
   </div>;
 }
 
