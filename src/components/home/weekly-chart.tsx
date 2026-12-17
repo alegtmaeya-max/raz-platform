@@ -15,8 +15,9 @@ export function WeeklyChart({ weeks }: { weeks: WeekPoint[] }) {
       {bars.map((bar, index) => <rect key={index} x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx="3" className={index === bars.length - 1 ? 'home-chart-bar latest' : 'home-chart-bar'} />)}
     </svg>
     <div className="home-chart-axis" aria-hidden="true"><span>{weekEndLabel(first.ends_at)}</span><span>{weekEndLabel(last.ends_at)}، {digits(last.count)}</span></div>
-    <table className="visually-hidden"><caption>عدد التسجيلات الجديدة في كل أسبوع، من الأحدث إلى الأقدم</caption>
+    {/* The clip must sit on a block wrapper: a table ignores width:1px and adds scroll width at 360px. */}
+    <div className="visually-hidden"><table><caption>عدد التسجيلات الجديدة في كل أسبوع، من الأحدث إلى الأقدم</caption>
       <thead><tr><th scope="col">الأسبوع</th><th scope="col">التسجيلات</th></tr></thead>
-      <tbody>{[...weeks].reverse().map(week => <tr key={week.ends_at}><th scope="row">{weekEndLabel(week.ends_at)}</th><td>{digits(week.count)}</td></tr>)}</tbody></table>
+      <tbody>{[...weeks].reverse().map(week => <tr key={week.ends_at}><th scope="row">{weekEndLabel(week.ends_at)}</th><td>{digits(week.count)}</td></tr>)}</tbody></table></div>
   </figure>;
 }
