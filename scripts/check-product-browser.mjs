@@ -257,6 +257,24 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
       assert.equal((await denied.locator('body').innerText()).includes('متدرب اختبار التعلم'), false);
     } finally { await denied.close(); }
   });
+  // Package 12a: the learner dashboard: next-session card with calendar link (no meeting link yet), progress rows per card, deadlines, certificate checklist; the .ics is for enrolled learners only.
+  await caseOf('product-learner-dashboard-and-calendar', async () => {
+    await learner.goto(`${appOrigin}/my-courses`);
+    await learner.getByRole('heading', { level: 1, name: 'دوراتي', exact: true }).waitFor();
+    await learner.getByText('جلستك القادمة', { exact: true }).waitFor();
+    await learner.getByRole('link', { name: 'أضف الجلسة إلى التقويم' }).waitFor();
+    await learner.getByRole('list', { name: 'تقدمك في هذه الدورة' }).first().waitFor();
+    await learner.getByRole('heading', { level: 3, name: /ما تبقّى لشهادتك/ }).first().waitFor();
+    assert.equal(await learner.getByRole('link', { name: /^انضم/ }).count(), 0, 'no join link while the session is days away');
+    assert.equal(await learner.locator('a[href^="https://"][target="_blank"]').count(), 0, 'no meeting link on the page');
+    const ics = await learner.request.get(`${appOrigin}/my-courses/${offering.id}/calendar`);
+    assert.equal(ics.status(), 200);
+    assert.match(ics.headers()['content-type'] ?? '', /text\/calendar/);
+    const body = await ics.text();
+    assert.match(body, /BEGIN:VEVENT/); assert.equal(/zoom\.us|meet\.google|teams\./i.test(body), false);
+    const denied = await pageFor('unassigned');
+    try { assert.ok([401, 403, 404].includes((await denied.request.get(`${appOrigin}/my-courses/${offering.id}/calendar`)).status())); } finally { await denied.close(); }
+  });
   // Package 11د: the staff home reads one workspace_metrics() call: nine number cards, a 12-week chart with a table behind it,
   // attention grouped by type, one schedule section; the two old stat cards and the recent-actions list are gone.
   await caseOf('product-admin-home-metrics', async () => {
