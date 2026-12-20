@@ -85,6 +85,7 @@ test('src holds no Arabic-Indic digit, «٪», «٫» or Arabic-digit locale out
     fs.readFileSync(file, 'utf8').split('\n').forEach((line, i) => {
       if (NORMALISER.test(line)) return;
       if (EASTERN_DIGITS.test(line) || ARABIC_SIGNS.test(line)) offenders.push(`${file}:${i + 1} digit`);
+      if (/style:\s*'percent'/.test(line)) offenders.push(`${file}:${i + 1} percent style prints «٪»`);
       if (/nu-arab/.test(line)) offenders.push(`${file}:${i + 1} nu-arab`);
       // A bare 'ar-SA' (or 'ar-SA-u-ca-gregory') locale prints Arabic-Indic digits.
       if (/(NumberFormat|DateTimeFormat|toLocaleString)\(\s*'ar(-SA)?(-u-ca-gregory)?'/.test(line) && !(file === 'src/lib/catalog-data.ts' && /DateTimeFormat\('ar-SA', \{ dateStyle: 'long'/.test(line))) offenders.push(`${file}:${i + 1} locale`);

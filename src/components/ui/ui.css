@@ -162,7 +162,7 @@
 /* Report cells (package 10c-3): a small second line under a number, and a stack of short facts in one cell. Text stays ≥14px. */
 .ui-sub{display:block;margin-block-start:.15rem;font-size:.875rem;font-weight:400;color:var(--text-2);line-height:1.5}
 .ui-stack{display:grid;gap:.25rem;justify-items:start;line-height:1.5}
-.ui-empty{color:var(--text-2);font-weight:400}
+.ui-empty{position:relative;color:var(--text-2);font-weight:400} /* keeps its visually-hidden reason inside a scrolled table (else it widens the page in RTL) */
 .num-warning{color:var(--warning)}.text-success{color:var(--success);font-weight:600}
 .ui-report-note{display:grid;gap:.5rem;margin-block:0 1.5rem;max-width:72ch;color:var(--text-2);line-height:1.7}.ui-report-note p{margin:0}
 .ui-report-note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:inline-flex;align-items:center}

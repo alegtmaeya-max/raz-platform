@@ -8,7 +8,7 @@ import { readOfferingViewer } from '@/lib/training/viewer';
 import { formatHalalas, formatMakkahDate, registrationWindow, type Offering } from '@/lib/catalog-data';
 import { coursePageHref, readCoursePageQuery, type CoursePageQuery, type PublicCourseResult } from '@/lib/catalog-pages';
 import styles from '@/components/catalog.module.css';
-import { westernDigits } from '@/lib/format/locale';
+import { formatPercent, westernDigits } from '@/lib/format/locale';
 export const dynamic = 'force-dynamic';
 
 type CoursePageProps = {
@@ -37,7 +37,7 @@ const count = (value: number) => new Intl.NumberFormat('ar-SA-u-nu-latn').format
 const priceLabel = (halalas: number) => halalas === 0 ? 'مجانية' : formatHalalas(halalas);
 const sessionsLabel = (n: number, more: boolean) => more ? `${count(n)}+ جلسات` : n === 1 ? 'جلسة واحدة' : n === 2 ? 'جلستان' : `${count(n)} جلسات`;
 const modeLabel = (offering: Offering) => offering.delivery_mode === 'online' ? 'عن بُعد' : 'حضوري';
-const percent = (bps: number) => new Intl.NumberFormat('ar-SA-u-nu-latn', { style: 'percent', maximumFractionDigits: 2 }).format(bps / 10000);
+const percent = (bps: number) => formatPercent(bps / 100, 2);
 
 async function RegistrationAction({ offering, now }: { offering: Offering; now: Date }) {
   const window = registrationWindow(offering, now);
