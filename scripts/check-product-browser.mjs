@@ -305,10 +305,10 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
   });
   // Package 10c-3: the two reports under «التقارير»: trainers (period, per-trainer and per-offering tables, audited CSV) and learners (same list, progress columns, audited CSV); denied to others.
   await caseOf('product-admin-reports-trainers-and-learners', async () => {
-    await staff.goto(`${appOrigin}/admin/reports/trainers?from=2020-01-01&to=${new Date().toISOString().slice(0, 10)}`);
+    await staff.goto(`${appOrigin}/admin/reports/trainers?from=2099-01-01&to=2099-12-31`);
     await staff.getByRole('heading', { level: 1, name: 'تقرير المدربين', exact: true }).waitFor();
     await staff.getByRole('columnheader', { name: 'حضور متدربي دفعاته حتى نهاية الفترة', exact: true }).waitFor();
-    const trainersCsv = await staff.request.get(`${appOrigin}/admin/reports/trainers/export?from=2020-01-01&to=${new Date().toISOString().slice(0, 10)}&idle=1`);
+    const trainersCsv = await staff.request.get(`${appOrigin}/admin/reports/trainers/export?from=2099-01-01&to=2099-12-31&idle=1`);
     assert.equal(trainersCsv.status(), 200);
     assert.match(trainersCsv.headers()['content-type'] ?? '', /text\/csv/);
     await staff.goto(`${appOrigin}/admin/reports/learners?q=${encodeURIComponent('اختبار التعلم')}`);
