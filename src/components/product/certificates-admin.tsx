@@ -41,7 +41,7 @@ export async function CertificatesAdmin({ offering }: { offering: string }) {
         return <tr key={row.enrollment_id}>
           <td>{row.full_name || 'اسم غير مسجل'}</td>
           <td>{attendancePercent(Number(row.eligibility.attended_seconds), Number(row.eligibility.scheduled_seconds))}
-            {row.eligibility.attendance_threshold_bps !== null && <small> (الحد {row.eligibility.attendance_threshold_bps / 100}٪)</small>}</td>
+            {row.eligibility.attendance_threshold_bps !== null && <small> (الحد {row.eligibility.attendance_threshold_bps / 100}%)</small>}</td>
           <td>{activities(row)}</td>
           <td>{row.eligibility.eligible ? 'مستوفٍ' : <ul>{reasons.map(r => <li key={r}>{r}</li>)}</ul>}</td>
           <td>

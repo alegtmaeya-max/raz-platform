@@ -1,8 +1,9 @@
 import { requireStaff } from '@/lib/access/server';
 import { DELIVERY_LABELS, type OfferingDeliveries } from '@/lib/product/delivery';
 import { CorrectDeliveryForm, EndSessionForm, StartSessionForm } from './session-delivery-controls';
+import { formatDateTime } from '@/lib/format/locale';
 
-const stamp = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' });
+const stamp = { format: formatDateTime };
 const when = (value: string | null) => value ? stamp.format(new Date(value)) : '—';
 
 /**
@@ -16,7 +17,7 @@ export async function SessionDeliveries({ offering, portal }: { offering: string
   const value = data as OfferingDeliveries;
   return <section className="panel product-shell" aria-labelledby="deliveries-heading">
     <div className="product-panel-heading"><div><h2 id="deliveries-heading">تنفيذ الجلسات</h2>
-      <p className="hint">يبدأ المدرب كل جلسة من قبل موعدها بـ ١٥ دقيقة ويُنهيها عند انتهائها. الأوقات المسجّلة من ساعة الخادم وبتوقيت مكة.</p></div></div>
+      <p className="hint">يبدأ المدرب كل جلسة من قبل موعدها بـ 15 دقيقة ويُنهيها عند انتهائها. الأوقات المسجّلة من ساعة الخادم وبتوقيت مكة.</p></div></div>
     {value.sessions.length ? <ol className="product-list">{value.sessions.map(session => <li key={session.id} className="product-card" data-delivery-status={session.status}>
       <div className="product-panel-heading"><div><h3>{session.title}</h3><p className="hint">{when(session.starts_at)} — {when(session.ends_at)}</p></div>
         <strong className={`delivery-badge delivery-${session.status}`}>{DELIVERY_LABELS[session.status]}</strong></div>

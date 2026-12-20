@@ -1,4 +1,5 @@
 import type { TrainingCategory, TrainingCourse, TrainingOffering, TrainingSession, TrainingWorkspace } from './types';
+import { formatDateTime } from '@/lib/format/locale';
 
 export type PublicationCheck = {
   id: string;
@@ -27,12 +28,9 @@ export function coursePublicationChecks(course: TrainingCourse, categories: Trai
   ];
 }
 
-const dateFormatter = new Intl.DateTimeFormat('ar-SA-u-ca-gregory', {
-  timeZone: 'Asia/Riyadh', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-});
 function formatDate(value: string) {
   const time = Date.parse(value);
-  return Number.isFinite(time) ? `${dateFormatter.format(time)} بتوقيت مكة` : 'تاريخ غير صحيح';
+  return Number.isFinite(time) ? `${formatDateTime(time)} بتوقيت مكة` : 'تاريخ غير صحيح';
 }
 function interval(item: Pick<TrainingSession, 'starts_at' | 'ends_at'>) {
   const start = Date.parse(item.starts_at);

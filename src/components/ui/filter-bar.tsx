@@ -39,7 +39,7 @@ export function FilterBar({ action, clearHref, submitLabel = 'بحث', search, p
     <span>{f.label}</span>
     {f.kind === 'select'
       ? <select name={f.name} defaultValue={f.value}>{f.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
-      : <input type="date" dir="ltr" name={f.name} defaultValue={f.value} />}
+      : <input type="date" lang="en-ZA" dir="ltr" name={f.name} defaultValue={f.value} />}
   </label>;
   return <>
     <form method="get" action={action} className="ui-filter-bar" role="search">

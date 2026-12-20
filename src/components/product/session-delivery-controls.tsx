@@ -27,8 +27,8 @@ export function EndSessionForm({ offering, session, now }: { offering: string; s
 export function CorrectDeliveryForm({ offering, session, trainers }: { offering: string; session: SessionDelivery; trainers: Array<{ id: string; name: string }> }) {
   return <ActionForm action={correctDelivery} label="حفظ التصحيح">
     {hidden(offering, session.id)}
-    <label>وقت البدء الفعلي (بتوقيت مكة)<input type="datetime-local" name="started_at" required defaultValue={makkahLocal(session.started_at ?? session.starts_at)} /></label>
-    <label>وقت الإنهاء الفعلي (اتركه فارغًا إن كانت الجلسة لم تنتهِ)<input type="datetime-local" name="ended_at" defaultValue={makkahLocal(session.ended_at)} /></label>
+    <label>وقت البدء الفعلي (بتوقيت مكة)<input type="datetime-local" lang="en-ZA" name="started_at" required defaultValue={makkahLocal(session.started_at ?? session.starts_at)} /></label>
+    <label>وقت الإنهاء الفعلي (اتركه فارغًا إن كانت الجلسة لم تنتهِ)<input type="datetime-local" lang="en-ZA" name="ended_at" defaultValue={makkahLocal(session.ended_at)} /></label>
     {session.status === 'not_delivered' && <label>المدرب الذي قدّم الجلسة<select name="trainer_id" required defaultValue="">
       <option value="" disabled>اختر المدرب</option>{trainers.map(trainer => <option key={trainer.id} value={trainer.id}>{trainer.name}</option>)}</select></label>}
     <label>ملاحظة الإنهاء المبكر (اختيارية)<textarea name="note" maxLength={300} rows={2} defaultValue={session.end_note ?? ''} /></label>

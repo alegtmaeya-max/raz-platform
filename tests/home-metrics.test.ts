@@ -3,17 +3,17 @@ import assert from 'node:assert/strict';
 import { barGeometry, dayBucket, deltaOf, percentText, weekEndLabel } from '../src/lib/home/metrics';
 
 test('deltaOf: arrows carry the amount and the comparison period, and missing data is said out loud', () => {
-  assert.deepEqual(deltaOf(5, 2, 'الأسبوع السابق'), { direction: 'up', text: '↑ ٣ عن الأسبوع السابق' });
-  assert.deepEqual(deltaOf(2, 5, 'الأسبوع السابق'), { direction: 'down', text: '↓ ٣ عن الأسبوع السابق' });
+  assert.deepEqual(deltaOf(5, 2, 'الأسبوع السابق'), { direction: 'up', text: '↑ 3 عن الأسبوع السابق' });
+  assert.deepEqual(deltaOf(2, 5, 'الأسبوع السابق'), { direction: 'down', text: '↓ 3 عن الأسبوع السابق' });
   assert.equal(deltaOf(4, 4, 'الأسبوع السابق').direction, 'same');
   assert.equal(deltaOf(3, 0, 'الأسبوع السابق').direction, 'up', 'a previous zero is not a division');
-  assert.equal(deltaOf(40, null, '٣٠ يومًا السابقة', 'نقطة').direction, 'none');
-  assert.equal(deltaOf(null, 40, '٣٠ يومًا السابقة').direction, 'none');
-  assert.equal(deltaOf(66.7, 62.2, '٣٠ يومًا السابقة', 'نقطة').text, '↑ ٤٫٥ نقطة عن ٣٠ يومًا السابقة');
+  assert.equal(deltaOf(40, null, '30 يومًا السابقة', 'نقطة').direction, 'none');
+  assert.equal(deltaOf(null, 40, '30 يومًا السابقة').direction, 'none');
+  assert.equal(deltaOf(66.7, 62.2, '30 يومًا السابقة', 'نقطة').text, '↑ 4.5 نقطة عن 30 يومًا السابقة');
 });
 
-test('percentText shows a dash instead of 0٪ when there is nothing to divide', () => {
-  assert.equal(percentText(null), '—'); assert.equal(percentText(0), '٠٪'); assert.equal(percentText(66.7), '٦٦٫٧٪');
+test('percentText shows a dash instead of 0% when there is nothing to divide', () => {
+  assert.equal(percentText(null), '—'); assert.equal(percentText(0), '0%'); assert.equal(percentText(66.7), '66.7%');
 });
 
 test('barGeometry: the oldest week is at the right edge, the latest at the left, nothing leaves the box, zero stays visible', () => {
@@ -36,5 +36,5 @@ test('dayBucket follows the Makkah calendar day, not UTC', () => {
 });
 
 test('weekEndLabel names the day the 7-day window ends', () => {
-  assert.equal(weekEndLabel('2026-12-17T10:00:00Z'), 'الأسبوع المنتهي في ١٧ ديسمبر');
+  assert.equal(weekEndLabel('2026-12-17T10:00:00Z'), 'الأسبوع المنتهي في 17 ديسمبر');
 });

@@ -40,8 +40,8 @@ export function trainingAuditDetails(action: string, rawDetails: unknown, canMan
   }
 
   if (version(details.version)) {
-    const previous = version(details.previous_version) ? ` (السابق ${details.previous_version.toLocaleString('ar-SA')})` : '';
-    fields.push({ label: 'الإصدار', value: `${details.version.toLocaleString('ar-SA')}${previous}` });
+    const previous = version(details.previous_version) ? ` (السابق ${details.previous_version.toLocaleString('ar-SA-u-nu-latn')})` : '';
+    fields.push({ label: 'الإصدار', value: `${details.version.toLocaleString('ar-SA-u-nu-latn')}${previous}` });
   }
   if (entityMatch && entityMatch[2] !== 'transition' && Array.isArray(details.changed_fields)) {
     const labels = [...new Set(details.changed_fields

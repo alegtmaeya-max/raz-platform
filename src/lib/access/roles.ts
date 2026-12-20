@@ -27,8 +27,8 @@ export function parseRoleForm(form: FormData): RoleFormInput | { error: string }
   const name = text('name') || null;
   if (name && !ROLE_NAME_PATTERN.test(name)) return { error: 'تعذر تحديد الدور. حدّث الصفحة وحاول مجددًا.' };
   const label = text('label'), description = text('description');
-  if (label.length < 2 || label.length > 60) return { error: 'اكتب اسمًا للدور من حرفين إلى ٦٠ حرفًا.' };
-  if (description.length > 300) return { error: 'وصف الدور لا يتجاوز ٣٠٠ حرف.' };
+  if (label.length < 2 || label.length > 60) return { error: 'اكتب اسمًا للدور من حرفين إلى 60 حرفًا.' };
+  if (description.length > 300) return { error: 'وصف الدور لا يتجاوز 300 حرف.' };
   const permissions = [...new Set(form.getAll('permission').filter((p): p is string => typeof p === 'string'))];
   if (!permissions.every(isPermission)) return { error: 'صلاحية غير معروفة. حدّث الصفحة وحاول مجددًا.' };
   const version = name ? Number(text('version')) : null;

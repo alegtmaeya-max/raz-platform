@@ -10,11 +10,12 @@ import { HiddenField, SelectField, TextField, TrainingForm, useTrainingFormApi }
 import { DateTimeField, MakkahNow } from './date-time-field';
 import { addMinutes, DEFAULT_SESSION_MINUTES, followEnd, formatInstantArabic, localToInstant, plausibleLocal } from '@/lib/training/schedule-rules';
 import { publishedCourseChangeConfirmation } from './form-controls';
+import { formatDateTime } from '@/lib/format/locale';
 
 type SuccessHandler = { onSuccess?: (result: TrainingActionResult) => void };
 type AssignmentValidationData = Pick<TrainingInputContext, 'sessions' | 'trainers' | 'assignments' | 'offerings' | 'trainerAccounts'>;
 function sessionRange(offering: TrainingOffering) {
-  const format = (date: string) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory', { timeZone: 'Asia/Riyadh', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date));
+  const format = (date: string) => formatDateTime(date);
   return `من ${format(offering.starts_at)} إلى ${format(offering.ends_at)} — بتوقيت مكة.`;
 }
 function EntityIdentity({ entity, item }: { entity: string; item?: { id: string; version: number } }) {
@@ -141,7 +142,7 @@ export function OfferingForm({ item, courseId, sessions, onSuccess, redirectOnCr
       <TextField name="capacity" label="عدد المقاعد" type="number" required min={Math.max(1, item?.occupied_seats ?? 0)} step={1} dir="ltr" hint={item ? `المقاعد المشغولة حاليًا: ${item.occupied_seats}` : undefined} />
       <RegistrationWindow item={item} />
     </FormSection>
-    <FormSection title="شروط إكمال الدورة" hint={`الحد الأدنى للحضور الافتراضي ${new Intl.NumberFormat('ar-SA').format((item?.attendance_threshold_bps ?? 8000) / 100)}٪. اختياري: إن تركت الوصف فارغًا يظهر للمتدرب نص تلقائي بنسبة الحضور.`}>
+    <FormSection title="شروط إكمال الدورة" hint={`الحد الأدنى للحضور الافتراضي ${new Intl.NumberFormat('ar-SA-u-nu-latn').format((item?.attendance_threshold_bps ?? 8000) / 100)}%. اختياري: إن تركت الوصف فارغًا يظهر للمتدرب نص تلقائي بنسبة الحضور.`}>
       <TextField name="attendance_percent" label="الحد الأدنى للحضور (%)" type="number" min={0} max={100} step="0.01" required dir="ltr" readOnly={Boolean(item?.occupied_seats)} />
       <TextField name="completion_requirements" label="شروط إكمال الدورة (اختياري)" multiline maxLength={4000} wide readOnly={Boolean(item?.occupied_seats)} hint="اتركه فارغًا ليُكتب تلقائيًا من نسبة الحضور، أو اكتب شروطًا إضافية يطّلع عليها المتدرب." />
     </FormSection>

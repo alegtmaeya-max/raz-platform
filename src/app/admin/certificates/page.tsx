@@ -26,7 +26,7 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
   ]);
   if (list.error || !isCertificateList(list.data) || filters.error || !isCertificateFilters(filters.data)) throw new Error('Certificates could not be loaded');
   const result = list.data, options = filters.data;
-  const number = (n: number) => n.toLocaleString('ar-SA');
+  const number = (n: number) => n.toLocaleString('ar-SA-u-nu-latn');
   const link = (patch: Partial<CertificateSearch>) => certificateSearchHref({ ...search, ...patch, page: patch.page ?? 1 });
   const offerings = search.course ? options.offerings.filter((o) => o.course_id === search.course) : options.offerings;
   const courseTitle = new Map(options.courses.map((c) => [c.id, c.title]));
@@ -45,8 +45,8 @@ export default async function CertificatesPage({ searchParams }: { searchParams:
         {offerings.map((o) => <option key={o.id} value={o.id}>{courseTitle.get(o.course_id) ?? 'دورة'}، {formatMakkahDate(o.starts_at)}</option>)}</select></div>
       <div><label htmlFor="cert-status">الحالة</label><select id="cert-status" name="status" defaultValue={search.status}>
         <option value="all">الكل</option><option value="issued">سارية</option><option value="revoked">ملغاة</option></select></div>
-      <div><label htmlFor="cert-from">صدرت من</label><input id="cert-from" type="date" name="from" defaultValue={search.from} /></div>
-      <div><label htmlFor="cert-to">صدرت حتى</label><input id="cert-to" type="date" name="to" defaultValue={search.to} /></div>
+      <div><label htmlFor="cert-from">صدرت من</label><input id="cert-from" type="date" lang="en-ZA" name="from" defaultValue={search.from} /></div>
+      <div><label htmlFor="cert-to">صدرت حتى</label><input id="cert-to" type="date" lang="en-ZA" name="to" defaultValue={search.to} /></div>
       <button className="button" type="submit">بحث</button>
       {filtered && <Link className="button secondary" href="/admin/certificates">مسح التصفية</Link>}
     </form>

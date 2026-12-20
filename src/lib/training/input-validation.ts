@@ -64,7 +64,7 @@ export function validateTrainingInput(values: Record<string, string>, context: T
   const checkSlug = () => {
     required('slug', !context.creating);
     if ((!context.creating || value('slug')) && (value('slug').length > 120 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(value('slug')))) {
-      error('slug', 'استخدم حروفًا إنجليزية صغيرة وأرقامًا وشرطات بين الكلمات، حتى ١٢٠ حرفًا.');
+      error('slug', 'استخدم حروفًا إنجليزية صغيرة وأرقامًا وشرطات بين الكلمات، حتى 120 حرفًا.');
     }
   };
   const date = (key: string, label: string, mandatory = true): number | null => {
@@ -77,7 +77,7 @@ export function validateTrainingInput(values: Record<string, string>, context: T
     const original = originalDates && key in originalDates ? Reflect.get(originalDates, key) as string : undefined;
     const parsed = resolveMakkahInput(normalized, original);
     if (!parsed) {
-      error(key, 'أدخل تاريخًا ووقتًا صحيحين بتوقيت مكة، بين عامي ٢٠٠٠ و٢٢٠٠.');
+      error(key, 'أدخل تاريخًا ووقتًا صحيحين بتوقيت مكة، بين عامي 2000 و2200.');
       return null;
     }
     if (original && parsed === original) preservedDates.add(key);
@@ -166,8 +166,8 @@ export function validateTrainingInput(values: Record<string, string>, context: T
     if (!value('category_id') || category?.active === false) publishRequirement('category_id', 'اختر تصنيفًا مفعّلًا للدورة.', published);
     if (!value('audience')) publishRequirement('audience', 'حدد الفئة المستهدفة.', published);
     const outcomes = value('outcomes').split(/\r?\n/).map(item => item.trim()).filter(Boolean);
-    if (outcomes.length > 30) error('outcomes', 'الحد الأقصى ٣٠ مخرجًا؛ اكتب كل مخرج في سطر مستقل.');
-    if (outcomes.some(item => item.length > 500)) error('outcomes', 'اختصر كل مخرج تعلّم إلى ٥٠٠ حرف أو أقل.');
+    if (outcomes.length > 30) error('outcomes', 'الحد الأقصى 30 مخرجًا؛ اكتب كل مخرج في سطر مستقل.');
+    if (outcomes.some(item => item.length > 500)) error('outcomes', 'اختصر كل مخرج تعلّم إلى 500 حرف أو أقل.');
     if (!outcomes.length) publishRequirement('outcomes', 'أضف مخرج تعلّم واحدًا على الأقل.', published);
     for (const key of ['category_id', 'audience', 'outcomes']) required(key, published);
   }
@@ -239,12 +239,12 @@ export function validateTrainingInput(values: Record<string, string>, context: T
       bounds.capacity = { min: minimumCapacity, max: MAX_INTEGER, required: true };
       if (!/^\d+$/.test(capacity) || !Number.isSafeInteger(Number(capacity)) || Number(capacity) < minimumCapacity || Number(capacity) > MAX_INTEGER) {
         error('capacity', Number(capacity) > MAX_INTEGER ? 'عدد المقاعد يتجاوز الحد المسموح. أدخل عددًا أقل.'
-          : occupied ? `أدخل عدد مقاعد صحيحًا لا يقل عن ${occupied}؛ وهي المقاعد المشغولة حاليًا.` : 'أدخل عدد مقاعد صحيحًا لا يقل عن ١.');
+          : occupied ? `أدخل عدد مقاعد صحيحًا لا يقل عن ${occupied}؛ وهي المقاعد المشغولة حاليًا.` : 'أدخل عدد مقاعد صحيحًا لا يقل عن 1.');
       }
       bounds.price_sar = { min: 0, max: MAX_INTEGER / 100, required: true };
       bounds.attendance_percent = { min: 0, max: 100, required: true };
       if (decimalHundredths(value('price_sar')) === null) error('price_sar', 'أدخل سعرًا صحيحًا ضمن الحد المسموح، بمنزلتين عشريتين كحد أقصى. استخدم صفرًا للدورة المجانية.');
-      if (decimalHundredths(value('attendance_percent'), 10000) === null) error('attendance_percent', 'أدخل نسبة حضور من ٠ إلى ١٠٠، بمنزلتين عشريتين كحد أقصى.');
+      if (decimalHundredths(value('attendance_percent'), 10000) === null) error('attendance_percent', 'أدخل نسبة حضور من 0 إلى 100، بمنزلتين عشريتين كحد أقصى.');
       if (!['online', 'in_person'].includes(value('delivery_mode'))) error('delivery_mode', 'اختر التدريب عن بُعد أو الحضوري.');
       text('location', 'مقر التدريب', 0, 500);
       text('completion_requirements', 'شروط إكمال الدورة', 0, 4000);

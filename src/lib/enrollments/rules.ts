@@ -34,7 +34,7 @@ export function occupancyPercent(occupied: number, capacity: number): number | n
   return Math.round((1000 * occupied) / capacity) / 10;
 }
 
-const digits = (n: number) => n.toLocaleString('ar-SA');
+const digits = (n: number) => n.toLocaleString('ar-SA-u-nu-latn');
 function unit(n: number, one: string, two: string, few: string, many: string): string {
   if (n === 1) return one;
   if (n === 2) return two;
@@ -44,7 +44,7 @@ const days = (n: number) => unit(n, 'يوم', 'يومين', 'أيام', 'يوم�
 const hours = (n: number) => unit(n, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
 const minutes = (n: number) => unit(n, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة');
 
-/** «يومين و٥ ساعات»: the two largest non-zero units, rounded down to the minute; «أقل من دقيقة» below one minute. */
+/** «يومين و5 ساعات»: the two largest non-zero units, rounded down to the minute; «أقل من دقيقة» below one minute. */
 export function formatRemaining(ms: number): string {
   const total = Math.floor(Math.max(0, ms) / 60000);
   if (total < 1) return 'أقل من دقيقة';

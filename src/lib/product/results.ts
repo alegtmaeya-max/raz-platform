@@ -1,9 +1,9 @@
+import { formatNumber, formatPercent } from '@/lib/format/locale';
 import { csvCell } from './report';
 
-/** One numeral format for the platform's reports: Arabic-Indic digits (ar-SA), so a score reads the same in every table, card and file. */
-export const numberAr = (value: number | null | undefined, maximumFractionDigits = 2): string =>
-  value === null || value === undefined || !Number.isFinite(Number(value)) ? '—' : new Intl.NumberFormat('ar-SA', { maximumFractionDigits }).format(Number(value));
-export const percentAr = (value: number | null | undefined) => value === null || value === undefined ? '—' : `${numberAr(value, 1)}٪`;
+/** The platform's one numeral format (format/locale.ts): Western digits 0–9, so a score reads the same in every table, card and file. */
+export const numberAr = (value: number | null | undefined, maximumFractionDigits = 2): string => formatNumber(value, maximumFractionDigits);
+export const percentAr = (value: number | null | undefined) => formatPercent(value, 1);
 
 export type ResultKind = 'assignment' | 'assessment' | 'feedback';
 export type ResultCell = { status: string; attempts: number; last_at?: string | null; score?: number | null; full?: number | null; passed?: boolean | null; submission_id?: string };
@@ -63,7 +63,7 @@ export function resultsCsv(results: ActivityResults): string {
 }
 export function matrixCsv(matrix: LearningMatrix): string {
   return lines([
-    ['اسم المتدرب', 'نسبة الحضور ٪', ...matrix.items.flatMap(item => [`${item.title} — الحالة`, `${item.title} — الدرجة من ${item.full}`])],
+    ['اسم المتدرب', 'نسبة الحضور %', ...matrix.items.flatMap(item => [`${item.title} — الحالة`, `${item.title} — الدرجة من ${item.full}`])],
     ...matrix.rows.map(row => [row.full_name, row.attendance_percent ?? '', ...matrix.items.flatMap(item => {
       const cell = row.cells[item.id];
       return [STATUS_LABELS[cell?.status ?? ''] ?? '', cell?.score ?? ''];

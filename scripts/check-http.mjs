@@ -41,7 +41,7 @@ try {
       assert.equal(response.status, expectedStatus, path);
       if (location) assert.equal(response.headers.get('location'), location, path);
     }
-    if (location) assert.doesNotMatch(body, /معرف الحساب:|أحدث ١٠٠ إجراء|تعديل الصلاحيات|إنشاء تصنيف|إضافة دفعة|سبب الإجراء/, `${path}: private page content`);
+    if (location) assert.doesNotMatch(body, /معرف الحساب:|أحدث 100 إجراء|تعديل الصلاحيات|إنشاء تصنيف|إضافة دفعة|سبب الإجراء/, `${path}: private page content`);
     if (documentPages.has(path)) {
       assert.match(body, /<html[^>]*lang="ar"[^>]*dir="rtl"/i, `${path}: Arabic RTL document`);
       assert.match(body, /<meta[^>]*name="viewport"[^>]*content="width=device-width, initial-scale=1"/i, `${path}: responsive viewport`);

@@ -14,7 +14,7 @@ function refresh(offering: string) {
 function failure(error: { code?: string; message?: string }): ProductResult {
   const message = error.message ?? '';
   if (error.code === '42501') return { error: 'هذا الإجراء متاح للمدرب المسند إلى هذه الدفعة فقط.' };
-  if (message.includes('cannot start yet')) return { error: 'لم يحن وقت البدء بعد. يتاح الزر قبل موعد الجلسة بـ ١٥ دقيقة.' };
+  if (message.includes('cannot start yet')) return { error: 'لم يحن وقت البدء بعد. يتاح الزر قبل موعد الجلسة بـ 15 دقيقة.' };
   if (message.includes('time has passed')) return { error: 'انتهى وقت الجلسة، فلا يمكن بدؤها الآن. تواصل مع الإدارة لتسجيل التقديم.' };
   if (message.includes('already started')) return { error: 'بدأت هذه الجلسة بالفعل.' };
   if (message.includes('already ended')) return { error: 'انتهت هذه الجلسة بالفعل. تصحيح السجل من الإدارة فقط.' };
@@ -45,7 +45,7 @@ export async function endSession(_: ProductResult, form: FormData): Promise<Prod
   const { db } = await requireStaff('trainer.portal');
   const target = ids(form), note = text(form, 'note');
   if (!target) return { error: 'تعذر تحديد الجلسة.' };
-  if (note.length > 300) return { error: 'ملاحظة الإنهاء المبكر أقصاها ٣٠٠ حرف.' };
+  if (note.length > 300) return { error: 'ملاحظة الإنهاء المبكر أقصاها 300 حرف.' };
   const { data, error } = await db.rpc('session_end', { target_session: target.session, confirm_early: form.get('confirm_early') === 'on', note: note || null });
   if (error) return failure(error);
   refresh(target.offering);

@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { formatMakkahDate } from '@/lib/catalog-data';
+import { formatCertificateDate } from '@/lib/catalog-data';
 import { formatCertificateCode } from '@/lib/product/certificates';
 import { assetUrl, bodyLines, templateValueMap, type TemplateContent } from '@/lib/product/certificate-template';
 
@@ -29,10 +29,10 @@ export function CertificateSheet({ data }: { data: CertificateSheetData }) {
       <p className="certificate-name">{data.learnerName}</p>
       <p>قد أتمّ متطلبات الدورة التدريبية</p>
       <p className="certificate-course">{data.courseTitle}</p>
-      <p>المنعقدة من {formatMakkahDate(data.startsAt)} إلى {formatMakkahDate(data.endsAt)}</p>
+      <p>المنعقدة من {formatCertificateDate(data.startsAt)} إلى {formatCertificateDate(data.endsAt)}</p>
     </div>
     <footer>
-      <div><p>تاريخ الإصدار: {formatMakkahDate(data.issuedAt)}</p>{data.number && <p>رقم الشهادة: <code dir="ltr">{data.number}</code></p>}<p>رمز التحقق: <code dir="ltr">{formatCertificateCode(data.code)}</code></p></div>
+      <div><p>تاريخ الإصدار: {formatCertificateDate(data.issuedAt)}</p>{data.number && <p>رقم الشهادة: <code dir="ltr">{data.number}</code></p>}<p>رمز التحقق: <code dir="ltr">{formatCertificateCode(data.code)}</code></p></div>
       <Qr qr={data.qr} preview={data.preview} />
     </footer>
   </article>;
@@ -53,7 +53,7 @@ export function CertificateSheet({ data }: { data: CertificateSheetData }) {
       {s.asset_id ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={assetUrl(s.asset_id)} alt="" width={160} height={64} /> : <span className="certificate-signature-space" />}
       <strong>{s.name}</strong><span>{s.title}</span></li>)}</ul>}
     <footer>
-      <div><p>تاريخ الإصدار: {formatMakkahDate(data.issuedAt)}</p>{data.number && <p>رقم الشهادة: <code dir="ltr">{data.number}</code></p>}<p>رمز التحقق: <code dir="ltr">{formatCertificateCode(data.code)}</code></p></div>
+      <div><p>تاريخ الإصدار: {formatCertificateDate(data.issuedAt)}</p>{data.number && <p>رقم الشهادة: <code dir="ltr">{data.number}</code></p>}<p>رمز التحقق: <code dir="ltr">{formatCertificateCode(data.code)}</code></p></div>
       <Qr qr={data.qr} preview={data.preview} />
     </footer>
   </article>;

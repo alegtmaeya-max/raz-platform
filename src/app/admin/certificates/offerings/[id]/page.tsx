@@ -42,7 +42,7 @@ export default async function CertificateOfferingPage({ params }: { params: Prom
       <h2 id="print-heading">ملف طباعة للشهادات الصادرة</h2>
       <p className="hint">ملف PDF واحد لكل 50 شهادة، صفحة لكل شهادة، جاهز للطباعة. الشهادات الملغاة لا تدخل فيه. يُسجَّل كل تنزيل في سجل الإجراءات.</p>
       <ul className="print-files">{Array.from({ length: Math.min(200, Math.ceil((data.issued ?? 0) / 50)) }, (_, i) => <li key={i}>
-        <a className="button secondary" href={`/admin/certificates/pdf?offering=${id}&part=${i + 1}`}>{`الجزء ${(i + 1).toLocaleString('ar-SA')}`}</a></li>)}</ul>
+        <a className="button secondary" href={`/admin/certificates/pdf?offering=${id}&part=${i + 1}`}>{`الجزء ${(i + 1).toLocaleString('ar-SA-u-nu-latn')}`}</a></li>)}</ul>
     </section>}
     <CertificatesAdmin offering={id} />
   </>;

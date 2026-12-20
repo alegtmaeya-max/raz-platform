@@ -12,7 +12,7 @@ import './home.css';
 export const dynamic = 'force-dynamic';
 
 const n = digits;
-const dateFormat = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { timeZone: 'Asia/Riyadh', ...options });
+const dateFormat = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', ...options });
 function greeting(now: Date) {
   const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Riyadh', hour: 'numeric', hourCycle: 'h23' }).format(now));
   return hour < 12 ? 'صباح الخير' : 'مساء الخير';
@@ -74,16 +74,16 @@ export default async function WorkspaceHome() {
   if (reg) {
     cards.push(<Stat key="active" label="المتدربون النشطون" value={n(reg.active_learners.value)} sub={`${n(reg.active_learners.new_this_week)} جدد هذا الأسبوع`} href="/admin/learners" />);
     cards.push(<Stat key="week" label="التسجيلات هذا الأسبوع" value={n(reg.registrations.this_week)} delta={deltaOf(reg.registrations.this_week, reg.registrations.previous_week, 'الأسبوع السابق')} href="/admin/enrollments" />);
-    cards.push(<Stat key="open" label="دفعات مفتوحة للتسجيل" value={n(reg.seats.open)} sub={`${n(reg.seats.closing_72h)} تغلق خلال ٧٢ ساعة`} href="/admin/enrollments?quick=open" />);
+    cards.push(<Stat key="open" label="دفعات مفتوحة للتسجيل" value={n(reg.seats.open)} sub={`${n(reg.seats.closing_72h)} تغلق خلال 72 ساعة`} href="/admin/enrollments?quick=open" />);
     cards.push(<Stat key="seats" label="الإشغال المرجّح" value={percentText(reg.seats.percent)} sub={reg.seats.capacity > 0 ? `${n(reg.seats.occupied)} من ${count(reg.seats.capacity, 'seat')}` : 'لا مقاعد في دفعات جارية أو قادمة'} href="/admin/enrollments" />);
   }
   if (metrics?.sessions_today) cards.push(<Stat key="today" label="جلسات اليوم" value={n(metrics.sessions_today.count)} sub={metrics.sessions_today.next_at ? `التالية الساعة ${time(metrics.sessions_today.next_at)}` : metrics.sessions_today.count ? 'انتهت جلسات اليوم' : 'لا جلسات اليوم'} href="#schedule" />);
   if (attention && can('learning.manage')) cards.push(<Stat key="grading" label="واجبات بانتظار التصحيح" value={n(gradingTotal)} sub={gradingTotal ? `${since(oldestGrading)}، في ${count(attention.grading_offerings ?? grading.length, 'offering')}` : 'لا واجبات معلّقة'} href="#attention" />);
   if (attention?.support && can('support.reply') && product) cards.push(<Stat key="support" label="رسائل بانتظار الرد" value={n(attention.support.waiting)} sub={attention.support.waiting ? since(attention.support.oldest) : 'لا رسائل معلّقة'} href="/admin/support" />);
-  if (certificates) cards.push(<Stat key="certificates" label="شهادات صدرت" value={n(certificates.this_period)} sub="آخر ٣٠ يومًا" delta={deltaOf(certificates.this_period, certificates.previous_period, '٣٠ يومًا السابقة')} href="/admin/certificates" />);
+  if (certificates) cards.push(<Stat key="certificates" label="شهادات صدرت" value={n(certificates.this_period)} sub="آخر 30 يومًا" delta={deltaOf(certificates.this_period, certificates.previous_period, '30 يومًا السابقة')} href="/admin/certificates" />);
   if (reg) cards.push(<Stat key="completion" label="نسبة الإتمام" value={percentText(reg.completion.percent)}
-    delta={deltaOf(reg.completion.percent, reg.completion.previous_percent, '٣٠ يومًا السابقة', 'نقطة')}
-    sub={reg.completion.evaluated ? `صدرت شهادات لـ ${n(reg.completion.issued)} منهم، من دفعات انتهت في آخر ٣٠ يومًا${reg.completion.truncated ? `، محسوبة على أحدث ${n(reg.completion.evaluated)} تسجيل` : ''}` : 'لا دفعات انتهت في آخر ٣٠ يومًا'} />);
+    delta={deltaOf(reg.completion.percent, reg.completion.previous_percent, '30 يومًا السابقة', 'نقطة')}
+    sub={reg.completion.evaluated ? `صدرت شهادات لـ ${n(reg.completion.issued)} منهم، من دفعات انتهت في آخر 30 يومًا${reg.completion.truncated ? `، محسوبة على أحدث ${n(reg.completion.evaluated)} تسجيل` : ''}` : 'لا دفعات انتهت في آخر 30 يومًا'} />);
 
   const hasAttention = undeliveredTotal + gradingTotal + readyTotal + profiles + drafts + lowFill.length + incomplete.length + startingOpen.length > 0 && Boolean(attention || alerts || metrics?.training);
   // The panel belongs to the people who can act on it; a trainer-only account sees its own waiting work in the trainer block instead.
@@ -100,11 +100,11 @@ export default async function WorkspaceHome() {
     {readyCertificates.map(item => <li key={item.offering_id}><Link href={`/admin/training/offerings/${item.offering_id}?tab=certificates`}>{item.course_title}</Link><small>{count(item.ready, 'certificate')} جاهزة، انتهت {makkahDate(item.ends_at)}</small></li>)}</Group>);
   if (can('training.manage') && profiles > 0) groups.push(<Group key="profiles" tone="warning" title={profiles === 1 ? 'طلب تعديل ملف مدرب بانتظار الاعتماد' : 'طلبات تعديل ملفات مدربين بانتظار الاعتماد'} total={profiles} hint="لا يتغير ما يراه المتدربون إلا بعد اعتمادك" href="/admin/training/trainers" cta="مراجعة الكل" />);
   if (can('training.manage') && drafts > 0) groups.push(<Group key="drafts" tone="warning" title={drafts === 1 ? 'دورة لم تُنشر بعد' : 'دورات لم تُنشر بعد'} total={drafts} hint="أكمل خطواتها لتظهر للمتدربين" href="/admin/training/courses?status=draft" cta="مراجعة الكل" />);
-  if (lowFill.length) groups.push(<Group key="low" tone="warning" title="دفعات تغلق خلال ٤٨ ساعة وإشغالها أقل من ٥٠٪" total={lowFill.length}>
+  if (lowFill.length) groups.push(<Group key="low" tone="warning" title="دفعات تغلق خلال 48 ساعة وإشغالها أقل من 50%" total={lowFill.length}>
     {lowFill.map(item => <li key={item.offering_id}><Link href={`/admin/training/offerings/${item.offering_id}`}>{item.course_title}</Link><small>{n(item.occupied)} من {count(item.capacity, 'seat')}، يغلق {makkahDate(item.closes_at)}</small></li>)}</Group>);
   if (incomplete.length) groups.push(<Group key="incomplete" tone="warning" title="دفعات منشورة تنقصها بيانات" total={incomplete.length}>
     {incomplete.map(item => <li key={item.offering_id}><Link href={`/admin/training/offerings/${item.offering_id}`}>{item.course_title}</Link><small>{[item.no_trainer && 'بلا مدرب', item.no_sessions && 'بلا جلسات'].filter(Boolean).join('، ')}، تبدأ {makkahDate(item.starts_at)}</small></li>)}</Group>);
-  if (startingOpen.length) groups.push(<Group key="starting" tone="info" title="دفعات تبدأ خلال ٤٨ ساعة والتسجيل فيها مفتوح" total={startingOpen.length}>
+  if (startingOpen.length) groups.push(<Group key="starting" tone="info" title="دفعات تبدأ خلال 48 ساعة والتسجيل فيها مفتوح" total={startingOpen.length}>
     {startingOpen.map(item => <li key={item.offering_id}><Link href={`/admin/training/offerings/${item.offering_id}`}>{item.course_title}</Link><small>{n(item.occupied)} من {count(item.capacity, 'seat')}، تبدأ {makkahDate(item.starts_at)}</small></li>)}</Group>);
 
   const buckets = { today: [] as typeof sessions, tomorrow: [] as typeof sessions, later: [] as typeof sessions };
@@ -144,7 +144,7 @@ export default async function WorkspaceHome() {
       <div className="home-section-heading"><h2 id="trainer-heading">مساحة المدرب</h2><Link href="/trainer">بوابة المدرب ←</Link></div>
       <ul className="home-stats-grid compact">
         <Stat label="دفعاتي الجارية" value={n(trainerBlock.running)} sub={`من ${count(trainerBlock.assigned, 'offering')} مسندة إليك`} href="/trainer" />
-        <Stat label="جلساتي القادمة" value={n(trainerBlock.sessions_7d)} sub="خلال ٧ أيام" />
+        <Stat label="جلساتي القادمة" value={n(trainerBlock.sessions_7d)} sub="خلال 7 أيام" />
         <Stat label="واجبات بانتظار تصحيحي" value={n(trainerBlock.grading.count)} sub={trainerBlock.grading.count ? since(trainerBlock.grading.oldest) : 'لا واجبات معلّقة'} href="/trainer" />
         <Stat label="متوسط حضور متدربيّ" value={percentText(trainerBlock.attendance_percent)} sub={trainerBlock.attendance_percent == null ? 'لا جلسات منفّذة بعد' : 'في الدفعات التي بدأت'} />
       </ul></section>}

@@ -9,8 +9,8 @@ export function WeeklyChart({ weeks }: { weeks: WeekPoint[] }) {
   const total = weeks.reduce((sum, week) => sum + week.count, 0);
   const last = weeks[weeks.length - 1], first = weeks[0];
   return <figure className="home-chart">
-    <figcaption><strong>التسجيلات في آخر ١٢ أسبوعًا</strong><span>{digits(total)} تسجيلًا، وأعلى أسبوع {digits(peak)}</span></figcaption>
-    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`رسم أعمدة: ${digits(total)} تسجيلًا في آخر ١٢ أسبوعًا، الأسبوع الأخير ${digits(last.count)}. التفاصيل في الجدول التالي.`}>
+    <figcaption><strong>التسجيلات في آخر 12 أسبوعًا</strong><span>{digits(total)} تسجيلًا، وأعلى أسبوع {digits(peak)}</span></figcaption>
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={`رسم أعمدة: ${digits(total)} تسجيلًا في آخر 12 أسبوعًا، الأسبوع الأخير ${digits(last.count)}. التفاصيل في الجدول التالي.`}>
       <line x1="0" x2={W} y1={H} y2={H} className="home-chart-base" />
       {bars.map((bar, index) => <rect key={index} x={bar.x} y={bar.y} width={bar.width} height={bar.height} rx="3" className={index === bars.length - 1 ? 'home-chart-bar latest' : 'home-chart-bar'} />)}
     </svg>

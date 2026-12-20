@@ -1,5 +1,5 @@
 'use server';
-// Delete / archive / restore for every entity (package 11ج-٢). The database decides: this layer fetches the preview, then confirms with the
+// Delete / archive / restore for every entity (package 11ج-2). The database decides: this layer fetches the preview, then confirms with the
 // version the dialog showed, so a record changed in between is refused instead of silently deleted.
 import { revalidatePath } from 'next/cache';
 import { readAccess } from '@/lib/access/server';

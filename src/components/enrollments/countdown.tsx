@@ -5,7 +5,7 @@ import { registrationLine, type StateInput } from '@/lib/enrollments/rules';
 type Props = Omit<StateInput, 'now'> & { serverNow: string };
 
 /**
- * The registration line («يُغلق بعد يومين و٥ ساعات»). The first paint uses the server's clock; afterwards the browser only measures elapsed time
+ * The registration line («يُغلق بعد يومين و5 ساعات»). The first paint uses the server's clock; afterwards the browser only measures elapsed time
  * from that moment (so a wrong device clock cannot change what is shown) and refreshes every minute.
  */
 export function RegistrationCountdown(props: Props) {

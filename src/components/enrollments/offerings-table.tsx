@@ -12,7 +12,7 @@ import { RowActions } from '@/components/ui/row-actions';
 import { RegistrationCountdown } from './countdown';
 import './enrollments.css';
 
-const pct = (value: number | null) => (value === null ? '—' : `${value.toLocaleString('ar-SA', { maximumFractionDigits: 1 })}٪`);
+const pct = (value: number | null) => (value === null ? '—' : `${value.toLocaleString('ar-SA-u-nu-latn', { maximumFractionDigits: 1 })}%`);
 const REGISTRATION_TONE: Record<string, BadgeTone> = { open: 'success', full: 'info', not_open: 'warning', closed: 'neutral', unpublished: 'neutral' };
 
 export function OccupancyBar({ percent, label }: { percent: number | null; label: string }) {

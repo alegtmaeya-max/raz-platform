@@ -56,7 +56,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
     <section className="panel"><h2>الدورات والحضور والشهادات</h2>
       {detail.enrollments.length ? <div className="user-table">{detail.enrollments.map((e) => <article key={e.enrollment_id}>
         <strong>{e.course_title}</strong><span>{makkahDate(e.starts_at)}</span><span>{ENROLLMENT[e.status] ?? e.status}</span>
-        <span>{e.attendance_percent === null ? 'لا حضور مسجّل' : `الحضور ${e.attendance_percent.toLocaleString('ar-SA')}٪`}</span>
+        <span>{e.attendance_percent === null ? 'لا حضور مسجّل' : `الحضور ${e.attendance_percent.toLocaleString('ar-SA-u-nu-latn')}%`}</span>
         <span>{e.certificate_status === 'issued' ? 'شهادة صادرة' : e.certificate_status === 'revoked' ? 'شهادة ملغاة' : 'بلا شهادة'}</span></article>)}</div>
         : <p className="hint">لا توجد تسجيلات لهذا الحساب.</p>}</section>
   </>;

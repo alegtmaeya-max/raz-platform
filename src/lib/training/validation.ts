@@ -93,7 +93,7 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
     if (entity === 'trainer') Object.assign(payload, { display_name: bounded(form, 'display_name', 2, 160), bio: bounded(form, 'bio', 0, 4000), specialty: bounded(form, 'specialty', 0, 300), user_id: uuid(form, 'user_id', true), active: boolean(form, 'active') });
     if (entity === 'course') {
       const outcomes = bounded(form, 'outcomes', 0, 10000).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-      if (outcomes.length > 30 || outcomes.some(x => x.length > 500)) throw new Error('أدخل حتى ٣٠ مخرجًا، بحد أقصى ٥٠٠ حرف لكل مخرج.');
+      if (outcomes.length > 30 || outcomes.some(x => x.length > 500)) throw new Error('أدخل حتى 30 مخرجًا، بحد أقصى 500 حرف لكل مخرج.');
       Object.assign(payload, { slug: slug(form, 'course', !id), title: bounded(form, 'title', 3, 180), summary: bounded(form, 'summary', 10, 2000), outcomes, audience: bounded(form, 'audience', 0, 2000), prerequisites: bounded(form, 'prerequisites', 0, 2000), category_id: uuid(form, 'category_id', true) });
     }
     if (entity === 'offering' || entity === 'session') {
@@ -104,7 +104,7 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
     if (entity === 'offering') {
       const price_halalas = decimalHundredths(stringValue(form, 'price_sar'));
       const attendance_threshold_bps = decimalHundredths(stringValue(form, 'attendance_percent'), 10000);
-      if (price_halalas === null || attendance_threshold_bps === null) throw new Error('أدخل سعرًا غير سالب ونسبة حضور من ٠ إلى ١٠٠، بمنزلتين عشريتين كحد أقصى.');
+      if (price_halalas === null || attendance_threshold_bps === null) throw new Error('أدخل سعرًا غير سالب ونسبة حضور من 0 إلى 100، بمنزلتين عشريتين كحد أقصى.');
       const delivery_mode = stringValue(form, 'delivery_mode');
       if (!['online', 'in_person'].includes(delivery_mode)) throw new Error('اختر طريقة تقديم الدورة.');
       // «Open when saved» (new offerings only) and «close when the batch starts» are decided here, on the server, so a stale or hand-built form cannot leave the closing date behind the start.

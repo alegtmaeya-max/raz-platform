@@ -30,7 +30,7 @@ export default async function CertificateTemplatesPage({ searchParams }: { searc
   const template = read.data, summary = overview.data;
   const courseTitle = course ? filters.data.courses.find((c) => c.id === course)?.title ?? null : null;
   const initial = template.latest?.content ?? (course ? template.default_in_force?.content : null) ?? BUILT_IN_TEMPLATE;
-  const number = (n: number) => n.toLocaleString('ar-SA');
+  const number = (n: number) => n.toLocaleString('ar-SA-u-nu-latn');
   const inForce = template.in_force
     ? `النسخة المعتمدة الآن: ${number(template.in_force.version)} (${formatMakkahDate(template.in_force.created_at)})`
     : course ? (template.default_in_force ? `لا قالب خاص بهذه الدورة؛ يُستعمل القالب الافتراضي (النسخة ${number(template.default_in_force.version)}).` : 'لا قالب معتمد؛ تصدر الشهادات بالنموذج الداخلي المؤقت.')

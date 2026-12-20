@@ -8,11 +8,12 @@ import { publishLegalDocument, saveLegalDraft } from '@/lib/legal/actions';
 import { ActionForm } from '@/components/product/action-form';
 import { LegalText } from '@/components/legal/legal-text';
 import '@/components/product/product.css';
+import { formatDateTime } from '@/lib/format/locale';
 
 export const metadata = { title: 'النصوص القانونية' };
 export const dynamic = 'force-dynamic';
-const dateFormat = new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' });
-const number = (n: number) => new Intl.NumberFormat('ar-SA').format(n);
+const dateFormat = { format: formatDateTime };
+const number = (n: number) => new Intl.NumberFormat('ar-SA-u-nu-latn').format(n);
 
 export default async function LegalAdmin() {
   const { db, context } = await requireStaff();

@@ -30,7 +30,7 @@ export function CertificateHelp() {
 export function Pager({ page, pageSize, total, href }: { page: number; pageSize: number; total: number; href: (page: number) => string }) {
   const last = Math.max(1, Math.ceil(total / pageSize));
   if (last <= 1) return null;
-  const number = (n: number) => n.toLocaleString('ar-SA');
+  const number = (n: number) => n.toLocaleString('ar-SA-u-nu-latn');
   return <nav className="actions" aria-label="الصفحات">
     {page > 1 && <Link className="button secondary" href={href(page - 1)}>السابق</Link>}
     <span className="hint">صفحة {number(page)} من {number(last)}</span>

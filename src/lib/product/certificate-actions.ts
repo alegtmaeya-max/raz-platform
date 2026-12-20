@@ -49,9 +49,9 @@ export async function issueAllCertificates(_: ProductResult, form: FormData): Pr
   if (error || !isBulkIssueResult(data)) return failure(error?.code);
   revalidatePath(`/admin/operations/${offering}`); revalidatePath(`/admin/training/offerings/${offering}`);
   revalidatePath('/my-courses/certificates'); revalidatePath('/admin/certificates', 'layout');
-  const parts = [data.issued ? `صدرت ${data.issued.toLocaleString('ar-SA')} شهادة.` : 'لا يوجد مؤهلون بلا شهادة في هذه الدفعة.'];
+  const parts = [data.issued ? `صدرت ${data.issued.toLocaleString('ar-SA-u-nu-latn')} شهادة.` : 'لا يوجد مؤهلون بلا شهادة في هذه الدفعة.'];
   if (data.skipped_self) parts.push('تُركت شهادتك أنت: لا يصدر الموظف شهادة لنفسه.');
-  if (data.failed) parts.push(`تعذّر إصدار ${data.failed.toLocaleString('ar-SA')} شهادة؛ افتح الجدول وأصدرها فرديًا.`);
+  if (data.failed) parts.push(`تعذّر إصدار ${data.failed.toLocaleString('ar-SA-u-nu-latn')} شهادة؛ افتح الجدول وأصدرها فرديًا.`);
   if (data.more) parts.push('بقي مؤهلون آخرون؛ كرّر الإصدار الجماعي.');
   return { message: parts.join(' ') };
 }

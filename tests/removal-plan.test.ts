@@ -16,7 +16,7 @@ test('a malformed plan is rejected, so the dialog never invents what will happen
 test('delete: says it is final, lists what goes with it, and the confirm button is the danger one', () => {
   const d = describePlan(plan({ will_remove: [{ key: 'offerings', count: 2 }, { key: 'sessions', count: 5 }] }));
   assert.equal(d.confirm?.variant, 'danger'); assert.equal(d.confirm?.label, 'حذف نهائي');
-  assert.match(d.lead, /نهائيًا/); assert.match(d.effects[0], /دفعتان/); assert.match(d.effects[0], /٥ جلسات/);
+  assert.match(d.lead, /نهائيًا/); assert.match(d.effects[0], /دفعتان/); assert.match(d.effects[0], /5 جلسات/);
 });
 
 test('archive: explains why, what is archived together, and offers the secondary button', () => {
@@ -34,12 +34,12 @@ test('refusal: no confirm button, and the reason is stated', () => {
 
 test('close: the learners keep what they submitted', () => {
   const d = describePlan(plan({ entity: 'assignment', action: 'close', blockers: [{ key: 'submissions', count: 4 }] }));
-  assert.match(d.lead, /ما سلّمه المتدربون/); assert.equal(d.confirm?.label, 'إغلاق'); assert.deepEqual(d.because, ['٤ تسليم']);
+  assert.match(d.lead, /ما سلّمه المتدربون/); assert.equal(d.confirm?.label, 'إغلاق'); assert.deepEqual(d.because, ['4 تسليم']);
 });
 
 test('accounts: a blocker found automatically in any table is worded, and an unknown table still shows a count', () => {
-  assert.equal(itemLabel({ key: 'public.enrollments.learner_id', count: 12 }), '١٢ من تسجيلات');
-  assert.equal(itemLabel({ key: 'private.future_feature.user_id', count: 2 }), '٢ سجل مرتبط');
+  assert.equal(itemLabel({ key: 'public.enrollments.learner_id', count: 12 }), '12 من تسجيلات');
+  assert.equal(itemLabel({ key: 'private.future_feature.user_id', count: 2 }), '2 سجل مرتبط');
   const d = describePlan(plan({ entity: 'user', action: 'archive', blockers: [{ key: 'public.enrollments.learner_id', count: 1 }] }));
   assert.match(d.lead, /اسمه في السجلات والشهادات/);
 });

@@ -30,6 +30,6 @@ export async function saveCertificateTemplate(_: ProductResult, form: FormData):
   if (error || !data || typeof data.version !== 'number') return failure(error);
   revalidatePath('/admin/certificates/templates');
   return { message: operation === 'approve'
-    ? `اعتُمدت النسخة ${data.version.toLocaleString('ar-SA')}. تُستعمل للشهادات التي تصدر من الآن، ولا تتغير الشهادات الصادرة.`
-    : `حُفظت النسخة ${data.version.toLocaleString('ar-SA')} كمسودة ولن تُستعمل في الإصدار حتى تُعتمد.` };
+    ? `اعتُمدت النسخة ${data.version.toLocaleString('ar-SA-u-nu-latn')}. تُستعمل للشهادات التي تصدر من الآن، ولا تتغير الشهادات الصادرة.`
+    : `حُفظت النسخة ${data.version.toLocaleString('ar-SA-u-nu-latn')} كمسودة ولن تُستعمل في الإصدار حتى تُعتمد.` };
 }

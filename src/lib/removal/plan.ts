@@ -1,4 +1,4 @@
-// The plan returned by every x_delete_preview function (package 11ج-١), turned into the sentences of the confirmation dialog.
+// The plan returned by every x_delete_preview function (package 11ج-1), turned into the sentences of the confirmation dialog.
 // The database decides what happens; this file only words it. Keys are stable tokens, so an unknown key is shown generically
 // instead of being hidden.
 import { count, type NOUNS } from '@/lib/format/plural';
@@ -23,23 +23,23 @@ export function parsePlan(value: unknown): RemovalPlan | null {
 
 type Noun = keyof typeof NOUNS;
 const nounOf: Record<string, Noun> = { courses: 'course', offerings: 'offering', enrollments: 'enrollment', sessions: 'session', offerings_not_deletable: 'offering' };
-/** «٣ دورات» for the kinds that have an Arabic count form, a plain phrase for the rest. */
+/** «3 دورات» for the kinds that have an Arabic count form, a plain phrase for the rest. */
 const PHRASES: Record<string, (n: number) => string> = {
   // what keeps a record from being deleted
   courses: (n) => `مرتبط بـ${count(n, 'course')}`,
-  attendance: (n) => `${n.toLocaleString('ar-SA')} سجل حضور`,
-  deliveries: (n) => `${n.toLocaleString('ar-SA')} سجل تنفيذ جلسات`,
+  attendance: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} سجل حضور`,
+  deliveries: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} سجل تنفيذ جلسات`,
   enrollments: (n) => `${count(n, 'enrollment')}`,
   live_status: () => 'منشورة حاليًا (تُؤرشف أولًا)',
-  materials: (n) => `${n.toLocaleString('ar-SA')} مادة تدريبية`,
-  files: (n) => `${n.toLocaleString('ar-SA')} ملف`,
+  materials: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} مادة تدريبية`,
+  files: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} ملف`,
   certificate_settings: () => 'إعدادات شهادة محفوظة',
   offerings_not_deletable: (n) => `${count(n, 'offering')} مرتبطة ببيانات`,
   course_published: () => 'الدورة منشورة',
-  submissions: (n) => `${n.toLocaleString('ar-SA')} تسليم`,
-  drafts: (n) => `${n.toLocaleString('ar-SA')} مسودة تسليم`,
-  responses: (n) => `${n.toLocaleString('ar-SA')} رد`,
-  attempts: (n) => `${n.toLocaleString('ar-SA')} محاولة`,
+  submissions: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} تسليم`,
+  drafts: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} مسودة تسليم`,
+  responses: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} رد`,
+  attempts: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} محاولة`,
   // why nothing may happen at all
   published_courses: (n) => `${count(n, 'course')} منشورة في هذا التصنيف`,
   already_archived: () => 'مؤرشف بالفعل',
@@ -51,18 +51,18 @@ const PHRASES: Record<string, (n: number) => string> = {
   running_with_learners: (n) => `${count(n, 'offering')} جارية فيها متدربون`,
   self: () => 'حسابك أنت',
   // what goes with a deleted record
-  meeting_links: (n) => `${n.toLocaleString('ar-SA')} رابط لقاء`,
+  meeting_links: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} رابط لقاء`,
   sessions: (n) => `${count(n, 'session')}`,
-  trainer_assignments: (n) => `${n.toLocaleString('ar-SA')} إسناد مدرب`,
-  trainer_grants: (n) => `${n.toLocaleString('ar-SA')} صلاحية مدرب`,
-  terms_versions: (n) => `${n.toLocaleString('ar-SA')} نسخة شروط`,
-  assignments: (n) => `${n.toLocaleString('ar-SA')} واجب`,
-  assessments: (n) => `${n.toLocaleString('ar-SA')} اختبار`,
-  feedback_forms: (n) => `${n.toLocaleString('ar-SA')} استبيان`,
+  trainer_assignments: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} إسناد مدرب`,
+  trainer_grants: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} صلاحية مدرب`,
+  terms_versions: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} نسخة شروط`,
+  assignments: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} واجب`,
+  assessments: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} اختبار`,
+  feedback_forms: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} استبيان`,
   offerings: (n) => `${count(n, 'offering')}`,
   course: () => 'الدورة نفسها',
   legal_acceptances: () => 'سجل موافقته على الشروط عند التسجيل',
-  notifications: (n) => `${n.toLocaleString('ar-SA')} إشعار`,
+  notifications: (n) => `${n.toLocaleString('ar-SA-u-nu-latn')} إشعار`,
   revoked_sessions: () => 'سجلات الجلسات المنتهية',
 };
 /** Account blockers are table.column names found automatically; the common tables get a plain name. */
@@ -75,13 +75,13 @@ export function itemLabel(item: PlanItem): string {
   const phrase = PHRASES[item.key];
   if (phrase) return phrase(item.count);
   const table = item.key.split('.').slice(0, 2).join('.');
-  if (ACCOUNT_TABLES[table]) return `${item.count.toLocaleString('ar-SA')} من ${ACCOUNT_TABLES[table]}`;
-  return `${item.count.toLocaleString('ar-SA')} سجل مرتبط`;
+  if (ACCOUNT_TABLES[table]) return `${item.count.toLocaleString('ar-SA-u-nu-latn')} من ${ACCOUNT_TABLES[table]}`;
+  return `${item.count.toLocaleString('ar-SA-u-nu-latn')} سجل مرتبط`;
 }
 // Account blockers collapse to the three biggest groups so the dialog stays short.
 function labels(items: PlanItem[], max = 4): string[] {
   const out = items.slice(0, max).map(itemLabel);
-  return items.length > max ? [...out, `و${(items.length - max).toLocaleString('ar-SA')} أنواع أخرى`] : out;
+  return items.length > max ? [...out, `و${(items.length - max).toLocaleString('ar-SA-u-nu-latn')} أنواع أخرى`] : out;
 }
 
 const NAME: Record<string, string> = { category: 'التصنيف', course: 'الدورة', offering: 'الدفعة', session: 'الجلسة', assignment: 'الواجب', assessment: 'الاختبار', feedback: 'الاستبيان', user: 'الحساب' };

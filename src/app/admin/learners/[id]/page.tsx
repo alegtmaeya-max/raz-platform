@@ -19,7 +19,7 @@ type Detail = {
 };
 const CELL: Record<string, string> = { not_submitted: 'لم يسلّم', awaiting: 'بانتظار التصحيح', needs_revision: 'يحتاج تعديل', approved: 'معتمد', not_started: 'لم يبدأ', in_progress: 'جارٍ', passed: 'ناجح', failed: 'لم يجتز' };
 const TICKET: Record<string, string> = { open: 'مفتوحة', waiting: 'بانتظار المتدرب', closed: 'مغلقة' };
-const number = (n: number) => n.toLocaleString('ar-SA');
+const number = (n: number) => n.toLocaleString('ar-SA-u-nu-latn');
 const minutes = (seconds: number) => `${number(Math.round(seconds / 60))} د`;
 const score = (cell: Cell, full?: number | null) => cell.score === null || cell.score === undefined ? '—' : `${number(cell.score)} من ${number(full ?? cell.full ?? 0)}`;
 

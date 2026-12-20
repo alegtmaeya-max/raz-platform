@@ -31,8 +31,8 @@ test('codes print in groups of four', () => {
 });
 
 test('display percentage never rounds a learner up across the threshold', () => {
-  assert.equal(attendancePercent(2879, 3600), '79.9٪');
-  assert.equal(attendancePercent(2880, 3600), '80٪');
+  assert.equal(attendancePercent(2879, 3600), '79.9%');
+  assert.equal(attendancePercent(2880, 3600), '80%');
   assert.equal(attendancePercent(0, 0), '—');
 });
 

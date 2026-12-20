@@ -11,7 +11,7 @@ test('training audit shows only safe known fields and links only for training ad
   assert.deepEqual(allowed, [
     { label: 'السجل', value: 'الدورة' },
     { label: 'معرف الدورة', value: id, href: `/admin/training/courses/${id}` },
-    { label: 'الإصدار', value: '٢ (السابق ١)' },
+    { label: 'الإصدار', value: '2 (السابق 1)' },
     { label: 'الحالة', value: 'من غير منشورة إلى منشورة' },
   ]);
   const restricted = trainingAuditDetails('training.course.transition', details, false);

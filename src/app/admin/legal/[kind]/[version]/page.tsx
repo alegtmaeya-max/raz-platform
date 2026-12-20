@@ -5,10 +5,11 @@ import { requireStaff } from '@/lib/access/server';
 import { LEGAL_DOC_LABELS, LEGAL_DOC_TYPES, parseLegalDocument, type LegalDocType } from '@/lib/legal/documents-data';
 import { LegalText } from '@/components/legal/legal-text';
 import '@/components/product/product.css';
+import { formatDate } from '@/lib/format/locale';
 
 export const metadata = { title: 'إصدار منشور' };
 export const dynamic = 'force-dynamic';
-const dateFormat = new Intl.DateTimeFormat('ar-SA', { dateStyle: 'long', timeZone: 'Asia/Riyadh' });
+const dateFormat = { format: formatDate };
 
 export default async function LegalVersion({ params }: { params: Promise<{ kind: string; version: string }> }) {
   const { kind, version } = await params;
@@ -22,6 +23,6 @@ export default async function LegalVersion({ params }: { params: Promise<{ kind:
   if (!document) notFound();
   return <div className="product-shell"><Link href="/admin/legal">← النصوص القانونية</Link>
     <div className="page-heading"><span className="eyebrow">{LEGAL_DOC_LABELS[kind as LegalDocType]}</span><h1>{document.title}</h1>
-      <p>الإصدار {new Intl.NumberFormat('ar-SA').format(document.version)} — نُشر في {dateFormat.format(new Date(document.published_at))}. هذا الإصدار محفوظ ولا يمكن تعديله.</p></div>
+      <p>الإصدار {new Intl.NumberFormat('ar-SA-u-nu-latn').format(document.version)} — نُشر في {dateFormat.format(new Date(document.published_at))}. هذا الإصدار محفوظ ولا يمكن تعديله.</p></div>
     <article className="panel legal-text"><LegalText body={document.body} /></article></div>;
 }

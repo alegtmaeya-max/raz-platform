@@ -25,5 +25,5 @@ export async function saveCertificateRule(_: ProductResult, form: FormData): Pro
   if (error || !data || typeof data.version !== 'number') return failure(error);
   revalidatePath('/admin/certificates/rules');
   revalidatePath('/admin/certificates/offerings', 'layout');
-  return { message: `حُفظت النسخة ${data.version.toLocaleString('ar-SA')}. تُطبَّق من الآن على من لم تصدر شهادته بعد، ولا تتغير الشهادات الصادرة.` };
+  return { message: `حُفظت النسخة ${data.version.toLocaleString('ar-SA-u-nu-latn')}. تُطبَّق من الآن على من لم تصدر شهادته بعد، ولا تتغير الشهادات الصادرة.` };
 }

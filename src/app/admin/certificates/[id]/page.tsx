@@ -52,7 +52,7 @@ export default async function CertificateDetailPage({ params }: { params: Promis
         <ol>{history.map((h, index) => <li key={`${h.created_at}-${index}`}><strong>{HISTORY_LABELS[h.action] ?? h.action}</strong>
           ، {formatMakkahDate(h.created_at, true)}{h.actor_name && <>، {h.actor_name}</>}{h.reason && <><br /><small>{h.reason}</small></>}</li>)}</ol>
         {c.eligibility && typeof c.eligibility.attended_seconds === 'number' && typeof c.eligibility.scheduled_seconds === 'number' && c.eligibility.scheduled_seconds > 0 &&
-          <p className="hint">وقت الحضور لحظة الإصدار: {Math.round(c.eligibility.attended_seconds / 60).toLocaleString('ar-SA')} من {Math.round(c.eligibility.scheduled_seconds / 60).toLocaleString('ar-SA')} دقيقة.</p>}
+          <p className="hint">وقت الحضور لحظة الإصدار: {Math.round(c.eligibility.attended_seconds / 60).toLocaleString('ar-SA-u-nu-latn')} من {Math.round(c.eligibility.scheduled_seconds / 60).toLocaleString('ar-SA-u-nu-latn')} دقيقة.</p>}
       </section>
     </div>
     {!revoked && <section className="panel no-print" aria-labelledby="cert-resend"><h2 id="cert-resend">إعادة إرسال إشعار الشهادة</h2>

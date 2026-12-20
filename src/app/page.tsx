@@ -26,7 +26,7 @@ export default async function Home() {
       </div>
       <aside className="journey" id="how" aria-labelledby="journey-heading">
         <span className="eyebrow" id="journey-heading">التسجيل في ثلاث خطوات</span>
-        <ol>{STEPS.map((step, i) => <li key={step.title}><span aria-hidden="true">{new Intl.NumberFormat('ar-SA').format(i + 1)}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></li>)}</ol>
+        <ol>{STEPS.map((step, i) => <li key={step.title}><span aria-hidden="true">{new Intl.NumberFormat('ar-SA-u-nu-latn').format(i + 1)}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></li>)}</ol>
       </aside>
     </div></section>
     <section className="container section" aria-labelledby="courses-heading">

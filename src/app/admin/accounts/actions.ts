@@ -8,7 +8,7 @@ type Change = 'role' | 'status' | 'sessions';
 async function changeAccount(form: FormData, change: Change): Promise<ActionResult> {
   const roleInput = change === 'role' ? validRoleChangeInput(form) : null;
   const input = change === 'role' ? (roleInput && { userId: roleInput.userId }) : validChangeInput(form);
-  if (!input) return { error: change === 'role' ? 'راجع الدور المحدد. الملاحظة اختيارية، وإن كتبتها فمن ٣ إلى ٥٠٠ حرف.' : 'راجع معرف الحساب.' };
+  if (!input) return { error: change === 'role' ? 'راجع الدور المحدد. الملاحظة اختيارية، وإن كتبتها فمن 3 إلى 500 حرف.' : 'راجع معرف الحساب.' };
   const access = await readAccess();
   if (access.kind !== 'session') return { error: 'تعذر التحقق من الجلسة. أعد تسجيل الدخول ثم حاول مجددًا.' };
   const decision = staffAccessDecision(access.context, change === 'role' ? 'roles.manage' : 'users.manage', true);

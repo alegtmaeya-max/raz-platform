@@ -42,7 +42,7 @@ export function formatCertificateCode(code: string): string {
 /** Display percentage only; eligibility is always decided by the database from raw seconds. */
 export function attendancePercent(attended: number, scheduled: number): string {
   if (!(scheduled > 0) || !(attended >= 0)) return '—';
-  return `${Math.floor((attended * 1000) / scheduled) / 10}٪`;
+  return `${Math.floor((attended * 1000) / scheduled) / 10}%`;
 }
 
 export function isCandidateList(value: unknown): value is CertificateCandidate[] {

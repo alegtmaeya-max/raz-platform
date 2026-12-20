@@ -135,9 +135,9 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await learner.goto(appOrigin + learn);
     await learner.getByLabel('تقييمك').selectOption('4');
     await learner.getByRole('button', { name: 'إرسال التقييم نهائيًا', exact: true }).click();
-    await learner.getByText('تقييمك المحفوظ: 4 من ٥.', { exact: true }).waitFor();
+    await learner.getByText('تقييمك المحفوظ: 4 من 5.', { exact: true }).waitFor();
     await learner.reload();
-    await learner.getByText('تقييمك المحفوظ: 4 من ٥.', { exact: true }).waitFor();
+    await learner.getByText('تقييمك المحفوظ: 4 من 5.', { exact: true }).waitFor();
     assert.equal(await learner.getByRole('button', { name: 'إرسال التقييم نهائيًا', exact: true }).count(), 0);
     await staff.reload();
     assert.match(await staff.locator('#feedback').innerText(), /عدد الاستجابات: 1/);
@@ -152,13 +152,13 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await row.waitFor();
     const rowText = (await row.innerText()).replace(/\s+/g, ' ');
     assert.match(rowText, /معتمد/);
-    assert.match(rowText, /٨٠ من ١٠٠/);
+    assert.match(rowText, /80 من 100/);
     assert.match(rowText, /ناجح/);
     // The facts grid shows the full score and the pass mark as two separate cells, never «70 / 100».
     const fact = label => reviewer.locator('.product-facts > div').filter({ has: reviewer.getByText(label, { exact: true }) });
-    assert.match((await fact('الدرجة الكاملة').innerText()).replace(/\s+/g, ' '), /١٠٠/);
-    assert.match((await fact('درجة الاجتياز').innerText()).replace(/\s+/g, ' '), /٧٠/);
-    assert.equal((await fact('الدرجة الكاملة').innerText()).includes('٧٠'), false, 'the pass mark has its own cell');
+    assert.match((await fact('الدرجة الكاملة').innerText()).replace(/\s+/g, ' '), /100/);
+    assert.match((await fact('درجة الاجتياز').innerText()).replace(/\s+/g, ' '), /70/);
+    assert.equal((await fact('الدرجة الكاملة').innerText()).includes('70'), false, 'the pass mark has its own cell');
     // The CSV is the same table, and a download is written to the audit log.
     const csv = await reviewer.request.get(`${appOrigin}/trainer/learning/${offering.id}/export/assignment/${assignment}`);
     assert.equal(csv.status(), 200);
