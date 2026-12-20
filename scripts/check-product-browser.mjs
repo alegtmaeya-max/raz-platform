@@ -303,6 +303,31 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
       assert.ok([401, 403].includes(blocked.status()), `status ${blocked.status()}`);
     } finally { await denied.close(); }
   });
+  // Package 10c-3: the two reports under «التقارير»: trainers (period, per-trainer and per-offering tables, audited CSV) and learners (same list, progress columns, audited CSV); denied to others.
+  await caseOf('product-admin-reports-trainers-and-learners', async () => {
+    await staff.goto(`${appOrigin}/admin/reports/trainers?from=2020-01-01&to=${new Date().toISOString().slice(0, 10)}`);
+    await staff.getByRole('heading', { level: 1, name: 'تقرير المدربين', exact: true }).waitFor();
+    await staff.getByRole('columnheader', { name: 'حضور متدربي دفعاته حتى نهاية الفترة', exact: true }).waitFor();
+    const trainersCsv = await staff.request.get(`${appOrigin}/admin/reports/trainers/export?from=2020-01-01&to=${new Date().toISOString().slice(0, 10)}&idle=1`);
+    assert.equal(trainersCsv.status(), 200);
+    assert.match(trainersCsv.headers()['content-type'] ?? '', /text\/csv/);
+    await staff.goto(`${appOrigin}/admin/reports/learners?q=${encodeURIComponent('اختبار التعلم')}`);
+    await staff.getByRole('heading', { level: 1, name: 'تقرير المتدربين', exact: true }).waitFor();
+    await staff.locator('tbody tr').filter({ hasText: 'متدرب اختبار التعلم' }).waitFor();
+    await staff.getByRole('columnheader', { name: 'الأهلية للشهادة', exact: true }).waitFor();
+    const learnersCsv = await staff.request.get(`${appOrigin}/admin/reports/learners/export?q=${encodeURIComponent('اختبار التعلم')}`);
+    assert.equal(learnersCsv.status(), 200);
+    assert.match(await learnersCsv.text(), /متدرب اختبار التعلم/);
+    const audit = await pageFor('admin');
+    try { await audit.goto(`${appOrigin}/admin/audit`); await audit.getByText('تصدير تقرير المدربين', { exact: false }).first().waitFor(); } finally { await audit.close(); }
+    const denied = await pageFor('unassigned');
+    try {
+      for (const path of ['trainers', 'learners']) {
+        const blocked = await denied.request.get(`${appOrigin}/admin/reports/${path}/export`);
+        assert.ok([401, 403].includes(blocked.status()), `${path} status ${blocked.status()}`);
+      }
+    } finally { await denied.close(); }
+  });
   // Package 10c-2: «التسجيل والدفعات»: dashboard cards and table, filtered CSV, batch report with roster, print page, course report, denied to others.
   await caseOf('product-admin-enrollments-dashboard-and-reports', async () => {
     await staff.goto(`${appOrigin}/admin/enrollments`);

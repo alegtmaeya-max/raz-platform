@@ -158,3 +158,8 @@
 .ui-card-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-block:var(--space-1)}
 .ui-list{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
 .ui-list>li{justify-content:space-between;align-items:center}
+
+/* Report cells (package 10c-3): a small second line under a number, and a stack of short facts in one cell. Text stays ≥14px. */
+.ui-sub{display:block;margin-block-start:.15rem;font-size:.875rem;font-weight:400;color:var(--text-2);line-height:1.5}
+.ui-stack{display:grid;gap:.25rem;justify-items:start;line-height:1.5}
+.reports-detail{margin-block-start:2rem;display:grid;gap:.75rem}.reports-detail h2{margin:0;font-size:1.25rem;color:var(--ink)}
