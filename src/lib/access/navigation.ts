@@ -30,6 +30,8 @@ export function staffNavLinks(context: NavContext, product: boolean, enrollments
     ...(can('registrations.manage') && product ? [{ href: '/admin/learners', label: 'المتدربون', match: 'section' as const, icon: 'learner' as const, section: operations }] : []),
     ...(can('support.reply') && product ? [{ href: '/admin/support', label: 'رسائل المتدربين', match: 'section' as const, icon: 'support' as const, section: operations }] : []),
     ...(can('certificates.issue') && product ? [{ href: '/admin/certificates', label: 'الشهادات', match: 'section' as const, icon: 'courses' as const, section: operations }] : []),
+    ...(can('training.manage') ? [{ href: '/admin/reports/trainers', label: 'تقرير المدربين', match: 'section' as const, icon: 'trainer' as const, section: reports }] : []),
+    ...(can('registrations.manage') && product ? [{ href: '/admin/reports/learners', label: 'تقرير المتدربين', match: 'section' as const, icon: 'learner' as const, section: reports }] : []),
     ...(can('audit.view') ? [{ href: '/admin/audit', label: 'سجل الإجراءات', icon: 'audit' as const, section: reports }] : []),
     ...(can('settings.manage') ? [{ href: '/admin/organization', label: 'بيانات الجهة', icon: 'settings' as const, section: settings }] : []),
     ...(can('registrations.manage') && product ? [{ href: '/admin/operations', label: 'إعدادات التسجيل', icon: 'settings' as const, section: settings }] : []),

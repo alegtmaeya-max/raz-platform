@@ -65,7 +65,7 @@ test('the staff sidebar is grouped: operations, reports, settings; the renamed p
   const admin=staffNavLinks(ctx(['system_admin']),true,1);
   const bySection=(key:string)=>admin.filter((item)=>item.section===key).map((item)=>item.label);
   assert.deepEqual(bySection('operations'),['الدورات','التسجيل والدفعات','المتدربون','رسائل المتدربين','الشهادات']);
-  assert.deepEqual(bySection('reports'),['سجل الإجراءات']);
+  assert.deepEqual(bySection('reports'),['تقرير المدربين','تقرير المتدربين','سجل الإجراءات']);
   assert.deepEqual(bySection('settings'),['بيانات الجهة','إعدادات التسجيل','النصوص القانونية','المستخدمون','الأدوار والصلاحيات']);
   assert.equal(admin.find((item)=>item.href==='/admin/training')?.label,'الدورات');
   assert.equal(admin.find((item)=>item.href==='/admin/enrollments')?.label,'التسجيل والدفعات');
@@ -73,4 +73,13 @@ test('the staff sidebar is grouped: operations, reports, settings; the renamed p
   assert.deepEqual(admin.slice(0,2).map((item)=>item.href),['/admin','/trainer']);
   assert.equal(admin.find((item)=>item.href==='/trainer')?.section,undefined);
   assert.ok(!admin.some((item)=>item.label==='الدورات والمواعيد'||item.label==='الدورات والتسجيل'));
+});
+
+test('the two reports follow their own permissions; a trainer-only account sees neither',()=>{
+  const reports=(context:ReturnType<typeof ctx>,product=true)=>staffNavLinks(context,product).filter((item)=>item.section==='reports').map((item)=>item.href);
+  assert.deepEqual(reports(ctx(['training_admin'],['training.manage','registrations.manage'])),['/admin/reports/trainers','/admin/reports/learners']);
+  assert.deepEqual(reports(ctx(['custom'],['training.manage'])),['/admin/reports/trainers']);
+  assert.deepEqual(reports(ctx(['custom'],['registrations.manage'])),['/admin/reports/learners']);
+  assert.deepEqual(reports(ctx(['custom'],['registrations.manage']),false),[]);
+  assert.deepEqual(reports(ctx(['trainer'],['trainer.portal'])),[]);
 });
