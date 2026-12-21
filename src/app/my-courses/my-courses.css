@@ -16,3 +16,23 @@
 .learner-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-block-start:auto}
 .learner-actions .button{flex:1 1 12rem}
 @media(max-width:760px){.learner-shortcuts{grid-template-columns:1fr}.learner-grid{grid-template-columns:1fr}.learner-card-head{flex-direction:column}}
+/* Package 12a: the learner dashboard. Every number is also written as text; no text under 14px. */
+.learner-section{display:grid;gap:.9rem;align-content:start}.learner-section>h2{font-size:1.3rem}
+.learner-card h3{font-size:1.2rem;line-height:1.55}
+.learner-next{display:flex;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;background:var(--paper);border:1px solid var(--teal);border-radius:var(--radius);padding:1.5rem;box-shadow:var(--shadow)}
+.learner-next h2{font-size:1.35rem}.learner-next p{margin-block:.2rem}.learner-next-title{font-weight:600;color:var(--ink)}
+.learner-countdown{font-weight:700;color:var(--ink)}
+.learner-next-actions{display:grid;gap:.6rem;align-content:start;min-inline-size:14rem}.learner-next-actions .button{text-align:center}
+.learner-next-all{font-size:.9375rem;color:var(--text-2);text-decoration:none}.learner-next-all:hover{color:var(--teal)}
+.learner-progress{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
+.learner-progress-row{display:grid;grid-template-columns:auto 1fr;gap:.15rem .75rem;align-items:center}
+.learner-progress-label{font-weight:600;color:var(--ink)}.learner-progress-value{justify-self:end;color:var(--text-2);font-size:.9375rem}
+.learner-progress-track{grid-column:1/-1;block-size:.5rem;border-radius:999px;background:var(--soft);overflow:hidden}.learner-progress-track>span{display:block;block-size:100%;background:var(--teal);border-radius:999px}
+.learner-cert{border-block-start:1px solid var(--line);padding-block-start:.85rem;display:grid;gap:.5rem}.learner-cert h3{font-size:1.05rem;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.learner-checklist{list-style:none;margin:0;padding:0;display:grid;gap:.4rem}.learner-checklist li{display:flex;gap:.55rem;align-items:flex-start;line-height:1.6}
+.learner-check-mark{inline-size:1.5rem;flex:none;text-align:center;font-weight:700;color:var(--ink)}
+.learner-deadlines{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
+.learner-deadlines li{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:.9rem 1.1rem}
+.learner-deadlines li>div:first-child{display:grid;min-inline-size:0}.learner-deadlines a{color:var(--ink);text-decoration:none}.learner-deadlines a:hover{color:var(--teal)}
+.learner-deadlines span{font-size:.9375rem;color:var(--text-2)}.learner-deadline-when{display:grid;justify-items:end;gap:.25rem}
+@media(max-width:760px){.learner-next{flex-direction:column}.learner-deadline-when{justify-items:start}}

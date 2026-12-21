@@ -51,6 +51,7 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
     [null, '05c-verify-result', '/verify?code=AAAA-AAAA-AAAA'],
     [null, '05d-forgot-password', '/forgot-password'],
     [null, '05e-help-anonymous', '/help'],
+    // «دوراتي» (12أ-1) for a learner with an enrollment; the digits guard below covers it at every width.
     ['lifecycle', '06-my-courses', '/my-courses'],
     ['lifecycle', '06b-account', '/account'],
     ['lifecycle', '07-enroll-done', `/enroll/${offering.id}`],
