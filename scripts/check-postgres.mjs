@@ -399,7 +399,6 @@ try {
   await asUser(a, 2); await a.ok(roleChange(2, 'training_admin', true));
   for (const [name, sql] of [
     ['training_workspace', 'select public.training_workspace()'],
-    ['training_catalog', 'select public.training_catalog()'],
     ['training_catalog_page', 'select public.training_catalog_page()'],
     ['training_public_course', "select public.training_public_course('scale-course-1')"],
     ['account_search', "select public.admin_search_accounts('scale',1,25)"],
@@ -479,7 +478,8 @@ try {
   assert.equal((await restored.query(saveCategory('Restored revoked session', category.id, 2))).state, '42501');
   await restored.ok('reset role; set role anon;');
   assert.equal((await restored.query('select public.training_workspace();')).state, '42501');
-  assert.equal((await restored.json('select public.training_catalog();')).courses.length, 100);
+  // Package 13: the legacy unbounded catalog is dropped; a restore must not bring it back.
+  assert.equal((await restored.query('select public.training_catalog();')).state, '42883');
   const visibleCourses = new Set();
   let catalogCursor = null;
   do {

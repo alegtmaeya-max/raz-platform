@@ -82,7 +82,7 @@ test('M2 denies non-training roles, forged metadata, stale/revoked sessions and 
     await asAnon(db);
     await assert.rejects(workspace(db), /permission denied/);
     await assert.rejects(db.query('select private.access_context()'), /permission denied/);
-    assert.deepEqual((await rpc<{ courses: unknown[] }>(db, 'training_catalog()')).courses, []);
+    assert.deepEqual((await rpc<{ courses: unknown[] }>(db, 'training_catalog_page()')).courses, []);
   } finally { await db.close(); }
 });
 
@@ -92,7 +92,7 @@ test('M2 drafts stay private, publication validates completeness and catalog nev
     const { category, trainer, course } = await basic(db);
     await asAnon(db);
     assert.equal((await db.query('select * from public.courses')).rows.length, 0);
-    assert.deepEqual((await rpc<{ trainers: unknown[] }>(db, 'training_catalog()')).trainers, []);
+    assert.deepEqual((await rpc<{ courses: unknown[] }>(db, 'training_catalog_page()')).courses, [], 'drafts never reach the public catalog');
     await asUser(db, 2, { aal: 'aal2' });
     const incomplete = await save(db, 'course', { slug: 'incomplete', title: 'Incomplete course', summary: 'Draft without publication prerequisites', outcomes: [], audience: '', prerequisites: '', category_id: null });
     await assert.rejects(transition(db, 'course', incomplete, 'published'), /requires active category/);
@@ -105,8 +105,10 @@ test('M2 drafts stay private, publication validates completeness and catalog nev
     offering = await transition(db, 'offering', await current(db, offering.id), 'published');
     await assert.rejects(save(db, 'category', { id: category.id, name: category.name, slug: category.slug, description: '', active: false }, category.version), /Archive published courses/);
     await asAnon(db);
-    const catalog = await rpc<{ courses: Row[]; offerings: Row[]; trainers: Row[]; sessions: Row[]; assignments: unknown[] }>(db, 'training_catalog()');
-    assert.equal(catalog.courses.length, 1);
+    // Package 13: the bounded RPCs are the only public catalog (the legacy training_catalog() is gone).
+    assert.equal((await rpc<{ courses: Row[] }>(db, 'training_catalog_page()')).courses.length, 1);
+    const catalog = await rpc<{ course: Row; offerings: Row[]; trainers: Row[]; sessions: Row[] }>(db,
+      'training_public_course($1,null,null,$2)', [course.slug, offering.id]);
     assert.equal(catalog.offerings.length, 1);
     assert.equal(catalog.sessions.length, 1);
     assert.equal(catalog.trainers.length, 1);
@@ -118,7 +120,8 @@ test('M2 drafts stay private, publication validates completeness and catalog nev
     await transition(db, 'offering', offering, 'archived');
     await transition(db, 'course', publishedCourse, 'archived');
     await asAnon(db);
-    assert.deepEqual((await rpc<{ offerings: unknown[] }>(db, 'training_catalog()')).offerings, []);
+    assert.deepEqual((await rpc<{ courses: unknown[] }>(db, 'training_catalog_page()')).courses, []);
+    assert.equal((await rpc<{ course: unknown }>(db, 'training_public_course($1)', [course.slug])).course, null);
     assert.equal((await db.query('select * from public.offerings')).rows.length, 0);
   } finally { await db.close(); }
 });
@@ -337,7 +340,7 @@ test('M2 occupied seats protect capacity and terms; archived enrollment retains 
     const renamedDetails = await rpc<{ terms: { course_title: string } }>(db, 'training_offering_context($1)', [offering.id]);
     assert.equal(renamedDetails.terms.course_title, 'Renamed training fixture');
     await asAnon(db);
-    assert.deepEqual((await rpc<{ courses: Row[]; offerings: Row[] }>(db, 'training_catalog()')).offerings, []);
+    assert.equal((await rpc<{ courses: Row[] }>(db, 'training_catalog_page()')).courses.some(c => (c.next_offering as Row | null)?.id === offering.id), false);
     await db.exec('reset role;');
     await assert.rejects(db.query("update private.offering_terms_versions set terms='{}'"), /append-only/);
     await assert.rejects(db.query('update public.enrollments set accepted_terms_version_id=$1 where learner_id=$2', [offering.terms_version_id, userId(7)]), /immutable/);
@@ -376,7 +379,7 @@ test('M2 migration backfills pre-existing enrollments to their original immutabl
     assert.equal(new Date(String(details.terms.starts_at)).toISOString(), '2025-01-10T09:00:00.000Z');
     assert.equal(new Date(String(details.offering.registration_closes_at)).toISOString(), '2025-01-10T09:00:00.000Z');
     await asAnon(db);
-    assert.deepEqual((await rpc<{ courses: Row[] }>(db, 'training_catalog()')).courses, []);
+    assert.deepEqual((await rpc<{ courses: Row[] }>(db, 'training_catalog_page()')).courses, []);
   } finally { await db.close(); }
 });
 

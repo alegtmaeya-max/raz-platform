@@ -1,0 +1,57 @@
+// Package 13: closing items before launch (terms text in 0–9, legacy catalog retired).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { createDatabase } from './helpers/database';
+
+const md5 = (text: string) => createHash('md5').update(text).digest('hex');
+const migration = readFileSync(new URL('../supabase/migrations/20261222100000_package_13.sql', import.meta.url), 'utf8');
+const EASTERN = /[\u0660-\u0669\u066A\u066B\u06F0-\u06F9]/;
+
+test('completion_terms_text: the replaced body is the one live on dev (md5 proof), and the migration rewrites no stored terms', async () => {
+  let before: { md5: string; text: string; terms: string } | null = null;
+  const db = await createDatabase({ beforeMigration: async (d, file) => {
+    if (!file.startsWith('20261222100000')) return;
+    const row = (await d.query<{ md5: string; text: string }>(
+      "select md5(prosrc) as md5, private.completion_terms_text(8000) as text from pg_proc where oid='private.completion_terms_text(integer)'::regprocedure")).rows[0];
+    const terms = (await d.query<{ h: string | null }>('select md5(coalesce(string_agg(id::text||terms::text, \'|\' order by id), \'\')) as h from private.offering_terms_versions')).rows[0].h ?? '';
+    before = { ...row, terms };
+  } });
+  try {
+    assert.ok(before, 'the hook ran just before package 13');
+    const b = before as unknown as { md5: string; text: string; terms: string };
+    // md5 of prosrc read from the live dev project (yyksxbfzjhmkdejnpgeq) on 2026-12-21, before this package.
+    assert.equal(b.md5, '11e86c794f15a6e9fd1eb9ef97bd01f3');
+    assert.equal(b.text, 'حضور ٨٠٪ من مدة الجلسات على الأقل');
+    const terms = (await db.query<{ h: string | null }>('select md5(coalesce(string_agg(id::text||terms::text, \'|\' order by id), \'\')) as h from private.offering_terms_versions')).rows[0].h ?? '';
+    assert.equal(terms, b.terms, 'offering_terms_versions is untouched');
+    assert.doesNotMatch(migration, /offering_terms_versions\s*(set|values)|update\s+private\.offering_terms_versions|insert\s+into\s+private\.offering_terms_versions/i);
+  } finally { await db.close(); }
+});
+
+test('completion_terms_text emits 0–9, «%» and «.» only: no U+0660–U+0669, U+066A or U+066B', async () => {
+  const db = await createDatabase();
+  try {
+    const one = async (bps: number) => (await db.query<{ t: string }>('select private.completion_terms_text($1) as t', [bps])).rows[0].t;
+    assert.equal(await one(8000), 'حضور 80% من مدة الجلسات على الأقل');
+    assert.equal(await one(7550), 'حضور 75.5% من مدة الجلسات على الأقل');
+    assert.equal(await one(10000), 'حضور 100% من مدة الجلسات على الأقل');
+    assert.equal(await one(0), 'حضور 0% من مدة الجلسات على الأقل');
+    const all = (await db.query<{ t: string }>('select string_agg(private.completion_terms_text(b), \'|\') as t from generate_series(0,10000,7) b')).rows[0].t;
+    assert.doesNotMatch(all, EASTERN);
+    const config = (await db.query<{ config: string[]; anon: boolean; auth: boolean }>(
+      "select proconfig as config, has_function_privilege('anon',oid,'execute') as anon, has_function_privilege('authenticated',oid,'execute') as auth from pg_proc where oid='private.completion_terms_text(integer)'::regprocedure")).rows[0];
+    assert.deepEqual(config.config, ['search_path=""']);
+    assert.equal(config.anon, false); assert.equal(config.auth, false);
+  } finally { await db.close(); }
+});
+
+test('the legacy unbounded catalog RPC no longer exists; the bounded readers remain', async () => {
+  const db = await createDatabase();
+  try {
+    const names = (await db.query<{ name: string }>(
+      "select n.nspname||'.'||p.proname as name from pg_proc p join pg_namespace n on n.oid=p.pronamespace where p.proname in ('training_catalog','training_catalog_page','training_public_course') order by 1")).rows.map(r => r.name);
+    assert.deepEqual(names, ['private.training_catalog_page', 'private.training_public_course', 'public.training_catalog_page', 'public.training_public_course']);
+  } finally { await db.close(); }
+});
