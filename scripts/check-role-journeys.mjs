@@ -126,7 +126,13 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     await guard(learner, 'learner-signup-form');
     await learner.getByRole('button', { name: 'إنشاء الحساب', exact: true }).click();
     const sent = learner.getByText('أرسلنا رسالة تأكيد إلى بريدك', { exact: false });
-    await sent.or(learner.locator('.staff-auth-feedback .form-error')).first().waitFor();
+    // Sign-up waits for Auth to send the confirmation e-mail; allow it time, and say what the form shows if it never answers.
+    try { await sent.or(learner.locator('.staff-auth-feedback .form-error')).first().waitFor({ timeout: 45000 }); }
+    catch (error) {
+      const fields = (await learner.locator('.field-validation-error').allInnerTexts()).filter(Boolean).join(' | ');
+      const button = (await learner.locator('form.staff-auth-form button[type="submit"]').innerText()).trim();
+      throw new Error(`signup gave no answer in 45 s; button «${button}»; field errors «${fields}»`);
+    }
     if (!(await sent.count())) throw new Error(`signup refused: ${(await learner.locator('.staff-auth-feedback').innerText()).slice(0, 160)}`);
     // The confirmation link from the local mail catcher; if the catcher's API is unreachable, confirm in the disposable database.
     let confirmed = false;
