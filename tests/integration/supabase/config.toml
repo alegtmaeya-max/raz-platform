@@ -53,6 +53,13 @@ enable_signup = true
 enable_anonymous_sign_ins = false
 minimum_password_length = 12
 
+# Package 13: the browser job signs every role in many times from one address and the learner journey signs up with a
+# confirmation e-mail. Provider defaults (2 e-mails an hour, 30 sign-ins per 5 minutes per IP) would refuse that randomly.
+# Disposable fixture only; production limits are set in docs/PRODUCTION-SETUP.md.
+[auth.rate_limit]
+email_sent = 30
+sign_in_sign_ups = 300
+
 [auth.email]
 enable_signup = true
 enable_confirmations = true
