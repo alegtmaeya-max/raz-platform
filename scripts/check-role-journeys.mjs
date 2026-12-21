@@ -145,7 +145,8 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     await learner.getByRole('button', { name: 'تأكيد التسجيل المجاني', exact: true }).click();
     await eventually(async () => new URL(learner.url()).pathname !== `/enroll/${journey.id}`);
     await visit(learner, '/my-courses', 'learner-my-courses');
-    await learner.getByText(course.title, { exact: false }).first().waitFor();
+    // The course title may have been edited by earlier editor cases; the enrolment card links to this offering.
+    await learner.locator(`a[href="/my-courses/${journey.id}"]`).first().waitFor();
   });
   const learn = () => `/my-courses/${journey.id}/learn`;
   let assignment;
