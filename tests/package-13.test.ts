@@ -107,3 +107,17 @@ test('security: anon executes only the private bodies of the public readers, and
     assert.equal(index.rows.length, 1);
   } finally { await db.close(); }
 });
+
+test('from zero: every migration applies to an empty database and leaves configuration only, no demo data', async () => {
+  const db = await createDatabase();
+  try {
+    const rows = await db.query<{ t: string; n: number }>(`select t, n from (select n.nspname||'.'||c.relname as t,
+      (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text::int as n
+      from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','private')) x where n>0 order by t`);
+    assert.deepEqual(rows.rows.map((r) => r.t), ['private.organization_settings', 'private.permission_catalog', 'private.registration_settings',
+      'private.role_permissions', 'private.roles', 'private.staff_mfa_policy']);
+    const org = (await db.query<{ phone: string; email: string; address: string }>('select phone, support_email as email, address from private.organization_settings')).rows[0];
+    assert.deepEqual(org, { phone: '', email: '', address: '' }, 'no placeholder contact data ships with the schema');
+    assert.equal((await db.query<{ n: number }>('select count(*)::int as n from auth.users')).rows[0].n, 0);
+  } finally { await db.close(); }
+});

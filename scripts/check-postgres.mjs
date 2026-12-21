@@ -178,6 +178,16 @@ try {
     await observer.ok('\\set ON_ERROR_STOP on\n' + sql);
     evidence.migrations.push({ filename, sha256: createHash('sha256').update(sql).digest('hex') });
   }
+  // Package 13: every migration applied from zero on an empty native PostgreSQL. The result must hold
+  // configuration only (roles, permissions, settings), never a demo course, account, enrollment or certificate.
+  const seeded = await observer.json(`select coalesce(jsonb_object_agg(t, n), '{}') from (
+    select n.nspname||'.'||c.relname as t, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text::int as n
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','private')) x where n>0;`);
+  assert.deepEqual(Object.keys(seeded).sort(), ['private.organization_settings', 'private.permission_catalog', 'private.registration_settings',
+    'private.role_permissions', 'private.roles', 'private.staff_mfa_policy'], 'from-zero migrations leave configuration only');
+  assert.equal(await observer.ok('select count(*) from auth.users;'), '0', 'from-zero migrations create no account');
+  evidence.fromZero = { migrations: evidence.migrations.length, configurationTables: seeded };
+  console.log(`PASS from zero: ${evidence.migrations.length} migrations, configuration only (${Object.keys(seeded).length} tables)`);
   for (let n = 1; n <= 4; n++) {
     await observer.ok(`insert into auth.users(id,email,email_confirmed_at) values(${literal(userId(n))},'fixture${n}@example.test',now());
       insert into auth.mfa_factors(id,user_id,factor_type,status) values(${literal(factorId(n))},${literal(userId(n))},'totp','verified');
