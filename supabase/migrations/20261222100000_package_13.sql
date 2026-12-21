@@ -261,3 +261,8 @@ begin
     'undelivered_total',coalesce((undelivered->0->>'total')::integer,0));
 end;$function$
 ;
+
+-- 6) Trainers report: PL/pgSQL switches to a generic plan after five calls on the same connection (PostgREST keeps
+--    connections), and the generic plan cannot see the date range: 1.8 s instead of 35 ms at launch scale. Always plan
+--    with the actual dates. The function body is unchanged; its search_path setting is kept.
+alter function private.trainers_report(date,date,uuid,boolean) set plan_cache_mode = force_custom_plan;

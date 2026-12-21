@@ -409,7 +409,8 @@ try {
     ['anon', 'training_catalog_page', 'select public.training_catalog_page()'],
     ['anon', 'training_public_course', "select public.training_public_course('scale-course-10')"],
   ]) {
-    if (who === 'admin') await asUser(a, 1);
+    // Administrator 1's original session was revoked in case 5; use its later verified sign-in (case 8).
+    if (who === 'admin') await asUser(a, 1, { session_id: sessionId(11) });
     if (who === 'learner') await asUser(a, 0, { sub: learner, session_id: '30000000-0000-4000-9000-000000000010', aal: 'aal1', amr: [] });
     if (who === 'anon') { await a.ok('reset role;'); await a.ok(`select set_config('request.jwt.claims','{"role":"anon"}',false);`); await a.ok('set role anon;'); }
     await a.ok(`${sql};`); // Warm once; do not report a cold-start measurement.
@@ -486,7 +487,7 @@ try {
   }
   await asUser(restored, 2);
   const page = await restored.json("select public.admin_search_accounts('scale',1,25);");
-  assert.equal(page.total, 2000); assert.equal(page.accounts.length, 25);
+  assert.equal(page.total, 1520); assert.equal(page.accounts.length, 25); // scale-seed.sql accounts
   await asUser(restored, 3);
   assert.equal((await restored.query(saveCategory('Restored revoked session', category.id, 2))).state, '42501');
   await restored.ok('reset role; set role anon;');
@@ -506,11 +507,12 @@ try {
     catalogCursor = catalogPage.next_cursor;
     assert.equal(catalogPage.has_more, catalogCursor !== null);
   } while (catalogCursor);
-  assert.equal(visibleCourses.size, 100, 'Restored catalog pagination must retain every published course');
+  assert.equal(visibleCourses.size, 50, 'Restored catalog pagination must retain every published course (scale-seed.sql: 50)');
   const publicCourse = await restored.json("select public.training_public_course('scale-course-1');");
   assert.equal(publicCourse.course.slug, 'scale-course-1');
-  assert.equal(publicCourse.offerings.length, 2);
-  assert.equal(publicCourse.sessions.length, 4);
+  // scale-seed.sql: three offerings per course, one still open for registration, 12 sessions each.
+  assert.equal(publicCourse.offerings.length, 1);
+  assert.equal(publicCourse.sessions.length, 12);
   evidence.restore = { result: 'passed', independent_container: true, elapsed_ms: Math.round(performance.now() - restoreStarted), identical_tables: Object.keys(before.data).length,
     identical_schema_guards: true, protected_rpc_after_restore: 'passed',
     scope: 'logical database restore into an independent PostgreSQL cluster, structural Auth fixtures only; provider Auth, storage objects, deployment and provider configuration excluded' };

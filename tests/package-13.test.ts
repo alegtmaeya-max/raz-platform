@@ -73,7 +73,10 @@ test('security: definer functions pin search_path, anon reaches only the public 
         has_function_privilege('anon',p.oid,'execute') as anon, has_function_privilege('authenticated',p.oid,'execute') as auth,
         array(select format_type(t,null) from unnest(p.proargtypes) t) as types
       from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.prokind='f' order by 1,2`)).rows;
-    assert.deepEqual(rows.filter(r => r.definer && JSON.stringify(r.config) !== '["search_path=\\"\\""]').map(r => `${r.schema}.${r.name}`), []);
+    // Every definer pins search_path=''; the only other setting allowed is the trainers report's plan_cache_mode (see the migration).
+    const pinned = (r: { config: string[] | null }) => (r.config ?? []).includes('search_path=""')
+      && (r.config ?? []).every(item => item === 'search_path=""' || item === 'plan_cache_mode=force_custom_plan');
+    assert.deepEqual(rows.filter(r => r.definer && !pinned(r)).map(r => `${r.schema}.${r.name}`), []);
     assert.deepEqual(rows.filter(r => r.schema === 'public' && JSON.stringify(r.config) !== '["search_path=\\"\\""]').map(r => r.name), []);
     assert.deepEqual(rows.filter(r => r.schema === 'public' && r.anon).map(r => r.name).sort(),
       ['certificate_verify', 'legal_current', 'legal_public', 'organization_public', 'training_catalog_page', 'training_public_course']);
@@ -105,6 +108,9 @@ test('security: anon executes only the private bodies of the public readers, and
     for (const row of exports.rows) assert.ok(row.limited && row.audited, `${row.name} is audited and rate limited`);
     const index = await db.query("select 1 from pg_indexes where schemaname='private' and indexname='audit_events_actor_action_created_idx'");
     assert.equal(index.rows.length, 1);
+    // The trainers report is always planned with its actual dates (a generic plan took 1.8 s at launch scale).
+    const config = await db.query<{ config: string[] }>("select proconfig as config from pg_proc where oid='private.trainers_report(date,date,uuid,boolean)'::regprocedure");
+    assert.deepEqual([...config.rows[0].config].sort(), ['plan_cache_mode=force_custom_plan', 'search_path=""']);
   } finally { await db.close(); }
 });
 
