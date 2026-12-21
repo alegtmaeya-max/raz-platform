@@ -202,9 +202,11 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     await visit(reviewer, `/trainer/offerings/${live.id}`, 'trainer-live-session');
     const card = reviewer.locator('li.product-card').filter({ hasText: 'جلسة مباشرة' });
     await card.getByRole('button', { name: 'بدء الجلسة', exact: true }).click();
-    await reviewer.getByText('بدأت الجلسة', { exact: false }).first().waitFor();
-    await reviewer.reload({ waitUntil: 'networkidle' });
-    await eventually(async () => await card.getAttribute('data-delivery-status') === 'running');
+    // The start form leaves the card once the session runs (its message goes with it), so wait for the state itself.
+    await eventually(async () => {
+      if (await card.getByRole('alert').count()) throw new Error(`start refused: ${(await card.getByRole('alert').first().innerText()).slice(0, 120)}`);
+      return await card.getAttribute('data-delivery-status') === 'running';
+    });
     await card.getByLabel('أؤكد إنهاء الجلسة قبل موعدها').check();
     await guard(reviewer, 'trainer-end-session-form');
     await card.getByRole('button', { name: 'إنهاء الجلسة قبل موعدها', exact: true }).click();
@@ -233,8 +235,11 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     await visit(staff, `/admin/certificates/offerings/${journey.id}`, 'certificates-offering');
     const row = staff.locator('tbody tr').filter({ hasText: learnerName });
     await row.getByRole('button', { name: 'إصدار الشهادة', exact: true }).click();
-    await staff.getByText('صدرت الشهادة وسُجلت في سجل التدقيق.', { exact: true }).waitFor();
-    await staff.reload({ waitUntil: 'networkidle' });
+    // The issue form is replaced by the issued certificate, so wait for its code rather than the form's message.
+    await eventually(async () => {
+      if (await row.getByRole('alert').count()) throw new Error(`issue refused: ${(await row.getByRole('alert').first().innerText()).slice(0, 120)}`);
+      return await row.locator('code[dir="ltr"]').count() > 0;
+    });
     code = (await row.locator('code[dir="ltr"]').last().innerText()).trim();
     assert.match(code, /^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
     await guard(staff, 'certificates-issued');
@@ -250,7 +255,7 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     await row.locator('summary').filter({ hasText: 'إلغاء الشهادة' }).click();
     await row.getByLabel('أفهم أن الشهادة ستظهر ملغاة لكل من يتحقق منها').check();
     await row.locator('form').getByRole('button', { name: 'إلغاء الشهادة', exact: true }).click();
-    await staff.getByText('أُلغيت الشهادة.', { exact: false }).waitFor();
+    await eventually(async () => await row.getByText(/ملغاة/).count() > 0);
     await visitor.reload({ waitUntil: 'networkidle' });
     await visitor.getByRole('heading', { name: 'هذه الشهادة ملغاة', exact: true }).waitFor();
     await guard(visitor, 'verify-revoked');
