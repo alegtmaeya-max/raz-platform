@@ -51,6 +51,19 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     assert.ok(response && response.status() < 400, `${label}: HTTP ${response?.status()}`);
     await guard(page, label);
   }
+  /** Waits up to 30 s for a session card to reach a delivery state, reloading every few seconds; reports what the card shows if not. */
+  async function untilState(page, card, state, step) {
+    const deadline = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      if (await card.getByRole('alert').count()) throw new Error(`${step} refused: ${(await card.getByRole('alert').first().innerText()).slice(0, 120)}`);
+      if (await card.getAttribute('data-delivery-status') === state) return;
+      await page.waitForTimeout(3000);
+      if (await card.getAttribute('data-delivery-status') === state) return;
+      await page.reload({ waitUntil: 'networkidle' });
+    }
+    const shown = (await card.innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 300);
+    throw new Error(`${step}: session state ${await card.getAttribute('data-delivery-status').catch(() => '?')}, not ${state}; card: ${shown}`);
+  }
   const stamp = Date.now().toString(36);
   const reason = 'Disposable role journey fixture';
   const save = (entity, payload) => rpc('training_save', { entity, payload, expected_version: 0, reason });
@@ -203,17 +216,11 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     const card = reviewer.locator('li.product-card').filter({ hasText: 'جلسة مباشرة' });
     await card.getByRole('button', { name: 'بدء الجلسة', exact: true }).click();
     // The start form leaves the card once the session runs (its message goes with it), so wait for the state itself.
-    await eventually(async () => {
-      if (await card.getByRole('alert').count()) throw new Error(`start refused: ${(await card.getByRole('alert').first().innerText()).slice(0, 120)}`);
-      return await card.getAttribute('data-delivery-status') === 'running';
-    });
+    await untilState(reviewer, card, 'running', 'start');
     await card.getByLabel('أؤكد إنهاء الجلسة قبل موعدها').check();
     await guard(reviewer, 'trainer-end-session-form');
     await card.getByRole('button', { name: 'إنهاء الجلسة قبل موعدها', exact: true }).click();
-    await eventually(async () => {
-      await reviewer.reload({ waitUntil: 'networkidle' });
-      return await card.getAttribute('data-delivery-status') === 'ended_early';
-    });
+    await untilState(reviewer, card, 'ended_early', 'end');
   });
 
   // Training administration: reports, registrations (roster and export) and certificates (issue, learner PDF, verify, revoke).
