@@ -268,9 +268,12 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     await row.locator('summary').filter({ hasText: 'إلغاء الشهادة' }).click();
     await row.getByLabel('أفهم أن الشهادة ستظهر ملغاة لكل من يتحقق منها').check();
     await row.locator('form').getByRole('button', { name: 'إلغاء الشهادة', exact: true }).click();
-    await eventually(async () => await row.getByText(/ملغاة/).count() > 0);
-    await visitor.reload({ waitUntil: 'networkidle' });
-    await visitor.getByRole('heading', { name: 'هذه الشهادة ملغاة', exact: true }).waitFor();
+    // The confirmation box itself says «ملغاة»; wait for the record line that only a revoked certificate shows.
+    await row.getByText(/^يوجد في السجل .* ملغاة\.$/).waitFor();
+    await eventually(async () => {
+      await visitor.reload({ waitUntil: 'networkidle' });
+      return await visitor.getByRole('heading', { name: 'هذه الشهادة ملغاة', exact: true }).count() > 0;
+    });
     await guard(visitor, 'verify-revoked');
     await visitor.context().close();
   });
