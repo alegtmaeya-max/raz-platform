@@ -25,7 +25,7 @@ export default async function Home() {
         <div className="hero-links"><Link href="/courses">تصفح كل الدورات</Link><Link href="/my-courses">لدي تسجيل سابق</Link></div>
       </div>
       <aside className="journey" id="how" aria-labelledby="journey-heading">
-        <span className="eyebrow" id="journey-heading">التسجيل في ثلاث خطوات</span>
+        <h2 className="eyebrow" id="journey-heading">التسجيل في ثلاث خطوات</h2>
         <ol>{STEPS.map((step, i) => <li key={step.title}><span aria-hidden="true">{new Intl.NumberFormat('ar-SA-u-nu-latn').format(i + 1)}</span><div><h3>{step.title}</h3><p>{step.text}</p></div></li>)}</ol>
       </aside>
     </div></section>
