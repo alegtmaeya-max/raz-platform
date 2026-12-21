@@ -48,6 +48,11 @@ try {
       assert.match(body, /<a[^>]*href="#main"[^>]*class="skip-link"[^>]*>تجاوز إلى المحتوى<\/a>/i, `${path}: skip link`);
       assert.match(body, /<main[^>]*id="main"/i, `${path}: main landmark target`);
       assert.equal((body.match(/<h1(?:\s|>)/gi) ?? []).length, 1, `${path}: one page heading`);
+      // Package 13: the security headers reach real responses, not just the config.
+      assert.match(response.headers.get('content-security-policy') ?? '', /default-src 'self'.*frame-ancestors 'none'/, `${path}: CSP`);
+      assert.equal(response.headers.get('strict-transport-security'), 'max-age=63072000; includeSubDomains; preload', `${path}: HSTS`);
+      assert.equal(response.headers.get('x-frame-options'), 'DENY', `${path}: X-Frame-Options`);
+      assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin', `${path}: Referrer-Policy`);
     }
     if (path.startsWith('/admin') || path.startsWith('/staff') || path.startsWith('/trainer') || path.startsWith('/my-courses')) {
       assert.match(response.headers.get('cache-control') ?? '', /no-store/, `${path}: private cache`);

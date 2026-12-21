@@ -48,5 +48,7 @@ jobs:
         run: npm test
       - name: Build application
         run: npm run build
+      - name: Check the browser bundle (no secrets, JavaScript per page within budget)
+        run: node scripts/check-client-bundle.mjs
       - name: Check public and protected HTTP responses
         run: npm run test:http

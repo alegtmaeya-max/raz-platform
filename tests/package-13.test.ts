@@ -89,3 +89,21 @@ test('security: definer functions pin search_path, anon reaches only the public 
     assert.ok(answered.length >= 10, 'the probe really called functions');
   } finally { await db.close(); }
 });
+
+test('security: anon executes only the private bodies of the public readers, and every export is audited and rate limited (PT429)', async () => {
+  const db = await createDatabase();
+  try {
+    const anon = await db.query<{ name: string }>(`select p.oid::regprocedure::text as name from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='private' and has_function_privilege('anon', p.oid, 'EXECUTE') order by 1`);
+    // Only the definer bodies of the six public readers (their invoker wrappers need EXECUTE); no trigger function, no writer.
+    assert.deepEqual(anon.rows.map((r) => r.name.replace(/\(.*$/, '')), ['private.certificate_verify', 'private.legal_current', 'private.legal_public',
+      'private.organization_public', 'private.training_catalog_page', 'private.training_public_course']);
+    const exports = await db.query<{ name: string; limited: boolean; audited: boolean }>(`select p.proname as name, p.prosrc ~ 'PT429' as limited,
+      p.prosrc ~ '(write_audit|audit_events)' as audited from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='private' and p.proname ~ 'export' and p.proname !~ '_cap$' order by 1`);
+    assert.ok(exports.rows.length >= 9, 'all export functions are listed');
+    for (const row of exports.rows) assert.ok(row.limited && row.audited, `${row.name} is audited and rate limited`);
+    const index = await db.query("select 1 from pg_indexes where schemaname='private' and indexname='audit_events_actor_action_created_idx'");
+    assert.equal(index.rows.length, 1);
+  } finally { await db.close(); }
+});

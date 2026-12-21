@@ -28,6 +28,7 @@ export async function exportResults(portal: 'admin' | 'trainer', offering: strin
   }
   const logged = await db.rpc('learning_export_log', { kind, target_id: target, row_count: rows });
   if (logged.error?.code === '42501') return new Response(null, { status: 403, headers: HEADERS });
+  if (logged.error?.code === 'PT429') return new Response('تجاوزت حد التنزيلات المؤقت. أعد المحاولة بعد دقائق.', { status: 429, headers: HEADERS });
   if (logged.error) return new Response('تعذر تسجيل التنزيل في سجل التدقيق، لذا لم يُصدَّر الملف.', { status: 503, headers: HEADERS });
   return new Response(csv, { headers: { ...HEADERS, 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="raz-${kind}-${target}.csv"` } });
 }
