@@ -55,3 +55,37 @@ test('the legacy unbounded catalog RPC no longer exists; the bounded readers rem
     assert.deepEqual(names, ['private.training_catalog_page', 'private.training_public_course', 'public.training_catalog_page', 'public.training_public_course']);
   } finally { await db.close(); }
 });
+
+// Package 13 security review: every function callable by a signed-in user, called by one with no role and no data.
+// Only the self-scoped and public readers below may answer; everything else must refuse. A new function that answers
+// fails this test until it is reviewed and added here on purpose.
+const ANSWERS_A_PLAIN_USER = new Set([
+  'access_context', 'account_password_changed', 'certificate_mine', 'certificate_verify', 'file_list', 'learner_dashboard',
+  'legal_current', 'legal_public', 'meets_attendance', 'my_enrollment_count', 'offering_viewer_state', 'organization_public',
+  'profile_read', 'registration_context', 'revoke_current_session', 'training_my_enrollments',
+]);
+test('security: definer functions pin search_path, anon reaches only the public readers, and a plain user is refused staff functions', async () => {
+  const db = await createDatabase();
+  try {
+    const { createUser, asUser } = await import('./helpers/database');
+    const rows = (await db.query<{ schema: string; name: string; definer: boolean; config: string[] | null; anon: boolean; auth: boolean; trigger: boolean; types: string[] }>(`
+      select n.nspname as schema, p.proname as name, p.prosecdef as definer, p.proconfig as config, p.prorettype='trigger'::regtype as trigger,
+        has_function_privilege('anon',p.oid,'execute') as anon, has_function_privilege('authenticated',p.oid,'execute') as auth,
+        array(select format_type(t,null) from unnest(p.proargtypes) t) as types
+      from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.prokind='f' order by 1,2`)).rows;
+    assert.deepEqual(rows.filter(r => r.definer && JSON.stringify(r.config) !== '["search_path=\\"\\""]').map(r => `${r.schema}.${r.name}`), []);
+    assert.deepEqual(rows.filter(r => r.schema === 'public' && JSON.stringify(r.config) !== '["search_path=\\"\\""]').map(r => r.name), []);
+    assert.deepEqual(rows.filter(r => r.schema === 'public' && r.anon).map(r => r.name).sort(),
+      ['certificate_verify', 'legal_current', 'legal_public', 'organization_public', 'training_catalog_page', 'training_public_course']);
+    await createUser(db, 50);
+    await asUser(db, 50);
+    const answered: string[] = [];
+    for (const f of rows.filter(r => r.schema === 'public' && r.auth && !r.trigger)) {
+      await db.exec('begin');
+      try { await db.query(`select public.${f.name}(${f.types.map(t => `null::${t}`).join(',')})`); answered.push(f.name); } catch { /* refused */ }
+      await db.exec('rollback');
+    }
+    assert.deepEqual(answered.filter(n => !ANSWERS_A_PLAIN_USER.has(n)), [], 'a staff function answered a user with no role');
+    assert.ok(answered.length >= 10, 'the probe really called functions');
+  } finally { await db.close(); }
+});
