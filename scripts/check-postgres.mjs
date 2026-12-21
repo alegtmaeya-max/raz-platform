@@ -389,30 +389,29 @@ try {
   assert.equal(await observer.ok("select count(*) from private.staff_role_grants where role_name='support';"), '0');
   await a.ok(roleChange(1, 'system_admin', true));
 
-  // Synthetic scale diagnostics. This is not a production load acceptance gate.
-  // Direct seed is permitted only in this fresh service; values remain fictional.
-  await observer.ok(`insert into auth.users(id,email,email_confirmed_at)
-    select ('00000000-0000-4000-9000-'||lpad(i::text,12,'0'))::uuid,'scale'||i||'@example.test',now() from generate_series(1,2000) i;
-    insert into public.courses(id,slug,title,summary,outcomes,audience,category_id,status)
-    select ('10000000-0000-4000-9000-'||lpad(i::text,12,'0'))::uuid,'scale-course-'||i,'Synthetic course '||i,
-      'Synthetic performance fixture only',array['Synthetic outcome'],'Synthetic audience',${literal(category.id)},'published' from generate_series(1,100) i;
-    insert into public.offerings(id,course_id,starts_at,ends_at,delivery_mode,price_halalas,capacity,status,completion_requirements)
-    select ('20000000-0000-4000-9000-'||lpad(i::text,12,'0'))::uuid,
-      ('10000000-0000-4000-9000-'||lpad(((i-1)/2+1)::text,12,'0'))::uuid,
-      '2099-01-01 09:00Z'::timestamptz+i*interval '1 day','2099-01-01 13:00Z'::timestamptz+i*interval '1 day',
-      'online',10000,20,'published','Synthetic completion requirements' from generate_series(1,200) i;
-    select private.training_terms_snapshot(id) from public.offerings;
-    insert into private.training_sessions(offering_id,title,starts_at,ends_at)
-    select o.id,'Synthetic session '||i,o.starts_at+(i-1)*interval '1 hour',o.starts_at+i*interval '1 hour'
-      from public.offerings o cross join generate_series(1,4) i;
-    analyze;`);
-  await asUser(a, 2); await a.ok(roleChange(2, 'training_admin', true));
-  for (const [name, sql] of [
-    ['training_workspace', 'select public.training_workspace()'],
-    ['training_catalog_page', 'select public.training_catalog_page()'],
-    ['training_public_course', "select public.training_public_course('scale-course-1')"],
-    ['account_search', "select public.admin_search_accounts('scale',1,25)"],
+  // Package 13: launch-scale gate. scripts/sql/scale-seed.sql (50 courses, 150 offerings, 1800 sessions, 3000 enrollments,
+  // 20000 attendance records) in this fresh service only; every heavy read must stay under 300 ms (p95 of 20 EXPLAIN ANALYZE runs).
+  await observer.ok('\\set ON_ERROR_STOP on\n' + await readFile(new URL('./sql/scale-seed.sql', import.meta.url), 'utf8'));
+  const learner = '00000000-0000-4000-9000-000000000010';
+  await observer.ok(`insert into auth.sessions(id,user_id,aal) values('30000000-0000-4000-9000-000000000010',${literal(learner)},'aal1');`);
+  const LIMIT_MS = 300;
+  const slow = [];
+  for (const [who, name, sql] of [
+    ['admin', 'trainers_report', "select public.trainers_report((now()-interval '90 days')::date, now()::date, null, false)"],
+    ['admin', 'learners_report', "select public.learners_report('', null, null, '', null, null, 25)"],
+    ['admin', 'offering_report', "select public.offering_report('20000000-0000-4000-9000-000000000050')"],
+    ['admin', 'course_report', "select public.course_report('10000000-0000-4000-9000-000000000010')"],
+    ['admin', 'enrollment_dashboard', "select public.enrollment_dashboard('', '', null, null, null, null, '', 25)"],
+    ['admin', 'workspace_metrics', 'select public.workspace_metrics()'],
+    ['admin', 'training_workspace', 'select public.training_workspace()'],
+    ['admin', 'account_search', "select public.admin_search_accounts('scale',1,25)"],
+    ['learner', 'learner_dashboard', 'select public.learner_dashboard()'],
+    ['anon', 'training_catalog_page', 'select public.training_catalog_page()'],
+    ['anon', 'training_public_course', "select public.training_public_course('scale-course-10')"],
   ]) {
+    if (who === 'admin') await asUser(a, 1);
+    if (who === 'learner') await asUser(a, 0, { sub: learner, session_id: '30000000-0000-4000-9000-000000000010', aal: 'aal1', amr: [] });
+    if (who === 'anon') { await a.ok('reset role;'); await a.ok(`select set_config('request.jwt.claims','{"role":"anon"}',false);`); await a.ok('set role anon;'); }
     await a.ok(`${sql};`); // Warm once; do not report a cold-start measurement.
     const samples = [];
     for (let i = 0; i < 20; i++) {
@@ -421,9 +420,13 @@ try {
     }
     samples.sort((x, y) => x - y);
     const bytes = Number(await a.ok(`select octet_length(result::text) from (${sql}) q(result);`));
-    evidence.diagnostics.push({ name, samples: 20, p95_ms: samples[18], max_ms: samples[19], response_bytes: bytes,
-      scope: 'server execution only; synthetic 2003 accounts / 100 courses / 200 offerings / 800 sessions; no production SLA' });
+    evidence.diagnostics.push({ name, samples: 20, p50_ms: samples[9], p95_ms: samples[18], max_ms: samples[19], response_bytes: bytes,
+      scope: 'server execution; scale-seed.sql: 1520 accounts / 50 courses / 150 offerings / 1800 sessions / 3000 enrollments / 20000 attendance' });
+    console.log(`${samples[18] > LIMIT_MS ? 'FAIL' : 'PASS'} scale ${name}: p50 ${samples[9].toFixed(1)} ms, p95 ${samples[18].toFixed(1)} ms`);
+    if (samples[18] > LIMIT_MS) slow.push(`${name} p95 ${samples[18].toFixed(1)} ms`);
   }
+  await a.ok('reset role;');
+  assert.deepEqual(slow, [], `functions over ${LIMIT_MS} ms at launch scale`);
 
   // Native logical dump and restore into a second empty database, never in place.
   async function snapshot(connection) {
