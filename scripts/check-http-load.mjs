@@ -162,7 +162,7 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, browserSes
     if (browserSessions) await checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions: await browserSessions(),
       // API fixtures and browser cookies must not independently rotate the same
       // refresh token during long acceptance journeys. Both use real sign-ins.
-      operatorSession: (await browserSessions(['training'])).training, certificate });
+      operatorSession: (await browserSessions(['training'])).training, certificate, sql });
     // Package 13: Lighthouse (mobile) on the visitor pages and on «دوراتي» with a fresh learner sign-in of its own (its cookies live in
     // Lighthouse's Chrome jar, so a refresh during the run rotates normally and never reuses a token another client holds).
     if (browserSessions) {

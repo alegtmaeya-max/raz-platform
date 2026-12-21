@@ -52,6 +52,10 @@ export async function checkLighthouse({ appOrigin, pages, report = process.env.R
         cls: Number((lhr.audits['cumulative-layout-shift']?.numericValue ?? 0).toFixed(3)),
         final_url: new URL(lhr.finalDisplayedUrl).pathname,
         a11y_failures: lhr.categories.accessibility.auditRefs.filter((r) => r.weight > 0 && lhr.audits[r.id]?.score === 0).map((r) => r.id),
+        // Diagnostics for a failing page: server response time, the LCP element and what moved (selectors only; synthetic pages).
+        ttfb_ms: Math.round(lhr.audits['server-response-time']?.numericValue ?? 0),
+        lcp_element: String(lhr.audits['largest-contentful-paint-element']?.details?.items?.[0]?.items?.[0]?.node?.selector ?? '').slice(0, 120),
+        shifts: (lhr.audits['layout-shifts']?.details?.items ?? []).slice(0, 3).map((item) => `${String(item.node?.selector ?? '?').slice(0, 80)}=${Number(item.score ?? 0).toFixed(3)}`),
       };
       if (!best || row.performance > best.performance) best = row;
       if (best.performance >= THRESHOLDS.performance) break;
@@ -60,6 +64,7 @@ export async function checkLighthouse({ appOrigin, pages, report = process.env.R
     rows.push(best);
     const ok = best.performance >= THRESHOLDS.performance && best.accessibility >= THRESHOLDS.accessibility;
     console.log(`${ok ? 'PASS' : 'FAIL'} lighthouse ${best.page}: performance ${best.performance}, accessibility ${best.accessibility}, LCP ${best.lcp_ms} ms, TBT ${best.tbt_ms} ms, CLS ${best.cls}${best.a11y_failures.length ? `, a11y: ${best.a11y_failures.join(' ')}` : ''}`);
+    if (!ok) console.log(`INFO lighthouse ${best.page}: TTFB ${best.ttfb_ms} ms, LCP element ${best.lcp_element || '-'}, shifts ${best.shifts.join(' ') || '-'}`);
   }
   if (report) await writeFile(report, JSON.stringify({ thresholds: THRESHOLDS, pages: rows }, null, 2));
   const failed = rows.filter((r) => r.performance < THRESHOLDS.performance || r.accessibility < THRESHOLDS.accessibility);
