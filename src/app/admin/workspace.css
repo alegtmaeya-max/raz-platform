@@ -9,7 +9,7 @@
 .training-workspace .button:hover{background:var(--training-accent-dark)}
 .training-workspace .button.secondary,.training-workspace .training-button-secondary{background:#fff;border-color:var(--line);color:var(--deep)}
 .training-workspace .button.secondary:hover,.training-workspace .training-button-secondary:hover{background:var(--training-tint);border-color:#a3c9c8}
-/* 11ج-٢: the shared ghost and danger buttons keep their look inside the training workspace (its `.button` rule has the same specificity and loads later). */
+/* 11ج-2: the shared ghost and danger buttons keep their look inside the training workspace (its `.button` rule has the same specificity and loads later). */
 .training-workspace .button.ghost{background:transparent;border-color:transparent;color:var(--deep)}
 .training-workspace .button.ghost:hover{background:var(--soft);border-color:transparent;color:var(--deep)}
 .training-workspace .button.danger{background:var(--paper);border-color:#e5b8bf;color:var(--red)}

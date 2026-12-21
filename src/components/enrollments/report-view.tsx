@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { count } from '@/lib/format/plural';
+import { EmptyCell } from '@/components/ui/data-table';
 import { formatRange } from '@/lib/format/range';
 import { makkahDate } from '@/components/training/display';
 import { ENROLLMENT_LABELS } from '@/lib/learners/input';
@@ -8,9 +9,9 @@ import { PHASE_LABELS, REGISTRATION_LABELS } from '@/lib/enrollments/rules';
 import { OccupancyBar } from './offerings-table';
 import './enrollments.css';
 
-const n = (value: number) => value.toLocaleString('ar-SA');
-const pct = (value: number | null) => (value === null ? '—' : `${value.toLocaleString('ar-SA', { maximumFractionDigits: 1 })}٪`);
-const dayLabel = (value: string) => new Intl.DateTimeFormat('ar-SA', { day: 'numeric', month: 'short', timeZone: 'UTC', calendar: 'gregory' }).format(new Date(`${value}T00:00:00Z`));
+const n = (value: number) => value.toLocaleString('ar-SA-u-nu-latn');
+const pct = (value: number | null) => (value === null ? '—' : `${value.toLocaleString('ar-SA-u-nu-latn', { maximumFractionDigits: 1 })}%`);
+const dayLabel = (value: string) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
 
 /** Registrations per day since registration opened: bars in SVG, and the same numbers as a table for screen readers and print. */
 function Curve({ curve }: { curve: OfferingReport['curve'] }) {
@@ -48,20 +49,20 @@ export function ReportView({ report, printed }: { report: OfferingReport; printe
         <div className="enrollment-card"><span>الواجبات المنجزة</span><strong>{s.assignments_total ? pct(activityPct(s.assignments_done, s.assignments_expected)) : '—'}</strong><span>{n(s.assignments_done)} من {n(s.assignments_expected)} ({n(s.assignments_total)} واجبًا)</span></div>
         <div className="enrollment-card"><span>الاختبارات المنجزة</span><strong>{s.assessments_total ? pct(activityPct(s.assessments_done, s.assessments_expected)) : '—'}</strong><span>{n(s.assessments_done)} من {n(s.assessments_expected)} ({n(s.assessments_total)} اختبارًا)</span></div>
         <div className="enrollment-card"><span>الشهادات</span><strong>{n(s.certificates_issued)}</strong><span>صادرة، والمؤهلون {n(s.eligible)}</span></div>
-        <div className="enrollment-card"><span>متوسط تقييم التجربة</span><strong>{s.rating_average === null ? '—' : s.rating_average.toLocaleString('ar-SA', { maximumFractionDigits: 1 })}</strong><span>من ٥، {n(s.rating_responses)} تقييمًا</span></div>
+        <div className="enrollment-card"><span>متوسط تقييم التجربة</span><strong>{s.rating_average === null || !s.rating_responses ? '—' : `${s.rating_average.toLocaleString('ar-SA-u-nu-latn', { maximumFractionDigits: 1 })} / 5`}</strong><span>{s.rating_responses ? `(${count(s.rating_responses, 'rating')})` : 'لا تقييمات بعد'}</span></div>
       </div></section>
     <section aria-labelledby="report-curve-heading"><h2 id="report-curve-heading">التسجيلات اليومية منذ فتح التسجيل</h2><Curve curve={report.curve} /></section>
     <section aria-labelledby="report-roster-heading"><h2 id="report-roster-heading">كشف المسجلين</h2>
       {report.roster_truncated && <p className="notice" role="note">الكشف مقتطع عند {n(report.roster.length)} صفًّا.</p>}
       {report.roster.length === 0 ? <p>لا مسجلين في هذه الدفعة.</p> : <div className="enrollment-table-wrap"><table className="report-roster">
         <thead><tr><th scope="col">الاسم</th><th scope="col">البريد</th><th scope="col">الجوال</th><th scope="col">التسجيل</th><th scope="col">الحالة</th><th scope="col">الحضور</th>
-          <th scope="col">الواجبات</th><th scope="col">الاختبارات</th><th scope="col">الأهلية للشهادة</th><th scope="col">الشهادة</th></tr></thead>
+          <th scope="col" title="الواجبات المسلَّمة (بانتظار التصحيح أو مقبولة) من واجبات الدفعة">الواجبات</th><th scope="col" title="الاختبارات المنتهية (نجح أو لم ينجح) من اختبارات الدفعة">الاختبارات</th><th scope="col" title="تُحكم الأهلية بعد انتهاء الدفعة؛ قبل ذلك «قيد الدراسة»">الأهلية للشهادة</th><th scope="col">الشهادة</th></tr></thead>
         <tbody>{report.roster.map(r => <tr key={r.enrollment_id}>
           <th scope="row">{printed ? (r.full_name || 'دون اسم') : <Link className="user-link" href={`/admin/learners/${r.learner_id}`}>{r.full_name || 'دون اسم'}</Link>}</th>
-          <td>{r.email ? <bdi>{r.email}</bdi> : '—'}</td><td>{r.phone ? <bdi>{r.phone}</bdi> : '—'}</td><td>{makkahDate(r.created_at)}</td>
-          <td>{ENROLLMENT_LABELS[r.status] ?? r.status}</td><td>{pct(r.attendance_percent)}</td>
-          <td>{n(r.assignments_done)} / {n(s.assignments_total)}</td><td>{n(r.assessments_done)} / {n(s.assessments_total)}</td>
-          <td>{r.eligible ? 'مؤهل' : <>غير مؤهل<br /><span className="hint">{r.reasons.map(code => REASON_LABELS[code] ?? code).join('، ')}</span></>}</td>
-          <td>{r.certificate ? <>صادرة {makkahDate(r.certificate.issued_at)}</> : '—'}</td></tr>)}</tbody></table></div>}
+          <td>{r.email ? <bdi>{r.email}</bdi> : <EmptyCell reason="لا بريد" />}</td><td>{r.phone ? <bdi>{r.phone}</bdi> : <EmptyCell reason="لا رقم جوال" />}</td><td>{makkahDate(r.created_at)}</td>
+          <td>{ENROLLMENT_LABELS[r.status] ?? r.status}</td><td>{r.attendance_percent === null ? <EmptyCell reason="لا جلسات منتهية بعد" /> : pct(r.attendance_percent)}</td>
+          <td>{s.assignments_total ? `${n(r.assignments_done)} من ${n(s.assignments_total)}` : <EmptyCell reason="لا واجبات في الدفعة" />}</td><td>{s.assessments_total ? `${n(r.assessments_done)} من ${n(s.assessments_total)}` : <EmptyCell reason="لا اختبارات في الدفعة" />}</td>
+          <td>{r.eligible ? <span className="text-success">مؤهل</span> : o.phase !== 'ended' ? 'قيد الدراسة' : <>غير مؤهل<br /><span className="hint">{r.reasons.map(code => REASON_LABELS[code] ?? code).join('، ')}</span></>}</td>
+          <td>{r.certificate ? <>صادرة {makkahDate(r.certificate.issued_at)}</> : <EmptyCell reason="لم تصدر شهادة" />}</td></tr>)}</tbody></table></div>}
     </section></div>;
 }

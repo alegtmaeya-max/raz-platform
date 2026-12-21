@@ -101,8 +101,8 @@ test('registration deadline at the current instant is expired and explains past 
   let item = checks(data).find((check) => check.id === 'registration')!;
   assert.equal(item.ready, false);
   assert.match(item.detail, /انتهى موعد التسجيل/);
-  assert.match(item.detail, /٢٠٢٦/);
-  assert.match(item.detail, /١٢:٠٠/);
+  assert.match(item.detail, /2026/);
+  assert.match(item.detail, /12:00/);
   assert.match(item.detail, /بتوقيت مكة/);
   assert.doesNotMatch(item.detail, /بداية التدريب مضى/);
   assert.equal(item.href, '/admin/training/offerings/offering?tab=overview&focus=registration_closes_at');

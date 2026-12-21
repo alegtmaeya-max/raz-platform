@@ -18,8 +18,8 @@ export function ResultsView({ offering, results, portal, sort, status, extraPara
     <div className="product-panel-heading"><div><h2>النتائج</h2><p className="hint">أرقام المتدربين المسجلين الآن في الدفعة. تُحدَّث عند فتح الصفحة.</p></div>
       <a className="button secondary" href={exportHref}>تنزيل النتائج (CSV)</a></div>
     {kind === 'feedback' ? <>
-      <dl className="product-stats"><Card label="المسجلون" value={numberAr(s.enrolled)} /><Card label="المشاركون" value={numberAr(s.responses ?? 0)} note={s.enrolled ? `نسبة المشاركة ${percentAr(100 * (s.responses ?? 0) / s.enrolled)}` : undefined} /><Card label="المتوسط" value={s.average === null || s.average === undefined ? '—' : `${numberAr(Number(s.average))} من ٥`} /></dl>
-      <div className="product-table-wrap"><table className="product-table"><caption className="visually-hidden">توزيع التقييمات من ١ إلى ٥ دون أسماء</caption><thead><tr><th scope="col">التقييم</th><th scope="col">عدد الاستجابات</th><th scope="col">النسبة</th></tr></thead>
+      <dl className="product-stats"><Card label="المسجلون" value={numberAr(s.enrolled)} /><Card label="المشاركون" value={numberAr(s.responses ?? 0)} note={s.enrolled ? `نسبة المشاركة ${percentAr(100 * (s.responses ?? 0) / s.enrolled)}` : undefined} /><Card label="المتوسط" value={s.average === null || s.average === undefined ? '—' : `${numberAr(Number(s.average))} من 5`} /></dl>
+      <div className="product-table-wrap"><table className="product-table"><caption className="visually-hidden">توزيع التقييمات من 1 إلى 5 دون أسماء</caption><thead><tr><th scope="col">التقييم</th><th scope="col">عدد الاستجابات</th><th scope="col">النسبة</th></tr></thead>
         <tbody>{[0, 1, 2, 3, 4].map(index => <tr key={index}><th scope="row">{numberAr(index + 1)}</th><td>{numberAr(s.distribution?.[index] ?? 0)}</td><td>{s.responses ? percentAr(100 * (s.distribution?.[index] ?? 0) / s.responses) : '—'}</td></tr>)}</tbody></table></div>
       <p className="hint">التقييم مجهول: لا تُعرض أسماء ولا تُصدَّر.</p>
     </> : <>

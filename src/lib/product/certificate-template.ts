@@ -1,4 +1,4 @@
-import { formatMakkahDate } from '@/lib/catalog-data';
+import { formatCertificateDate } from '@/lib/catalog-data';
 
 /** The only {variables} a template body may use. Must match private.certificate_template_check in the database. */
 export const TEMPLATE_VARIABLES = ['{اسم_المتدرب}', '{اسم_الدورة}', '{عدد_الساعات}', '{تاريخ_البداية}', '{تاريخ_النهاية}', '{رقم_الشهادة}'] as const;
@@ -36,7 +36,7 @@ export function templateValueMap(v: TemplateValues): Record<TemplateVariable, st
   return {
     '{اسم_المتدرب}': v.learnerName, '{اسم_الدورة}': v.courseTitle,
     '{عدد_الساعات}': typeof v.hours === 'number' && Number.isFinite(v.hours) && v.hours > 0 ? v.hours.toLocaleString('ar-SA') : '—',
-    '{تاريخ_البداية}': formatMakkahDate(v.startsAt), '{تاريخ_النهاية}': formatMakkahDate(v.endsAt), '{رقم_الشهادة}': v.number ?? '—',
+    '{تاريخ_البداية}': formatCertificateDate(v.startsAt), '{تاريخ_النهاية}': formatCertificateDate(v.endsAt), '{رقم_الشهادة}': v.number ?? '—',
   };
 }
 

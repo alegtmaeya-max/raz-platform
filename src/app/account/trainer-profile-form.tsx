@@ -17,7 +17,7 @@ export function TrainerProfileForm({ name, specialty, bio, pendingExists }: { na
     <input id="trainer-specialty" name="specialty" value={specialtyValue} onChange={(e) => setSpecialty(e.target.value)} maxLength={TRAINER_SPECIALTY_MAX} disabled={pending} />
     <label htmlFor="trainer-bio">النبذة التعريفية</label>
     <textarea id="trainer-bio" name="bio" rows={6} value={bioValue} onChange={(e) => setBio(e.target.value)} maxLength={TRAINER_BIO_MAX} disabled={pending} aria-describedby="trainer-bio-count" />
-    <p className="hint" id="trainer-bio-count">{bioValue.length.toLocaleString('ar-SA')} من {TRAINER_BIO_MAX.toLocaleString('ar-SA')} حرفًا</p>
+    <p className="hint" id="trainer-bio-count">{bioValue.length.toLocaleString('ar-SA-u-nu-latn')} من {TRAINER_BIO_MAX.toLocaleString('ar-SA-u-nu-latn')} حرفًا</p>
     <p className="hint profile-warning">لا يتغير ما يراه المتدربون إلا بعد أن يعتمده المسؤول.{pendingExists ? ' إرسال تعديل جديد يستبدل طلبك المنتظر.' : ''}</p>
     <button className="button" disabled={pending || squash(nameValue).length < 2}>{pending ? 'جارٍ الإرسال…' : pendingExists ? 'استبدال الطلب المنتظر' : 'إرسال للاعتماد'}</button>
     <div role="status" aria-live="polite">{state.error && <p className="form-error">{state.error}</p>}{state.message && <p className="form-success">{state.message}</p>}</div>

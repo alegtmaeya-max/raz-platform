@@ -90,7 +90,7 @@ export default async function MyCourses() {
         </div>
         <div className="learner-next-actions">
           {next.url ? <a className="button" href={next.url} target="_blank" rel="noopener noreferrer">انضم<span className="visually-hidden"> إلى الجلسة (يفتح في نافذة جديدة)</span></a>
-            : <p className="hint">{next.has_link ? 'يظهر زر الانضمام قبل بدء الجلسة بـ٣٠ دقيقة.' : 'لم يضف المدرب رابط الاجتماع بعد.'}</p>}
+            : <p className="hint">{next.has_link ? 'يظهر زر الانضمام قبل بدء الجلسة بـ30 دقيقة.' : 'لم يضف المدرب رابط الاجتماع بعد.'}</p>}
           <Link className="button secondary" href={`/my-courses/${next.offering_id}/calendar?session=${next.session_id}`} prefetch={false}>أضف الجلسة إلى التقويم</Link>
           <Link className="learner-next-all" href={`/my-courses/${next.offering_id}/calendar`} prefetch={false}>كل جلسات الدورة (.ics)</Link>
         </div>

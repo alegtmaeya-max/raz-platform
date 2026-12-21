@@ -55,7 +55,7 @@ test('«تابع» leads to the first undone activity, else the next session, el
 test('the checklist reflects the verdicts it is given: pending attendance, required checks only', () => {
   const running = certificateChecklist(card());
   assert.deepEqual(running.map(i => [i.key, i.ok]), [['attendance', null], ['assessments', false]]);
-  assert.match(running[0].text, /٨٠٪/); assert.match(running[0].text, /٧٥٪/);
+  assert.match(running[0].text, /80%/); assert.match(running[0].text, /75%/);
   const ended = certificateChecklist(card({ ended: true }, { offering_ended: true, attendance: { status: 'met', stale: false }, assessments: { required: true, passed: 2, total: 2, met: true } }));
   assert.deepEqual(ended.map(i => i.ok), [true, true]);
   const stale = certificateChecklist(card({}, { attendance: { status: 'unmet', stale: true } }));

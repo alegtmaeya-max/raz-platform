@@ -8,10 +8,10 @@ const row = (name: string, status: string, score: number | null, last: string | 
 const rows = [row('سارة', 'approved', 14, '2026-12-02T10:00:00Z'), row('أحمد', 'awaiting', null, '2026-12-03T10:00:00Z'), row('بدر', 'not_submitted', null, null), row('ليلى', 'approved', 9, '2026-12-01T10:00:00Z')];
 
 test('numbers use one Arabic format and a missing value is a dash, not zero', () => {
-  assert.equal(numberAr(15), '١٥');
+  assert.equal(numberAr(15), '15');
   assert.equal(numberAr(null), '—');
   assert.equal(percentAr(null), '—');
-  assert.match(percentAr(66.6), /^٦٦[٫.]٦٪$/);
+  assert.match(percentAr(66.6), /^66\.6%$/);
 });
 test('the table sorts by name, status, score and last submission, and filters by status', () => {
   assert.deepEqual(arrangeRows(rows, 'name').map(r => r.full_name), ['أحمد', 'بدر', 'سارة', 'ليلى']);

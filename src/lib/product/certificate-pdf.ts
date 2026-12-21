@@ -1,7 +1,7 @@
 import { PDFDocument, rgb, type PDFImage, type PDFPage } from 'pdf-lib';
 import QRCode from 'qrcode';
 import sharp from 'sharp';
-import { formatMakkahDate } from '@/lib/catalog-data';
+import { formatCertificateDate } from '@/lib/catalog-data';
 import { drawLine, drawRotatedWord, embedFonts, measureText, wrapText, type Fonts, type FontBytes } from './arabic-pdf';
 import { formatCertificateCode } from './certificates';
 import { BUILT_IN_TEMPLATE, bodyLines, templateValueMap, type TemplateContent } from './certificate-template';
@@ -112,7 +112,7 @@ async function drawCertificate(doc: PDFDocument, fonts: Fonts, c: PdfCertificate
     }
   }
 
-  const info = [`تاريخ الإصدار: ${formatMakkahDate(c.issuedAt)}`, ...(c.number ? [`رقم الشهادة: ${c.number}`] : []), `رمز التحقق: ${formatCertificateCode(c.code)}`];
+  const info = [`تاريخ الإصدار: ${formatCertificateDate(c.issuedAt)}`, ...(c.number ? [`رقم الشهادة: ${c.number}`] : []), `رمز التحقق: ${formatCertificateCode(c.code)}`];
   info.forEach((line, i) => drawLine(page, line, fonts, { size: 11, color: INK, x0, x1, y: footerY + 50 - i * 17, align: 'right' }));
   drawLine(page, 'للتحقق من صحة الشهادة امسح الرمز أو افتح صفحة التحقق وأدخل الرمز', fonts, { size: 9, color: GRAY, x0, x1, y: footerY - 8, align: 'right' });
   drawQr(page, c.verifyUrl, x0, footerY - 14, 84);

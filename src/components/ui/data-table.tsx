@@ -13,6 +13,8 @@ export type Column<T> = {
   className?: string;
   /** Hidden from the phone card (for example the actions column keeps its own row). */
   hideLabel?: boolean;
+  /** What the column counts, shown as the header's tooltip (package 11هـ: empty cells are a bare «—», the meaning lives here). */
+  title?: string;
 };
 export type SortState = { key: string; dir: 'asc' | 'desc' } | null;
 
@@ -35,7 +37,7 @@ export function DataTable<T>({ caption, columns, rows, rowKey, sort, hrefFor, fo
         <caption className="visually-hidden">{caption}</caption>
         <thead><tr>{columns.map(c => {
           const active = sort?.key === c.sort;
-          return <th key={c.key} scope="col" className={c.className} data-align={c.align} aria-sort={c.sort && active ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+          return <th key={c.key} scope="col" className={c.className} data-align={c.align} title={c.title} aria-sort={c.sort && active ? (sort!.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
             {c.sort && hrefFor ? <Link prefetch={false} href={hrefFor(c.sort)} className="ui-sort">{c.label}<span aria-hidden="true">{active ? (sort!.dir === 'asc' ? '↑' : '↓') : '↕'}</span></Link> : c.label}
           </th>;
         })}</tr></thead>
@@ -46,14 +48,19 @@ export function DataTable<T>({ caption, columns, rows, rowKey, sort, hrefFor, fo
   </div>;
 }
 
+/** The one empty value in every table: «—», with the reason as a tooltip and for screen readers (never «لا بيانات» in one column and «لا مطلوب» in the next). */
+export function EmptyCell({ reason }: { reason: string }) {
+  return <span className="ui-empty" title={reason}><span aria-hidden="true">—</span><span className="visually-hidden">{reason}</span></span>;
+}
+
 /** A name with a quieter second line (email, phone, instructor). */
 export function NameCell({ primary, secondary }: { primary: ReactNode; secondary?: ReactNode }) {
   return <div className="ui-name"><strong>{primary}</strong>{secondary && <span>{secondary}</span>}</div>;
 }
 
-/** «عرض ١–٢٥ من ٣١٢» when the total is known; otherwise «عرض ٢٥ نتيجة». Previous/next are plain links. */
+/** «عرض 1–25 من 312» when the total is known; otherwise «عرض 25 نتيجة». Previous/next are plain links. */
 export function ListFooter({ from, shown, total, previousHref, nextHref, moreHref }: { from?: number; shown: number; total?: number; previousHref?: string | null; nextHref?: string | null; moreHref?: string | null }) {
-  // A cursor-paged list cannot know its offset, so it passes no `from` and reads «عرض ٢٥ من ٣١٢».
+  // A cursor-paged list cannot know its offset, so it passes no `from` and reads «عرض 25 من 312».
   const text = total === undefined || shown === 0 ? `عرض ${formatNumber(shown)} نتيجة`
     : from === undefined ? `عرض ${formatNumber(shown)} من ${formatNumber(total)}` : `عرض ${formatNumber(from)}–${formatNumber(from + shown - 1)} من ${formatNumber(total)}`;
   return <div className="ui-table-footer">

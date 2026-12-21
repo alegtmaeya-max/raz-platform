@@ -8,6 +8,7 @@ import { readOfferingViewer } from '@/lib/training/viewer';
 import { formatHalalas, formatMakkahDate, registrationWindow, type Offering } from '@/lib/catalog-data';
 import { coursePageHref, readCoursePageQuery, type CoursePageQuery, type PublicCourseResult } from '@/lib/catalog-pages';
 import styles from '@/components/catalog.module.css';
+import { formatPercent, westernDigits } from '@/lib/format/locale';
 export const dynamic = 'force-dynamic';
 
 type CoursePageProps = {
@@ -31,12 +32,12 @@ export async function generateMetadata({ params, searchParams }: CoursePageProps
   return { title: result.course?.title ?? 'تفاصيل الدورة' };
 }
 
-const count = (value: number) => new Intl.NumberFormat('ar-SA').format(value);
+const count = (value: number) => new Intl.NumberFormat('ar-SA-u-nu-latn').format(value);
 
 const priceLabel = (halalas: number) => halalas === 0 ? 'مجانية' : formatHalalas(halalas);
 const sessionsLabel = (n: number, more: boolean) => more ? `${count(n)}+ جلسات` : n === 1 ? 'جلسة واحدة' : n === 2 ? 'جلستان' : `${count(n)} جلسات`;
 const modeLabel = (offering: Offering) => offering.delivery_mode === 'online' ? 'عن بُعد' : 'حضوري';
-const percent = (bps: number) => new Intl.NumberFormat('ar-SA', { style: 'percent', maximumFractionDigits: 2 }).format(bps / 10000);
+const percent = (bps: number) => formatPercent(bps / 100, 2);
 
 async function RegistrationAction({ offering, now }: { offering: Offering; now: Date }) {
   const window = registrationWindow(offering, now);
@@ -61,19 +62,19 @@ function OfferingDetails({ offering }: { offering: Offering }) {
       {offering.delivery_mode === 'in_person' && offering.location && <div><dt>المكان</dt><dd>{offering.location}</dd></div>}
       <div><dt>البداية</dt><dd><time dateTime={offering.starts_at}>{formatMakkahDate(offering.starts_at, true)}</time></dd></div>
       <div><dt>النهاية</dt><dd><time dateTime={offering.ends_at}>{formatMakkahDate(offering.ends_at, true)}</time></dd></div>
-      {Number.isSafeInteger(offering.capacity) && (offering.capacity ?? 0) > 0 && <div><dt>المقاعد</dt><dd>{new Intl.NumberFormat('ar-SA').format(offering.capacity!)} متدربًا</dd></div>}
+      {Number.isSafeInteger(offering.capacity) && (offering.capacity ?? 0) > 0 && <div><dt>المقاعد</dt><dd>{new Intl.NumberFormat('ar-SA-u-nu-latn').format(offering.capacity!)} متدربًا</dd></div>}
     </dl>
     {(offering.completion_requirements || validThreshold) && <details className={styles.details}>
       <summary>متى أحصل على الشهادة؟</summary>
       {validThreshold && <p>عند حضور {percent(threshold!)} من الوقت التدريبي على الأقل.</p>}
-      {offering.completion_requirements && <p className={styles.description}>{offering.completion_requirements}</p>}
+      {offering.completion_requirements && <p className={styles.description}>{westernDigits(offering.completion_requirements)}</p>}
     </details>}
   </div>;
 }
 
 const dayParts = (value: string) => {
   const date = new Date(value);
-  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { timeZone: 'Asia/Riyadh', ...options }).format(date);
+  const part = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', ...options }).format(date);
   return { day: part({ day: 'numeric' }), month: part({ month: 'short' }), time: part({ hour: 'numeric', minute: '2-digit' }) };
 };
 

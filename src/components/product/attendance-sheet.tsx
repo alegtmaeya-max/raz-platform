@@ -4,11 +4,12 @@ import { count } from '@/lib/format/plural';
 import { saveAttendance } from '@/lib/product/actions';
 import type { LearningWorkspace, ProductResult } from '@/lib/product/types';
 import { AttendanceEditor } from './attendance-editor';
+import { formatDateTime } from '@/lib/format/locale';
 
 type Row = LearningWorkspace['attendance'][number];
 type Session = LearningWorkspace['sessions'][number];
 const localTime = (iso: string) => new Date(Date.parse(iso) + 10800000).toISOString().slice(0, 19);
-const minutes = (seconds: number) => Math.round(seconds / 60).toLocaleString('ar-SA');
+const minutes = (seconds: number) => Math.round(seconds / 60).toLocaleString('ar-SA-u-nu-latn');
 
 function state(row?: Row): 'none' | 'full' | 'partial' | 'absent' | 'review' {
   if (!row) return 'none';
@@ -43,8 +44,8 @@ export function AttendanceSheet({ offering, workspace }: { offering: string; wor
   const recorded = rows.filter(r => r.row).length;
   return <div className="attendance-sheet">
     <div className="attendance-toolbar">
-      <label>الجلسة<select value={sessionId} onChange={event => setSessionId(event.target.value)}>{sessions.map((s, i) => <option key={s.id} value={s.id}>{`${(i + 1).toLocaleString('ar-SA')}. ${s.title} — ${new Intl.DateTimeFormat('ar-SA', { timeZone: 'Asia/Riyadh', calendar: 'gregory', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(s.starts_at))}`}</option>)}</select></label>
-      <p className="hint" role="status">سُجّل الحضور لـ {recorded.toLocaleString('ar-SA')} من {count(rows.length, 'learner')}. يُحفظ كل اختيار فورًا.</p>
+      <label>الجلسة<select value={sessionId} onChange={event => setSessionId(event.target.value)}>{sessions.map((s, i) => <option key={s.id} value={s.id}>{`${(i + 1).toLocaleString('ar-SA-u-nu-latn')}. ${s.title} — ${formatDateTime(s.starts_at)}`}</option>)}</select></label>
+      <p className="hint" role="status">سُجّل الحضور لـ {recorded.toLocaleString('ar-SA-u-nu-latn')} من {count(rows.length, 'learner')}. يُحفظ كل اختيار فورًا.</p>
     </div>
     <ul className="attendance-list">{rows.map(({ learner, row }) => {
       const current = state(row);

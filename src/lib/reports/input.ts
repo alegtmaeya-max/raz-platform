@@ -42,7 +42,7 @@ export type TrainerReportRow = { display_name: string; active: boolean; offering
 /** UTF-8 with a byte-order mark (Excel), every cell quoted, formula prefixes neutralised by csvCell. One row per trainer. */
 export function trainersCsv(rows: TrainerReportRow[], period: { from: string; to: string }, truncatedFrom?: number): string {
   const header = ['المدرب', 'الحالة', 'من', 'إلى', 'الدفعات في الفترة', 'منها جارية', 'جلسات قُدّمت', 'جلسات لم تُقدَّم', 'جلسات لم يُسجَّل إنهاؤها',
-    'حضور متدربي دفعاته حتى نهاية الفترة ٪', 'متوسط التقييم', 'عدد التقييمات', 'بانتظار التصحيح', 'أقدم تسليم بانتظار التصحيح'];
+    'حضور متدربي دفعاته حتى نهاية الفترة %', 'متوسط التقييم', 'عدد التقييمات', 'بانتظار التصحيح', 'أقدم تسليم بانتظار التصحيح'];
   const lines = rows.map(r => [r.display_name, r.active ? 'نشط' : 'غير نشط', period.from, period.to, r.offerings, r.running, r.delivered, r.undelivered, r.not_ended,
     pct(r.attendance_percent), pct(r.rating_average), r.rating_count, r.pending, r.oldest_pending ?? '']);
   const note = truncatedFrom && truncatedFrom > rows.length ? [[`تنبيه: الملف مقتطع عند ${rows.length} مدربًا من أصل ${truncatedFrom}. اختر مدربًا أو ضيّق الفترة.`]] : [];
@@ -53,7 +53,7 @@ export type LearnerReportRow = { staff_roles?: string[]; full_name: string | nul
   attendance_percent: number | null; tasks_done: number; tasks_expected: number; certificates: number; ended: number; eligible: number; in_progress: number };
 export const accountStatusLabel = (status: string) => (status === 'active' ? 'نشط' : status === 'archived' ? 'مؤرشف' : 'معطّل');
 export function learnersReportCsv(rows: LearnerReportRow[], truncatedFrom?: number): string {
-  const header = ['نوع الحساب', 'الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'حالة الحساب', 'التسجيلات (غير الملغاة)', 'الحضور الكلي ٪', 'واجبات واختبارات منجزة', 'المطلوب منها',
+  const header = ['نوع الحساب', 'الاسم', 'البريد الإلكتروني', 'رقم الجوال', 'حالة الحساب', 'التسجيلات (غير الملغاة)', 'الحضور الكلي %', 'واجبات واختبارات منجزة', 'المطلوب منها',
     'شهادات صادرة', 'دفعات منتهية', 'مؤهل في', 'قيد الدراسة'];
   const lines = rows.map(r => [staffRolesLabel(r.staff_roles) ? `فريق العمل: ${staffRolesLabel(r.staff_roles)}` : 'متدرب', r.full_name ?? '', r.email ?? '', r.phone ?? '', accountStatusLabel(r.status),
     r.enrollments, pct(r.attendance_percent), r.tasks_done, r.tasks_expected, r.certificates, r.ended, r.eligible, r.in_progress]);

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { untilLabel } from '@/lib/learner/dashboard';
 
-/** «تبدأ بعد ٢ ساعتين و١٥ دقيقة» that follows the clock, and re-reads the page when the join window opens, the session starts or it ends (so the link appears without a reload). */
+/** «تبدأ بعد ساعتين و15 دقيقة» that follows the clock, and re-reads the page when the join window opens, the session starts or it ends (so the link appears without a reload). */
 export function SessionCountdown({ nowIso, opensAt, startsAt, endsAt }: { nowIso: string; opensAt: string; startsAt: string; endsAt: string }) {
   const router = useRouter();
   const offset = Date.parse(nowIso) - Date.now(); // the server's clock, not the phone's

@@ -1,10 +1,12 @@
-// One compact date range for offerings, always on a single line, in Makkah time with the platform's Arabic digits.
-//   same day   → «١١ ديسمبر، ٦:٠٠–٧:٠٠ م»
-//   same month → «١١–١٧ ديسمبر ٢٠٢٦»      different months → «٢٨ نوفمبر – ٣ ديسمبر ٢٠٢٦»
+// One compact date range for offerings, always on a single line, in Makkah time with the platform's Western digits (0–9).
+//   same day   → «11 ديسمبر، 6:00–7:00 م»
+//   same month → «11–17 ديسمبر 2026»      different months → «28 نوفمبر – 3 ديسمبر 2026»
 //   the year is left out when it is the current year (in Makkah time); across two years both years are shown.
-// The separator next to digits is the Arabic comma, never the middle dot (it reads like the Arabic zero).
+// The separator next to digits is the Arabic comma, never the middle dot (it reads like a dot or the Arabic zero).
+import { DATE_LOCALE, NUMBER_LOCALE } from './locale';
+
 const ZONE = 'Asia/Riyadh';
-const LOCALE = 'ar-SA-u-ca-gregory-nu-arab';
+const LOCALE = DATE_LOCALE;
 type Parts = { year: number; month: string; day: string; hour: string; minute: string; period: string; key: string };
 
 const dateFormat = new Intl.DateTimeFormat(LOCALE, { timeZone: ZONE, year: 'numeric', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
@@ -16,7 +18,7 @@ function parts(value: Date): Parts {
   const key = keyFormat.format(value); // 2026-12-11 in Makkah time, comparable and locale-independent
   return { year: Number(key.slice(0, 4)), month: found.month, day: found.day, hour: found.hour, minute: found.minute, period: found.dayPeriod ?? '', key };
 }
-const digits = (n: number) => n.toLocaleString('ar-SA', { useGrouping: false });
+const digits = (n: number) => n.toLocaleString(NUMBER_LOCALE, { useGrouping: false });
 const clock = (p: Parts, withPeriod: boolean) => `${p.hour}:${p.minute}${withPeriod && p.period ? ` ${p.period}` : ''}`;
 
 export function formatRange(start: string | Date, end?: string | Date | null, now: Date = new Date()): string {

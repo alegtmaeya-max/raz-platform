@@ -18,7 +18,7 @@ export default async function CertificateOfferingsPage({ searchParams }: { searc
   const page = /^\d{1,6}$/.test(text) ? Math.max(1, Number(text)) : 1;
   const { data, error } = await db.rpc('certificate_offerings', { page_number: page, page_size: OFFERING_PAGE_SIZE });
   if (error || !isOfferingOverviewList(data)) throw new Error('Certificate offerings could not be loaded');
-  const number = (n: number) => n.toLocaleString('ar-SA');
+  const number = (n: number) => n.toLocaleString('ar-SA-u-nu-latn');
   return <>
     <div className="page-heading"><span className="eyebrow">التدريب</span><h1>الدفعات والمؤهلون</h1>
       <p>الدفعات التي فيها متدربون مؤكدون، الأحدث انتهاءً أولًا. افتح الدفعة لترى من يستوفي الشروط وتصدر الشهادات.</p></div>

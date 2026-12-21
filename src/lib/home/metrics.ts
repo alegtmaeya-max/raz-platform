@@ -39,8 +39,8 @@ export type WorkspaceMetrics = {
   trainer: null | { assigned: number; running: number; sessions_7d: number; grading: { count: number; oldest: string | null }; attendance_percent: number | null };
 };
 
-export const digits = (value: number) => value.toLocaleString('ar-SA');
-export const percentText = (value: number | null | undefined) => (value == null ? '—' : `${digits(value)}٪`);
+export const digits = (value: number) => value.toLocaleString('ar-SA-u-nu-latn');
+export const percentText = (value: number | null | undefined) => (value == null ? '—' : `${digits(value)}%`);
 
 /** ↑/↓ with the amount, never colour alone. `unit` is appended to the amount ("نقطة" for percentage points). */
 export function deltaOf(current: number | null | undefined, previous: number | null | undefined, against: string, unit = ''): Delta {
@@ -58,7 +58,7 @@ export function dayBucket(value: string, now: Date): 'today' | 'tomorrow' | 'lat
   if (key === riyadhKey(new Date(now.getTime() + 86_400_000))) return 'tomorrow';
   return 'later';
 }
-export const weekEndLabel = (endsAt: string) => `الأسبوع المنتهي في ${new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long' }).format(new Date(endsAt))}`;
+export const weekEndLabel = (endsAt: string) => `الأسبوع المنتهي في ${new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { timeZone: 'Asia/Riyadh', day: 'numeric', month: 'long' }).format(new Date(endsAt))}`;
 
 /** Bars for the weekly chart in a width x height box (no text inside the SVG, so nothing shrinks below 14px). */
 export function barGeometry(counts: number[], width: number, height: number, gap = 8) {

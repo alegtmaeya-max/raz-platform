@@ -32,8 +32,8 @@ export function parseTrainerProfileForm(form: FormData): Parsed<{ userId: string
   const text = (key: string) => { const v = form.get(key); return typeof v === 'string' ? v.replace(/\r\n/g, '\n').trim() : ''; };
   const bio = text('bio'), specialty = clean(form.get('specialty'));
   if (!userId || typeof version !== 'string' || !/^\d{1,9}$/.test(version)) return { error: 'الحساب غير صالح. أعد فتح الصفحة.' };
-  if (bio.length > TRAINER_BIO_MAX) return { error: `النبذة طويلة؛ الحد الأقصى ${TRAINER_BIO_MAX.toLocaleString('ar-SA')} حرف.` };
-  if (specialty.length > TRAINER_SPECIALTY_MAX) return { error: `التخصص طويل؛ الحد الأقصى ${TRAINER_SPECIALTY_MAX.toLocaleString('ar-SA')} حرف.` };
+  if (bio.length > TRAINER_BIO_MAX) return { error: `النبذة طويلة؛ الحد الأقصى ${TRAINER_BIO_MAX.toLocaleString('ar-SA-u-nu-latn')} حرف.` };
+  if (specialty.length > TRAINER_SPECIALTY_MAX) return { error: `التخصص طويل؛ الحد الأقصى ${TRAINER_SPECIALTY_MAX.toLocaleString('ar-SA-u-nu-latn')} حرف.` };
   if (/[<>]/.test(bio + specialty)) return { error: 'لا تستخدم الرموز < >.' };
   return { value: { userId, bio, specialty, version: Number(version) } };
 }

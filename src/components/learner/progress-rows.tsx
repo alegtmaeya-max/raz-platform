@@ -1,4 +1,5 @@
 import { formatNumber } from '@/lib/format/plural';
+import { formatPercent } from '@/lib/format/locale';
 import type { CardData } from '@/lib/learner/dashboard';
 
 function Row({ label, value, percent }: { label: string; value: string; percent: number | null }) {
@@ -13,7 +14,7 @@ function Row({ label, value, percent }: { label: string; value: string; percent:
 export function ProgressRows({ card }: { card: CardData }) {
   const { assignments: a, assessments: q } = card;
   return <ul className="learner-progress" aria-label="تقدمك في هذه الدورة">
-    <Row label="الحضور" value={card.attendance_percent == null ? 'لم تبدأ الجلسات' : `${formatNumber(card.attendance_percent)}٪`} percent={card.attendance_percent} />
+    <Row label="الحضور" value={card.attendance_percent == null ? 'لم تبدأ الجلسات' : formatPercent(card.attendance_percent)} percent={card.attendance_percent} />
     {a.total > 0 && <Row label="الواجبات" value={`${formatNumber(a.done)} من ${formatNumber(a.total)}`} percent={(100 * a.done) / a.total} />}
     {q.total > 0 && <Row label="الاختبارات" value={`${formatNumber(q.done)} من ${formatNumber(q.total)}`} percent={(100 * q.done) / q.total} />}
   </ul>;

@@ -3,12 +3,39 @@
 //    form that touch (see scripts/ui-layout-guard.mjs). Controls under 44px are reported as WARN only.
 // 2. Contrast guard (package 11ب-1, strict on every page since 11ج-2): axe `color-contrast` on every visited page; any violation
 //    fails the run (`contrast-guard:N`). `contrast-report:N` stays at 0 and is kept only so the CI summary line does not change.
-// 3. Screenshots (artifact `ui-screenshots`, when RAZ_SCREENSHOT_DIR is set): never fail the run.
+// 3. Digits guard (package 11هـ): any Arabic-Indic digit (U+0660–U+0669, U+06F0–U+06F9), «٪» or «٫» in a visited page's text,
+//    titles, labels or field values fails the run (`digits-guard:N`), and so does a date field without lang="en-ZA" (its digits
+//    follow the field's language). The certificate sheet (`.certificate-sheet`) is exempt: issued certificates keep their look.
+// 4. Screenshots (artifact `ui-screenshots`, when RAZ_SCREENSHOT_DIR is set): never fail the run.
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { GUARD_WIDTHS, layoutProblems } from './ui-layout-guard.mjs';
 import { setWhen } from './browser-fields.mjs';
 import { CONTRAST_REQUIRED, contrastProblems, describeContrast } from './ui-contrast-guard.mjs';
+
+/** Arabic-Indic digits and signs on the page outside the certificate sheet, as short snippets; and date fields drawn in Arabic digits. */
+export async function digitProblems(page) {
+  return page.evaluate(() => {
+    const pattern = /[\u0660-\u0669\u06F0-\u06F9\u066A\u066B]/;
+    const found = [];
+    const note = (where, text) => {
+      const at = text.search(pattern);
+      if (at >= 0 && found.length < 5) found.push(`${where}: «${text.slice(Math.max(0, at - 25), at + 15).replace(/\s+/g, ' ').trim()}»`);
+    };
+    const root = document.body.cloneNode(true);
+    root.querySelectorAll('.certificate-sheet, script, style, noscript, template').forEach(node => node.remove());
+    note('text', root.textContent ?? '');
+    for (const el of root.querySelectorAll('[title], [aria-label], [placeholder], [alt]'))
+      for (const name of ['title', 'aria-label', 'placeholder', 'alt']) if (el.hasAttribute(name)) note(name, el.getAttribute(name));
+    for (const field of document.querySelectorAll('input, textarea, select')) {
+      if (field.closest('.certificate-sheet')) continue;
+      if ('value' in field && field.type !== 'hidden') note(`value of ${field.name || field.id || field.type}`, String(field.value ?? ''));
+      if (['date', 'datetime-local', 'time'].includes(field.type) && field.getAttribute('lang') !== 'en-ZA' && found.length < 5)
+        found.push(`date field ${field.name || field.id} without lang="en-ZA"`);
+    }
+    return found;
+  });
+}
 
 export async function captureScreenshots({ appOrigin, pageFor, course, offering, assignment }) {
   if (process.env.GITHUB_ACTIONS !== 'true') return;
@@ -24,6 +51,7 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
     [null, '05c-verify-result', '/verify?code=AAAA-AAAA-AAAA'],
     [null, '05d-forgot-password', '/forgot-password'],
     [null, '05e-help-anonymous', '/help'],
+    // «دوراتي» (12أ-1) for a learner with an enrollment; the digits guard below covers it at every width.
     ['lifecycle', '06-my-courses', '/my-courses'],
     ['lifecycle', '06b-account', '/account'],
     ['lifecycle', '07-enroll-done', `/enroll/${offering.id}`],
@@ -75,6 +103,7 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
   ];
   const failures = [];
   const contrastFailures = [];
+  const digitFailures = [];
   let contrastReport = 0;
   for (const width of GUARD_WIDTHS) {
     const pages = new Map();
@@ -88,6 +117,9 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
         const { errors, warnings } = await layoutProblems(page);
         for (const warning of warnings) console.log(`WARN layout ${width}-${name}: ${warning}`);
         for (const error of errors) { failures.push(`${width}-${name}: ${error}`); console.log(`FAIL layout ${width}-${name}: ${error}`); }
+        const digits = await digitProblems(page);
+        for (const problem of digits) console.log(`FAIL digits ${width}-${name}: ${problem}`);
+        if (digits.length) digitFailures.push(`${width}-${name}`);
         const contrast = await contrastProblems(page).catch(error => { console.log(`WARN contrast ${width}-${name}: axe failed ${String(error?.message ?? '').split('\n')[0].slice(0, 100)}`); return null; });
         const required = CONTRAST_REQUIRED.has(name);
         if (contrast) {
@@ -128,6 +160,8 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
     }
   }
   console.log(`contrast-report:${contrastReport}`);
-  const summary = [failures.length && `layout-guard:${failures.length}`, contrastFailures.length && `contrast-guard:${contrastFailures.length}`].filter(Boolean);
+  console.log(`digits-guard-pages:${digitFailures.length}`);
+  const summary = [failures.length && `layout-guard:${failures.length}`, contrastFailures.length && `contrast-guard:${contrastFailures.length}`,
+    digitFailures.length && `digits-guard:${digitFailures.length}`].filter(Boolean);
   if (summary.length) throw new Error(summary.join(' '));
 }

@@ -8,7 +8,7 @@ export const DASHBOARD_MAX = 200;
 export const DASHBOARD_EXPORT_CAP = 2000;
 export const STATUS_OPTIONS: Array<[string, string]> = [['', 'كل الحالات'], ['upcoming', 'قادمة'], ['open', 'مفتوحة للتسجيل'], ['running', 'جارية'], ['ended', 'منتهية'], ['draft', 'المسودات']];
 export const QUICK_OPTIONS = ['open', 'closing72', 'full', 'starting7'] as const;
-const QUICK_LABELS: Record<string, string> = { open: 'مفتوحة للتسجيل الآن', closing72: 'تُغلق خلال ٧٢ ساعة', full: 'مكتملة المقاعد', starting7: 'تبدأ خلال ٧ أيام' };
+const QUICK_LABELS: Record<string, string> = { open: 'مفتوحة للتسجيل الآن', closing72: 'تُغلق خلال 72 ساعة', full: 'مكتملة المقاعد', starting7: 'تبدأ خلال 7 أيام' };
 export const quickLabel = (quick: string) => QUICK_LABELS[quick] ?? '';
 
 export type DashboardSearch = { q: string; status: string; course: string; trainer: string; from: string; to: string; quick: string; n: number };

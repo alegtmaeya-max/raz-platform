@@ -146,7 +146,7 @@
   .ui-inbox-back{display:inline-flex;align-items:center;min-block-size:44px}
 }
 
-/* Confirmation dialog (11ج-٢): one native <dialog>, so focus is trapped and Escape closes it without script. */
+/* Confirmation dialog (11ج-2): one native <dialog>, so focus is trapped and Escape closes it without script. */
 .ui-dialog{border:1px solid var(--line-strong);border-radius:var(--radius);padding:0;max-width:min(32rem,calc(100vw - 2rem));width:100%;color:var(--ink);background:var(--paper);box-shadow:0 24px 64px #0b1d2a40}
 .ui-dialog::backdrop{background:#0b1d2a73}
 .ui-dialog-body{padding:var(--space-3);display:grid;gap:var(--space-2)}
@@ -162,4 +162,9 @@
 /* Report cells (package 10c-3): a small second line under a number, and a stack of short facts in one cell. Text stays ≥14px. */
 .ui-sub{display:block;margin-block-start:.15rem;font-size:.875rem;font-weight:400;color:var(--text-2);line-height:1.5}
 .ui-stack{display:grid;gap:.25rem;justify-items:start;line-height:1.5}
+.ui-empty{position:relative;color:var(--text-2);font-weight:400} /* keeps its visually-hidden reason inside a scrolled table (else it widens the page in RTL) */
+.num-warning{color:var(--warning)}.text-success{color:var(--success);font-weight:600}
+.ui-report-note{display:grid;gap:.5rem;margin-block:0 1.5rem;max-width:72ch;color:var(--text-2);line-height:1.7}.ui-report-note p{margin:0}
+.ui-report-note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.ui-report-note-body{display:grid;gap:.5rem;padding-block:.25rem .5rem}.ui-report-note-body p,.ui-report-note-body ul{margin:0}.ui-report-note-body ul{padding-inline-start:1.25rem;display:grid;gap:.35rem}
 .reports-detail{margin-block-start:2rem;display:grid;gap:.75rem}.reports-detail h2{margin:0;font-size:1.25rem;color:var(--ink)}

@@ -1,4 +1,5 @@
 import { formatNumber } from '@/lib/format/plural';
+import { DATE_LOCALE, formatPercent, formatTime } from '@/lib/format/locale';
 
 // Types and wording for the learner dashboard («دوراتي»). The numbers and the eligibility verdicts come from learner_dashboard(); nothing here
 // decides who is eligible. The functions below only turn a date into words.
@@ -33,7 +34,7 @@ export function remaining(due: string, now: number): { label: string; tone: 'dan
   return { label, tone: days <= 3 ? 'warning' : 'neutral' };
 }
 
-/** «بعد ٣ ساعات و١٥ دقيقة» for a future moment; null once it has passed. */
+/** «بعد 3 ساعات و15 دقيقة» for a future moment; null once it has passed. */
 export function untilLabel(target: number, now: number): string | null {
   const minutes = Math.ceil((target - now) / 60_000);
   if (minutes <= 0) return null;
@@ -47,10 +48,10 @@ export function untilLabel(target: number, now: number): string | null {
 export const JOIN_OPENS_MINUTES = 30; // the window of session_meeting_links (existing function); the dashboard only mirrors it
 
 export function timeOnly(value: string) {
-  return new Intl.DateTimeFormat('ar-SA', { timeStyle: 'short', timeZone: 'Asia/Riyadh', calendar: 'gregory' }).format(new Date(value));
+  return formatTime(value);
 }
 export function dayAndTime(value: string) {
-  return new Intl.DateTimeFormat('ar-SA', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh', calendar: 'gregory' }).format(new Date(value));
+  return new Intl.DateTimeFormat(DATE_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Riyadh' }).format(new Date(value));
 }
 
 /** Where «تابع» leads: the assignment page, the learning page for a quiz, or the course page for the next session. */
@@ -66,11 +67,11 @@ export type ChecklistItem = { key: string; ok: boolean | null; text: string };
 /** The «what is left for your certificate» list, from the verdicts learner_dashboard() took from certificate_eligibility. */
 export function certificateChecklist(card: CardData): ChecklistItem[] {
   const c = card.certificate, items: ChecklistItem[] = [];
-  const percent = card.attendance_percent == null ? null : formatNumber(card.attendance_percent);
-  const required = formatNumber(card.attendance_required_percent);
+  const percent = card.attendance_percent == null ? null : formatPercent(card.attendance_percent);
+  const required = formatPercent(card.attendance_required_percent);
   if (c.attendance.stale) items.push({ key: 'attendance', ok: false, text: 'الحضور: تعديل موعد جلسة يحتاج تحديث تسجيل الحضور' });
   else items.push({ key: 'attendance', ok: c.attendance.status === 'pending' ? null : c.attendance.status === 'met',
-    text: `الحضور ${percent ? `${percent}٪` : 'لم يُسجَّل بعد'} والمطلوب ${required}٪${c.attendance.status === 'pending' ? ' عند نهاية الدورة' : ''}` });
+    text: `الحضور ${percent ?? 'لم يُسجَّل بعد'} والمطلوب ${required}${c.attendance.status === 'pending' ? ' عند نهاية الدورة' : ''}` });
   if (c.assessments.required) items.push({ key: 'assessments', ok: c.assessments.met, text: `الاختبارات: نجحتَ في ${formatNumber(c.assessments.passed)} من ${formatNumber(c.assessments.total)}` });
   if (c.assignments.required) items.push({ key: 'assignments', ok: c.assignments.met, text: `الواجبات: اجتزتَ ${formatNumber(c.assignments.passed)} من ${formatNumber(c.assignments.total)}` });
   return items;

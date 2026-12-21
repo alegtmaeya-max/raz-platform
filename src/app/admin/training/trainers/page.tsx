@@ -27,7 +27,7 @@ export default async function TrainingTrainers({ searchParams }: { searchParams:
   return <><TrainingHeading title="المدربون"
       description="المدرب هو مستخدم له دور «مدرب». أضفه أو عدّل نبذته وتخصصه من قسم المستخدمين، ثم أسنده إلى الدفعات من صفحة الدفعة."
       action={canManage ? { href: '/admin/users/new?role=trainer', label: 'إضافة مدرب' } : undefined} />
-    <section className="training-section review-section" aria-labelledby="trainer-review-heading"><div className="training-section-heading"><h2 id="trainer-review-heading">طلبات تعديل ملفات المدربين{queue && queue.total > 0 && <span className="review-count"> ({queue.total.toLocaleString('ar-SA')})</span>}</h2></div>
+    <section className="training-section review-section" aria-labelledby="trainer-review-heading"><div className="training-section-heading"><h2 id="trainer-review-heading">طلبات تعديل ملفات المدربين{queue && queue.total > 0 && <span className="review-count"> ({queue.total.toLocaleString('ar-SA-u-nu-latn')})</span>}</h2></div>
       {!queue ? <p className="hint">تعذر تحميل الطلبات الآن. أعد تحميل الصفحة بعد قليل.</p>
         : queue.rows.length ? <><p className="hint">لا يتغير ما يراه المتدربون إلا بعد اعتماد الطلب.</p><div className="training-list">{queue.rows.map((row) => <article className="panel review-card" key={row.id}>
           <div className="training-section-heading"><h3>{canView ? <Link href={`/admin/users/${row.user_id}`}>{row.full_name || row.current.display_name}</Link> : row.full_name || row.current.display_name}</h3><span className="hint">أُرسل {makkahDate(row.submitted_at)}</span></div>

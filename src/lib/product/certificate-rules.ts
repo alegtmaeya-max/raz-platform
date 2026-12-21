@@ -38,7 +38,7 @@ export const ruleTargetValue = (t: RuleTarget) => t.scope === 'default' ? 'defau
 /** "80" or "87.5" (up to two decimals) as basis points. Returns null when it is not a number in the allowed range. */
 export function percentToBps(value: unknown): number | null {
   if (typeof value !== 'string') return null;
-  const clean = value.trim().replace(/٫/g, '.');
+  const clean = value.trim().replace(/\u066B/g, '.');
   if (!/^\d{1,3}(\.\d{1,2})?$/.test(clean)) return null;
   const bps = Math.round(Number(clean) * 100);
   return bps >= MIN_ATTENDANCE_BPS && bps <= MAX_ATTENDANCE_BPS ? bps : null;
@@ -54,7 +54,7 @@ export function parseRuleForm(form: FormData): RuleInput | { error: string } {
   return { target, min_attendance_bps: min, require_assessments: form.get('require_assessments') === 'on', require_assignments: form.get('require_assignments') === 'on' };
 }
 
-const percentText = (bps: number) => `${(bps / 100).toLocaleString('ar-SA')}٪`;
+const percentText = (bps: number) => `${(bps / 100).toLocaleString('ar-SA-u-nu-latn')}%`;
 /** One line that says what a rule asks for, used on the rules page and on the offering page. */
 export function describeRule(rule: { min_attendance_bps: number; require_assessments: boolean; require_assignments: boolean }): string {
   const extra = [rule.require_assessments && 'اجتياز كل الاختبارات', rule.require_assignments && 'اعتماد كل التكاليف'].filter(Boolean);

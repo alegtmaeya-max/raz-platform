@@ -4,9 +4,10 @@ import { loadPublishedLegal } from '@/lib/legal/documents';
 import { LEGAL_DOC_LABELS, type LegalDocType } from '@/lib/legal/documents-data';
 import { loadOrganization } from '@/lib/organization';
 import { LegalText } from './legal-text';
+import { formatDate } from '@/lib/format/locale';
 
 const SUMMARY: Record<LegalDocType, string> = { privacy: 'كيف يتعامل المركز مع بياناتك الشخصية.', terms: 'شروط استخدام المنصة والتسجيل في الدورات.' };
-const dateFormat = new Intl.DateTimeFormat('ar-SA', { dateStyle: 'long', timeZone: 'Asia/Riyadh' });
+const dateFormat = { format: formatDate };
 
 export async function legalDocumentMetadata(kind: LegalDocType) {
   const document = await loadPublishedLegal(kind);
@@ -20,7 +21,7 @@ export async function LegalDocumentView({ kind }: { kind: LegalDocType }) {
   return <main id="main" tabIndex={-1} className="container section">
     <div className="page-heading"><span className="eyebrow">{organization.name}</span><h1>{document.title}</h1><p>{SUMMARY[kind]}</p></div>
     <article className="panel legal-text">
-      <p className="hint">الإصدار {new Intl.NumberFormat('ar-SA').format(document.version)} — آخر تحديث: {dateFormat.format(new Date(document.published_at))}</p>
+      <p className="hint">الإصدار {new Intl.NumberFormat('ar-SA-u-nu-latn').format(document.version)} — آخر تحديث: {dateFormat.format(new Date(document.published_at))}</p>
       <LegalText body={document.body} />
     </article>
   </main>;

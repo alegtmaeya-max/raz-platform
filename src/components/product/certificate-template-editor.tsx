@@ -59,8 +59,8 @@ export function CertificateTemplateEditor({ course, courseTitle, initial, assets
         <label>الشعار
           <select name="logo_asset_id" value={content.logo_asset_id ?? ''} onChange={(e) => set('logo_asset_id', e.target.value || null)}>
             <option value="">بلا شعار</option>{logos.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
-        <h3>الموقّعون (حتى {MAX_SIGNATORIES.toLocaleString('ar-SA')})</h3>
-        {Array.from({ length: MAX_SIGNATORIES }, (_, i) => <fieldset key={i} className="template-signatory"><legend>الموقّع {(i + 1).toLocaleString('ar-SA')}</legend>
+        <h3>الموقّعون (حتى {MAX_SIGNATORIES.toLocaleString('ar-SA-u-nu-latn')})</h3>
+        {Array.from({ length: MAX_SIGNATORIES }, (_, i) => <fieldset key={i} className="template-signatory"><legend>الموقّع {(i + 1).toLocaleString('ar-SA-u-nu-latn')}</legend>
           <label>الاسم<input name={`signatory_name_${i}`} value={slotValue(i).name} onChange={(e) => setSlot(i, { name: e.target.value })} maxLength={80} /></label>
           <label>الصفة<input name={`signatory_title_${i}`} value={slotValue(i).title} onChange={(e) => setSlot(i, { title: e.target.value })} maxLength={80} /></label>
           <label>صورة التوقيع

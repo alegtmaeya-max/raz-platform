@@ -1,9 +1,10 @@
-// One Arabic count formatter for every page ("جلسة واحدة / جلستان / ٣ جلسات / ١١ جلسة"). Digits follow the
-// platform convention (ar-SA, Arabic-Indic). Intl.PluralRules('ar') picks the category; each noun supplies its forms.
+import { NUMBER_LOCALE } from './locale';
+// One Arabic count formatter for every page ("جلسة واحدة / جلستان / 3 جلسات / 11 جلسة"). Digits follow the
+// platform convention (Western 0–9, see locale.ts). Intl.PluralRules('ar') picks the category; each noun supplies its forms.
 export type CountForms = { one: string; two: string; few: string; many: string; zero?: string };
 
 const rules = new Intl.PluralRules('ar');
-const digits = (n: number) => n.toLocaleString('ar-SA');
+const digits = (n: number) => n.toLocaleString(NUMBER_LOCALE);
 
 export function countLabel(n: number, forms: CountForms): string {
   const category = rules.select(n);
@@ -30,6 +31,7 @@ export const NOUNS = {
   member: noun('عضو واحد', 'عضوان', 'أعضاء', 'عضوًا'),
   event: noun('إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً'),
   ticket: noun('رسالة واحدة', 'رسالتان', 'رسائل', 'رسالة'),
+  rating: noun('تقييم واحد', 'تقييمان', 'تقييمات', 'تقييمًا'),
 } as const;
 
 export const count = (n: number, kind: keyof typeof NOUNS) => countLabel(n, NOUNS[kind]);

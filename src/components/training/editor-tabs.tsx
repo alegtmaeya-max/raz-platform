@@ -36,7 +36,7 @@ export function EditorTabs({ tabs, initialTab, label, mobileSelect = false }: { 
     window.history.replaceState(null, '', url);
   };
   return <div className={mobileSelect ? 'training-editor has-select' : 'training-editor'}>
-    {mobileSelect && <label className="training-tabs-select"><span className="visually-hidden">{label}</span><select value={selected} onChange={(event) => select(event.target.value)}>{tabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}{typeof tab.count === 'number' ? ` (${tab.count.toLocaleString('ar-SA')})` : ''}</option>)}</select></label>}
+    {mobileSelect && <label className="training-tabs-select"><span className="visually-hidden">{label}</span><select value={selected} onChange={(event) => select(event.target.value)}>{tabs.map((tab) => <option key={tab.id} value={tab.id}>{tab.label}{typeof tab.count === 'number' ? ` (${tab.count.toLocaleString('ar-SA-u-nu-latn')})` : ''}</option>)}</select></label>}
     <div className="training-editor-tabs" role="tablist" aria-label={label}>{tabs.map((tab, index) => <button
       key={tab.id} id={`${prefix}-tab-${tab.id}`} ref={(node) => { buttons.current[index] = node; }}
       type="button" role="tab" aria-selected={selected === tab.id} aria-controls={`${prefix}-panel-${tab.id}`} tabIndex={selected === tab.id ? 0 : -1}
@@ -44,7 +44,7 @@ export function EditorTabs({ tabs, initialTab, label, mobileSelect = false }: { 
         const next = nextRtlTrainingTabIndex(index, tabs.length, event.key);
         if (next === null) return;
         event.preventDefault(); select(tabs[next].id); buttons.current[next]?.focus();
-      }}><span>{tab.label}</span>{typeof tab.count === 'number' && <span className="training-tab-count">{tab.count.toLocaleString('ar-SA')}</span>}</button>)}</div>
+      }}><span>{tab.label}</span>{typeof tab.count === 'number' && <span className="training-tab-count">{tab.count.toLocaleString('ar-SA-u-nu-latn')}</span>}</button>)}</div>
     {tabs.map((tab) => <div key={tab.id} ref={(node) => { panels.current[tab.id] = node; }} id={`${prefix}-panel-${tab.id}`} role="tabpanel" tabIndex={0} aria-labelledby={`${prefix}-tab-${tab.id}`} hidden={selected !== tab.id} className="training-editor-panel">{tab.content}</div>)}
   </div>;
 }

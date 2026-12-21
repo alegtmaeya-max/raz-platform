@@ -43,7 +43,7 @@ export function DateTimeInput({ id, name, label, value, onChange, onBlur, requir
     <label id={`${id}-label`} htmlFor={dateId}>{label}<FieldMark required={required} readOnly={readOnly} /></label>
     <input type="hidden" name={name} value={value} />
     <div className="training-datetime">
-      <input id={dateId} type="date" value={date} min={min?.slice(0, 10)} max={max?.slice(0, 10)} required={required} disabled={readOnly} dir="ltr" aria-label={`${label} — التاريخ`}
+      <input id={dateId} type="date" lang="en-ZA" value={date} min={min?.slice(0, 10)} max={max?.slice(0, 10)} required={required} disabled={readOnly} dir="ltr" aria-label={`${label} — التاريخ`}
         aria-invalid={invalid ? true : undefined} aria-describedby={described} onBlur={onBlur} onChange={(event) => change(event.target.value, time)} />
       <select id={timeId} value={time} required={required} disabled={readOnly || !date} aria-label={`${label} — الوقت`} aria-invalid={invalid ? true : undefined}
         aria-describedby={described} onBlur={onBlur} onChange={(event) => change(date, event.target.value)}>

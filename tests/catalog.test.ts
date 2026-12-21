@@ -110,8 +110,8 @@ test('registration windows use exact instants including the Makkah date boundary
   assert.equal(registrationWindow(dated, new Date('invalid')), 'closed');
   assert.equal(formatMakkahDate('2026-12-31T21:00:00Z'), formatMakkahDate('2027-01-01T12:00:00Z'), 'UTC evening belongs to the next Makkah date');
   assert.notEqual(formatMakkahDate('2026-12-31T20:59:59Z'), formatMakkahDate('2026-12-31T21:00:00Z'));
-  assert.equal(formatHalalas(15001), new Intl.NumberFormat('ar-SA', { style: 'currency', currency: 'SAR' }).format(150.01));
-  assert.equal(formatHalalas(0), new Intl.NumberFormat('ar-SA', { style: 'currency', currency: 'SAR' }).format(0));
+  assert.equal(formatHalalas(15001), new Intl.NumberFormat('ar-SA-u-nu-latn', { style: 'currency', currency: 'SAR' }).format(150.01));
+  assert.equal(formatHalalas(0), new Intl.NumberFormat('ar-SA-u-nu-latn', { style: 'currency', currency: 'SAR' }).format(0));
   for (const invalid of [-1, 1.5, NaN, Infinity]) assert.equal(formatHalalas(invalid), 'السعر غير متاح');
 });
 

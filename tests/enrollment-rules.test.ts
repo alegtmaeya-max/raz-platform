@@ -34,8 +34,8 @@ test('the countdown text keeps the two largest units and rounds down', () => {
   assert.equal(formatRemaining(59_999), 'أقل من دقيقة');
   assert.equal(formatRemaining(MIN), 'دقيقة');
   assert.equal(formatRemaining(2 * MIN), 'دقيقتين');
-  assert.equal(formatRemaining(HOUR + 30 * MIN), 'ساعة و٣٠ دقيقة'.replace('٣٠', (30).toLocaleString('ar-SA')));
-  assert.equal(formatRemaining(2 * DAY + 5 * HOUR + 59 * MIN), `يومين و${(5).toLocaleString('ar-SA')} ساعات`);
+  assert.equal(formatRemaining(HOUR + 30 * MIN), 'ساعة و30 دقيقة');
+  assert.equal(formatRemaining(2 * DAY + 5 * HOUR + 59 * MIN), `يومين و5 ساعات`);
   assert.equal(formatRemaining(DAY), 'يوم');
   assert.equal(formatRemaining(-5), 'أقل من دقيقة', 'a negative remainder never shows a negative time');
   assert.match(registrationLine({ status: 'published', opens: at(-DAY), closes: at(2 * DAY + 5 * HOUR), capacity: 5, occupied: 0, now }), /^يُغلق بعد يومين و/);

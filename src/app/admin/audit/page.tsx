@@ -9,6 +9,7 @@ import { DataTable, ListFooter, NameCell, type Column } from '@/components/ui/da
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterBar } from '@/components/ui/filter-bar';
 import { PageHeader } from '@/components/ui/page-header';
+import { formatDateTime } from '@/lib/format/locale';
 export const metadata = { title: 'سجل الإجراءات' };
 type AuditEvent = { id: string; actor_id: string | null; action: string; target_user_id: string | null; reason: string | null; created_at: string; details: Record<string, unknown> };
 function displayAction(event: AuditEvent) {
@@ -32,7 +33,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const all = (data ?? []) as AuditEvent[];
   // The database returns the latest 100 in one go, so searching inside them is exact for those rows; older events are not searchable here.
   const events = q ? all.filter(event => `${displayAction(event)} ${displayReason(event)}`.toLowerCase().includes(q.toLowerCase())) : all;
-  const time = new Intl.DateTimeFormat('ar-SA', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Riyadh' });
+  const time = { format: formatDateTime };
   const columns: Column<AuditEvent>[] = [
     { key: 'action', label: 'الإجراء', cell: event => <div className="ui-name"><strong>{displayAction(event)}</strong>
       {typeof event.details.role === 'string' && <span>{isStaffRole(event.details.role) ? ROLE_LABELS[event.details.role] : typeof event.details.label === 'string' ? event.details.label : 'دور مخصص'}</span>}
@@ -45,8 +46,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   return <>
     <PageHeader eyebrow="متابعة العمليات" title="سجل الإجراءات" total={all.length} description="آخر الإجراءات المسجلة على الحسابات والصلاحيات والتدريب. لا يمكن تعديل السجل من هذه المساحة."
       action={<ButtonLink variant="secondary" href="/admin/audit">تحديث</ButtonLink>} />
-    <FilterBar action="/admin/audit" search={{ name: 'q', label: 'الإجراء أو السبب', value: q, placeholder: 'ابحث ضمن أحدث ١٠٠ إجراء' }} />
-    <DataTable caption="أحدث ١٠٠ إجراء" columns={columns} rows={events} rowKey={event => event.id}
+    <FilterBar action="/admin/audit" search={{ name: 'q', label: 'الإجراء أو السبب', value: q, placeholder: 'ابحث ضمن أحدث 100 إجراء' }} />
+    <DataTable caption="أحدث 100 إجراء" columns={columns} rows={events} rowKey={event => event.id}
       empty={all.length ? <EmptyState text="لا توجد إجراءات تطابق البحث." action={<ButtonLink variant="secondary" href="/admin/audit">مسح البحث</ButtonLink>} /> : <EmptyState text="لا توجد إجراءات مسجلة بعد." />}
       footer={<ListFooter shown={events.length} total={all.length} />} />
   </>;

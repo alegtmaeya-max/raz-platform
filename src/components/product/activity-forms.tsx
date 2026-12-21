@@ -8,7 +8,7 @@ export function AssignmentCreate({offering}:{offering:string}){
     <input type="hidden" name="offering_id" value={offering}/><input type="hidden" name="request_id" value={randomUUID()}/>
     <label>عنوان الواجب<input name="title" required minLength={2} maxLength={180}/></label>
     <label>التعليمات ومعايير التصحيح<textarea name="instructions" required minLength={10} maxLength={12000} rows={6}/></label>
-    <p className="hint">يستقبل هذا الواجب إجابة نصية حتى ٢٠ ألف حرف. اذكر المطلوب ومعايير الدرجة بوضوح للمتدرب.</p>
+    <p className="hint">يستقبل هذا الواجب إجابة نصية حتى 20 ألف حرف. اذكر المطلوب ومعايير الدرجة بوضوح للمتدرب.</p>
     <WindowFields startName="available_from" endName="due_at" startLabel="بداية الإتاحة" endLabel="آخر موعد للتسليم" startDefault={windowDefaults(7).start} endDefault={windowDefaults(7).end} endHint="الافتراضي بعد أسبوع من البداية؛ عدّله حسب الحاجة."/>
     <label>الدرجة الكاملة<input name="max_score" type="number" min={1} max={1000} step={1} required/></label>
     <label>درجة الاجتياز<input name="pass_score" type="number" min={0} max={1000} step={1} required/></label>
@@ -22,7 +22,7 @@ export function FeedbackCreate({offering}:{offering:string}){
     <input type="hidden" name="offering_id" value={offering}/><input type="hidden" name="request_id" value={randomUUID()}/>
     <label>عنوان التقييم<input name="title" required minLength={2} maxLength={180}/></label>
     <label>سؤال التقييم<textarea name="question" required minLength={5} maxLength={500} rows={3}/></label>
-    <p>صغ سؤالًا يناسب مقياسًا من ١ (منخفض جدًا) إلى ٥ (مرتفع جدًا). المشاركة اختيارية ولا تدخل في متطلبات الاجتياز.</p>
+    <p>صغ سؤالًا يناسب مقياسًا من 1 (منخفض جدًا) إلى 5 (مرتفع جدًا). المشاركة اختيارية ولا تدخل في متطلبات الاجتياز.</p>
     <WindowFields startName="available_from" endName="available_until" startLabel="بداية الإتاحة" endLabel="نهاية الإتاحة" startDefault={windowDefaults(7).start} endDefault={windowDefaults(7).end} endHint="الافتراضي بعد أسبوع من البداية؛ عدّله حسب الحاجة."/>
     <label className="product-check"><input name="confirmed" type="checkbox" required/>راجعت السؤال والمواعيد وأوافق على نشر هذه النسخة الثابتة.</label>
   </ActionForm>;

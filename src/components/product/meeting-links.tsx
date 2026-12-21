@@ -3,8 +3,10 @@ import { saveMeetingLink } from '@/lib/product/actions';
 import { isSessionMeeting, type SessionMeeting } from '@/lib/product/meeting-links';
 import type { LearningWorkspace } from '@/lib/product/types';
 import { serverSupabase } from '@/lib/supabase/server';
+import { formatDateTime } from '@/lib/format/locale';
 
-const when = new Intl.DateTimeFormat('ar-SA-u-ca-gregory', { dateStyle: 'full', timeStyle: 'short', timeZone: 'Asia/Riyadh' });
+const weekday = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', timeZone: 'Asia/Riyadh' });
+const when = { format: (date: Date) => `${weekday.format(date)} ${formatDateTime(date)}` };
 
 // Online sessions: staff manage the link per session; learners get a join button only
 // during the window the database allows (30 minutes before the start until the end).

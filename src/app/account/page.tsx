@@ -15,7 +15,7 @@ const STATUS_LABEL = { approved: 'معتمد', pending: 'بانتظار الاع
 const GROUP_LABEL: Record<string, string> = {
   training: 'التدريب', learning: 'التعلّم', certificates: 'الشهادات', support: 'الدعم', users: 'المستخدمون', roles: 'الأدوار', audit: 'المتابعة', settings: 'الإعدادات', finance: 'المالية', trainer: 'المدرب',
 };
-const num = (value: number) => value.toLocaleString('ar-SA');
+const num = (value: number) => value.toLocaleString('ar-SA-u-nu-latn');
 
 export default async function AccountPage() {
   const { db, context } = await requireLearner('/account');

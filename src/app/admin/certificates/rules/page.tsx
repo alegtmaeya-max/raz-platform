@@ -23,7 +23,7 @@ export default async function CertificateRulesPage({ searchParams }: { searchPar
   const overview = rules.data, { courses, offerings } = filters.data;
   const courseTitle = (id: string) => courses.find((c) => c.id === id)?.title ?? 'دورة';
   const offeringLabel = (o: { course_id: string; starts_at: string }) => `${courseTitle(o.course_id)} — ${formatMakkahDate(o.starts_at)}`;
-  const number = (n: number) => n.toLocaleString('ar-SA');
+  const number = (n: number) => n.toLocaleString('ar-SA-u-nu-latn');
 
   const offeringInfo = target.scope === 'offering' ? offerings.find((o) => o.id === target.id) : undefined;
   const courseId = target.scope === 'course' ? target.id : offeringInfo?.course_id ?? '';
@@ -56,9 +56,9 @@ export default async function CertificateRulesPage({ searchParams }: { searchPar
       <p role="status">{status}</p>
       <ActionForm action={saveCertificateRule} label="حفظ كنسخة جديدة">
         <input type="hidden" name="target" value={ruleTargetValue(target)} />
-        <label>أقل نسبة حضور (٪)
+        <label>أقل نسبة حضور (%)
           <input type="number" name="min_attendance" required min={50} max={100} step="0.01" inputMode="decimal" defaultValue={bpsToPercent(initial.min_attendance_bps)} /></label>
-        <p className="hint">لا تقل عن 50٪. إن كان الحد الذي وافق عليه المتدرب عند التسجيل أعلى من هذه النسبة فالأعلى هو المعتمد، فلا تُسهّل القاعدة شرطًا وُعد به المتدرب.</p>
+        <p className="hint">لا تقل عن 50%. إن كان الحد الذي وافق عليه المتدرب عند التسجيل أعلى من هذه النسبة فالأعلى هو المعتمد، فلا تُسهّل القاعدة شرطًا وُعد به المتدرب.</p>
         <label><input type="checkbox" name="require_assessments" defaultChecked={initial.require_assessments} /> يجب اجتياز كل اختبارات الدفعة</label>
         <label><input type="checkbox" name="require_assignments" defaultChecked={initial.require_assignments} /> يجب اعتماد كل تكاليف الدفعة بدرجة النجاح أو أعلى</label>
       </ActionForm>

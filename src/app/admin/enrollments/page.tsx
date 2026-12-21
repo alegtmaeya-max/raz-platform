@@ -25,8 +25,8 @@ type Cards = { open_now: number; closing_72h: number; full: number; starting_7d:
 type Result = { now: string; cards: Cards; alerts: Alerts; rows: DashboardRow[]; total: number; has_more: boolean;
   options: { courses: Array<{ id: string; title: string }>; trainers: Array<{ id: string; name: string }> } };
 
-const n = (value: number) => value.toLocaleString('ar-SA');
-const pct = (value: number | null) => (value === null ? '—' : `${value.toLocaleString('ar-SA', { maximumFractionDigits: 1 })}٪`);
+const n = (value: number) => value.toLocaleString('ar-SA-u-nu-latn');
+const pct = (value: number | null) => (value === null ? '—' : `${value.toLocaleString('ar-SA-u-nu-latn', { maximumFractionDigits: 1 })}%`);
 
 export default async function EnrollmentsDashboard({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!productModulesEnabled()) notFound();
@@ -49,20 +49,20 @@ export default async function EnrollmentsDashboard({ searchParams }: { searchPar
       action={<ButtonLink variant="secondary" href={dashboardHref({ ...search, n: undefined }, '/admin/enrollments/export')}>تصدير CSV</ButtonLink>} />
     <section aria-label="ملخص التسجيل" className="enrollment-cards">
       {cardLink('open', 'مفتوحة للتسجيل الآن', cards.open_now)}
-      {cardLink('closing72', 'تُغلق خلال ٧٢ ساعة', cards.closing_72h)}
+      {cardLink('closing72', 'تُغلق خلال 72 ساعة', cards.closing_72h)}
       {cardLink('full', 'مكتملة المقاعد', cards.full)}
-      {cardLink('starting7', 'تبدأ خلال ٧ أيام', cards.starting_7d)}
+      {cardLink('starting7', 'تبدأ خلال 7 أيام', cards.starting_7d)}
       <div className="enrollment-card"><span>إجمالي المقاعد (القادمة والجارية)</span><strong>{pct(cards.seats_percent)}</strong>
         <span>{n(cards.seats_occupied)} مشغول من {n(cards.seats_capacity)}</span></div>
       <div className="enrollment-card"><span>تسجيلات هذا الأسبوع</span><strong>{n(cards.weekly.this_week)}</strong>
         <span>{delta === 0 ? 'مثل الأسبوع السابق' : delta > 0 ? `أكثر بـ ${n(delta)} من الأسبوع السابق` : `أقل بـ ${n(-delta)} من الأسبوع السابق`} ({n(cards.weekly.previous_week)})</span></div>
     </section>
     {hasAlerts && <section aria-label="تنبيهات" className="enrollment-alerts">
-      {alerts.low_fill.length > 0 && <div className="enrollment-alert" role="note"><h2>تُغلق خلال ٤٨ ساعة وإشغالها أقل من ٥٠٪</h2><ul>{alerts.low_fill.map(a =>
+      {alerts.low_fill.length > 0 && <div className="enrollment-alert" role="note"><h2>تُغلق خلال 48 ساعة وإشغالها أقل من 50%</h2><ul>{alerts.low_fill.map(a =>
         <li key={a.offering_id}><Link href={`/admin/enrollments/${a.offering_id}`}>{a.course_title}</Link> — يُغلق {makkahDate(a.closes_at)}، {n(a.occupied)} من {n(a.capacity)} ({pct(a.occupancy_percent)})</li>)}</ul></div>}
       {alerts.incomplete.length > 0 && <div className="enrollment-alert" role="note"><h2>دفعات منشورة تنقصها بيانات</h2><ul>{alerts.incomplete.map(a =>
         <li key={a.offering_id}><Link href={`/admin/training/offerings/${a.offering_id}`}>{a.course_title}</Link> — تبدأ {makkahDate(a.starts_at)}: {[a.no_trainer && 'بلا مدرب', a.no_sessions && 'بلا جلسات'].filter(Boolean).join(' و')}</li>)}</ul></div>}
-      {alerts.starting_open.length > 0 && <div className="enrollment-alert" role="note"><h2>تبدأ خلال ٤٨ ساعة وتسجيلها ما زال مفتوحًا</h2><ul>{alerts.starting_open.map(a =>
+      {alerts.starting_open.length > 0 && <div className="enrollment-alert" role="note"><h2>تبدأ خلال 48 ساعة وتسجيلها ما زال مفتوحًا</h2><ul>{alerts.starting_open.map(a =>
         <li key={a.offering_id}><Link href={`/admin/enrollments/${a.offering_id}`}>{a.course_title}</Link> — تبدأ {makkahDate(a.starts_at)}، {n(a.occupied)} من {n(a.capacity)}</li>)}</ul></div>}
       {alerts.undelivered.length > 0 && <div className="enrollment-alert" role="note"><h2>جلسات انتهى وقتها دون «بدء» مسجّل</h2><ul>{alerts.undelivered.map(a =>
         <li key={a.id}><Link href={`/admin/training/offerings/${a.offering_id}?tab=learners`}>{a.course_title}</Link> — {a.title} (انتهت {makkahDate(a.ends_at)}){a.problem === 'not_ended' ? '، بدأت ولم تُنهَ' : ''}</li>)}</ul></div>}
@@ -79,7 +79,7 @@ export default async function EnrollmentsDashboard({ searchParams }: { searchPar
         { kind: 'date', name: 'to', label: 'إلى تاريخ', value: search.to },
       ]} />
     {search.quick && <p className="hint">التصفية السريعة: <strong>{quickLabel(search.quick)}</strong>، <Link prefetch={false} href={dashboardHref({ ...search, quick: '', n: undefined })}>إلغاء</Link></p>}
-    {!search.from && <p className="hint">تُعرض الدفعات التي انتهت خلال آخر ٩٠ يومًا أو لم تنتهِ بعد؛ حدّد «يبدأ من تاريخ» ضمن «فلاتر إضافية» لعرض الأقدم.</p>}
+    {!search.from && <p className="hint">تُعرض الدفعات التي انتهت خلال آخر 90 يومًا أو لم تنتهِ بعد؛ حدّد «يبدأ من تاريخ» ضمن «فلاتر إضافية» لعرض الأقدم.</p>}
     {result.total > DASHBOARD_EXPORT_CAP && <p className="hint" role="note">يضم الجدول {count(result.total, 'offering')}، والتصدير يتوقف عند {n(DASHBOARD_EXPORT_CAP)} صف؛ ضيّق التصفية ليشمل التصدير كل ما تحتاجه.</p>}
     <div className="ui-table-tools"><ButtonLink variant="ghost" size="sm" href={columnsHref}>{showAll ? 'الأعمدة: الأساسية' : 'الأعمدة: عرض الكل'}</ButtonLink></div>
     {result.rows.length > 0

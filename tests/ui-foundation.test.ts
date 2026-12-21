@@ -16,7 +16,7 @@ test('Arabic counts: 0, 1, 2, 3, 10, 11 and 100 take the right form, with the pl
   assert.equal(count(2, 'trainer'), 'مدربان');
   assert.equal(count(20, 'seat'), `${formatNumber(20)} مقعدًا`);
   assert.equal(countLabel(0, { ...NOUNS.offering, zero: 'لا دفعات حالية' }), 'لا دفعات حالية');
-  assert.match(formatNumber(12), /[٠-٩]/, 'ar-SA digits, the same as the rest of the product');
+  assert.equal(formatNumber(12), '12', 'Western digits 0–9, the same as the rest of the product (package 11هـ)');
 });
 
 // WCAG contrast, from the real token values in globals.css.

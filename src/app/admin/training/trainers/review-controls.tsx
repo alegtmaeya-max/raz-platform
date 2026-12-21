@@ -19,7 +19,7 @@ export function ReviewControls({ revisionId }: { revisionId: string }) {
     {returning && <>
       <label htmlFor={`reason-${revisionId}`}>ملاحظة للمدرب (اختياري)</label>
       <textarea id={`reason-${revisionId}`} name="reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={REASON_MAX} disabled={pending} aria-invalid={reasonError} aria-describedby={`reason-hint-${revisionId}`} />
-      <p className="hint" id={`reason-hint-${revisionId}`}>اكتب ما يحتاج المدرب إلى تعديله إن أردت. إن تركتها فارغة يظهر له نص افتراضي. من {REASON_MIN.toLocaleString('ar-SA')} إلى {REASON_MAX.toLocaleString('ar-SA')} حرفًا.</p>
+      <p className="hint" id={`reason-hint-${revisionId}`}>اكتب ما يحتاج المدرب إلى تعديله إن أردت. إن تركتها فارغة يظهر له نص افتراضي. من {REASON_MIN.toLocaleString('ar-SA-u-nu-latn')} إلى {REASON_MAX.toLocaleString('ar-SA-u-nu-latn')} حرفًا.</p>
       <div className="review-buttons"><button className="button secondary" name="decision" value="return" disabled={pending || reasonError}>إرسال الإعادة</button>
         <button type="button" className="button secondary" onClick={() => { setReturning(false); setReason(''); }} disabled={pending}>تراجع</button></div>
     </>}

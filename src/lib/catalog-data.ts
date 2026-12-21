@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime } from './format/locale';
 export type Category = { id: string; slug: string; name: string };
 export type PublicTrainer = { id: string; display_name: string; bio: string; specialty?: string };
 export type PublicSession = { id: string; title: string; starts_at: string; ends_at: string };
@@ -46,18 +47,26 @@ export function catalogCategories(courses: Course[]): Category[] {
   return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
 }
 
+/** «2026/12/11» or, with the time, «2026/12/11، 6:00 م» in Makkah time (the platform convention, see format/locale.ts). */
 export function formatMakkahDate(value: string, includeTime = false): string {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) return 'الموعد غير متاح';
-  return new Intl.DateTimeFormat('ar-SA', {
-    dateStyle: 'long', ...(includeTime ? { timeStyle: 'short' as const } : {}),
-    timeZone: 'Asia/Riyadh', calendar: 'gregory',
-  }).format(date);
+  return includeTime ? formatDateTime(date) : formatDate(date);
+}
+
+/**
+ * The certificate sheet and its PDF only: the long date with Arabic-Indic digits that issued certificates already carry
+ * (day, month name and year in Arabic-Indic digits). Package 11هـ moved the rest of the platform to 0–9; certificates must keep looking exactly as issued.
+ */
+export function formatCertificateDate(value: string): string {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return 'الموعد غير متاح';
+  return new Intl.DateTimeFormat('ar-SA', { dateStyle: 'long', timeZone: 'Asia/Riyadh', calendar: 'gregory' }).format(date);
 }
 
 export function formatHalalas(value: number): string {
   if (!Number.isSafeInteger(value) || value < 0) return 'السعر غير متاح';
-  return new Intl.NumberFormat('ar-SA', { style: 'currency', currency: 'SAR' }).format(value / 100);
+  return new Intl.NumberFormat('ar-SA-u-nu-latn', { style: 'currency', currency: 'SAR' }).format(value / 100);
 }
 
 export function registrationWindow(offering: Offering, now = new Date()): 'upcoming' | 'open' | 'closed' {

@@ -29,7 +29,7 @@ export function filterRoster(rows: RosterRow[], query: string): RosterRow[] {
 
 /** The whole roster of the offering as a CSV (UTF-8 with a mark for Excel; every cell quoted; formula prefixes neutralised). */
 export function rosterCsv(roster: Roster): string {
-  const header = ['اسم المتدرب', 'البريد الإلكتروني', 'رقم الجوال', 'حالة التسجيل', 'نسبة الحضور حتى الآن ٪',
+  const header = ['اسم المتدرب', 'البريد الإلكتروني', 'رقم الجوال', 'حالة التسجيل', 'نسبة الحضور حتى الآن %',
     `واجبات منجزة (من ${roster.assignments_total})`, `اختبارات منجزة (من ${roster.assessments_total})`];
   const rows = roster.rows.map(row => [row.full_name, row.email ?? '', row.phone ?? '', ENROLLMENT_LABELS[row.status] ?? row.status,
     row.attendance_percent ?? '', row.assignments_done, row.assessments_done]);

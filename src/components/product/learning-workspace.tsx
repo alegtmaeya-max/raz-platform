@@ -26,7 +26,7 @@ function MaterialForm({offering,material}:{offering:string;material?:LearningMat
     <label className="product-check"><input type="checkbox" name="published" defaultChecked={material?.published??false}/>نشر المادة للمتدربين المسجلين خلال فترة الإتاحة</label>
   </ActionForm>;
 }
-const minutes=(seconds:number)=>Math.round(seconds/60).toLocaleString('ar-SA');
+const minutes=(seconds:number)=>Math.round(seconds/60).toLocaleString('ar-SA-u-nu-latn');
 export async function MaterialsPanel({offering,workspace}:{offering:string;workspace:LearningWorkspace}) {
   const db=await serverSupabase();
   // Editors also see what was deleted, so a material removed by mistake can come back (as an unpublished draft).
@@ -42,7 +42,7 @@ export async function MaterialsPanel({offering,workspace}:{offering:string;works
         <ActionForm action={deleteMaterial} label="تأكيد الحذف"><input type="hidden" name="offering_id" value={offering}/><input type="hidden" name="material_id" value={material.id}/><input type="hidden" name="version" value={material.version}/>
           <label className="product-check"><input type="checkbox" name="confirmed" required/>أفهم أن المادة ستختفي من مساحة التعلم.</label></ActionForm></details>}
     </article>):<p>لا توجد مواد متاحة حاليًا.</p>}
-    {workspace.can_edit&&deleted.length>0&&<details className="product-edit"><summary>المواد المحذوفة ({deleted.length.toLocaleString('ar-SA')})</summary><p className="hint">تعود المادة المستعادة مسودة غير منشورة؛ راجعها ثم انشرها عندما تكون جاهزة.</p>
+    {workspace.can_edit&&deleted.length>0&&<details className="product-edit"><summary>المواد المحذوفة ({deleted.length.toLocaleString('ar-SA-u-nu-latn')})</summary><p className="hint">تعود المادة المستعادة مسودة غير منشورة؛ راجعها ثم انشرها عندما تكون جاهزة.</p>
       <ul className="ui-list">{deleted.map(m=><li key={m.id} className="ui-card-actions"><span>{m.title}<span className="hint"> — حُذفت في {formatMakkahDate(m.deleted_at)}</span></span><RestoreButton entity="material" id={m.id} version={m.version} offeringId={offering} size="sm"/></li>)}</ul></details>}
     {workspace.can_edit&&<details className="product-add"><summary>＋ إضافة مادة تعليمية</summary><MaterialForm offering={offering}/><p className="hint">احفظ المادة أولًا ثم أرفق ملفاتها من بطاقتها.</p></details>}
   </section>;
