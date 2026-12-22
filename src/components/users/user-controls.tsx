@@ -3,6 +3,7 @@ import { useActionState } from 'react';
 import { changeAccountStatus, changeEmail, changeName, resetPassword, saveTrainerProfile, type UserActionResult } from '@/app/admin/users/actions';
 import { TemporaryPassword } from './temporary-password';
 import { RemovalButton, RestoreButton } from '@/components/ui/removal-dialog';
+import { useSubmitConfirmation } from '@/components/ui/confirm-dialog';
 import './user-admin.css';
 
 function Status({ state }: { state: UserActionResult }) {
@@ -14,28 +15,36 @@ export function UserControls({ userId, name, email, active, archived = false, se
   const [emailState, emailAction, emailPending] = useActionState<UserActionResult, FormData>(changeEmail, {});
   const [passState, passAction, passPending] = useActionState<UserActionResult, FormData>(resetPassword, {});
   const [statusState, statusAction, statusPending] = useActionState<UserActionResult, FormData>(changeAccountStatus, {});
+  const emailConfirm = useSubmitConfirmation(), passConfirm = useSubmitConfirmation(), statusConfirm = useSubmitConfirmation();
   return <div className="user-controls">
     <section className="panel"><h2>البيانات الأساسية</h2>
       <form action={nameAction} className="form-stack" aria-busy={namePending}><input type="hidden" name="user_id" value={userId} />
         <label htmlFor="edit-name">الاسم الكامل</label><input id="edit-name" name="full_name" defaultValue={name} required minLength={2} maxLength={160} disabled={namePending} />
         <button className="button secondary" disabled={namePending}>{namePending ? 'جارٍ الحفظ…' : 'حفظ الاسم'}</button><Status state={nameState} /></form>
-      <form action={emailAction} className="form-stack" aria-busy={emailPending}><input type="hidden" name="user_id" value={userId} />
+      <form action={emailAction} className="form-stack" aria-busy={emailPending} onSubmit={(event) => {
+        const next = String(new FormData(event.currentTarget).get('email') ?? '').trim().toLowerCase();
+        if (next === email.trim().toLowerCase()) return;
+        emailConfirm.guard(event, { title: 'تغيير البريد الإلكتروني؟', lead: 'سيدخل صاحب الحساب بالبريد الجديد بدل الحالي، وتصله رسائل الحساب عليه.', confirmLabel: 'تغيير البريد' });
+      }}><input type="hidden" name="user_id" value={userId} />
         <label htmlFor="edit-email">البريد الإلكتروني</label><input id="edit-email" name="email" type="email" defaultValue={email} dir="ltr" required maxLength={254} disabled={emailPending || self} />
-        {self ? <p className="hint">لا تعدّل بريد حسابك من هنا.</p> : <button className="button secondary" disabled={emailPending}>{emailPending ? 'جارٍ الحفظ…' : 'حفظ البريد'}</button>}<Status state={emailState} /></form>
+        {self ? <p className="hint">لا تعدّل بريد حسابك من هنا.</p> : <button className="button secondary" disabled={emailPending}>{emailPending ? 'جارٍ الحفظ…' : 'حفظ البريد'}</button>}{emailConfirm.dialog}<Status state={emailState} /></form>
     </section>
     {!self && archived && <section className="panel"><h2>حساب مؤرشف</h2><p className="hint">الحساب موقوف ومخفي من القوائم، واسمه باقٍ في السجلات والشهادات. الاستعادة تعيده نشطًا بكلمة مروره الحالية.</p><RestoreButton entity="user" id={userId} label="استعادة الحساب" /></section>}
     {!self && !archived && <section className="panel"><h2>كلمة مرور مؤقتة</h2>
       <p className="hint">تنهي جلسات الحساب الحالية، وتظهر لك الكلمة الجديدة مرة واحدة. سيُجبر صاحب الحساب على تغييرها قبل أي شيء آخر.</p>
       {passState.password
         ? <TemporaryPassword password={passState.password} />
-        : <form action={passAction} className="form-stack" aria-busy={passPending}><input type="hidden" name="user_id" value={userId} />
-            <label className="user-role-option"><input type="checkbox" name="confirmed" required disabled={passPending} /><span>أؤكد تعيين كلمة مرور مؤقتة جديدة لهذا الحساب</span></label>
-            <button className="button secondary" disabled={passPending}>{passPending ? 'جارٍ التعيين…' : 'تعيين كلمة مرور مؤقتة'}</button></form>}
+        : <form action={passAction} className="form-stack" aria-busy={passPending} onSubmit={(event) => passConfirm.guard(event, { title: 'تعيين كلمة مرور مؤقتة؟',
+            lead: `ستُنهى جلسات «${name}» الحالية، وتظهر لك كلمة المرور الجديدة مرة واحدة فقط.`, effects: ['سيُجبر صاحب الحساب على تغييرها قبل أي شيء آخر.'], confirmLabel: 'تعيين كلمة مؤقتة' })}>
+            <input type="hidden" name="user_id" value={userId} /><input type="hidden" name="confirmed" value="on" />
+            <button className="button secondary" disabled={passPending}>{passPending ? 'جارٍ التعيين…' : 'تعيين كلمة مرور مؤقتة'}</button>{passConfirm.dialog}</form>}
       <Status state={passState} /></section>}
     {!self && !archived && <section className="panel"><h2>{active ? 'تعطيل الحساب' : 'تفعيل الحساب'}</h2>
       <p className="hint">{active ? 'يُنهي جلساته فورًا ويمنعه من الدخول حتى يُفعَّل مجددًا. لا يحذف شيئًا.' : 'يسمح له بتسجيل الدخول مجددًا بكلمة مروره.'}</p>
-      <form action={statusAction} className="form-stack" aria-busy={statusPending}><input type="hidden" name="user_id" value={userId} /><input type="hidden" name="enabled" value={active ? 'false' : 'true'} />
-        <button className="button secondary" disabled={statusPending}>{statusPending ? 'جارٍ الحفظ…' : active ? 'تعطيل الحساب' : 'تفعيل الحساب'}</button><Status state={statusState} /></form></section>}
+      <form action={statusAction} className="form-stack" aria-busy={statusPending} onSubmit={(event) => statusConfirm.guard(event, active
+          ? { title: 'تعطيل الحساب؟', lead: `سيُنهى دخول «${name}» فورًا ولن يستطيع تسجيل الدخول حتى يُفعَّل مجددًا.`, effects: ['لا يُحذف شيء من بياناته.'], confirmLabel: 'تعطيل الحساب' }
+          : { title: 'تفعيل الحساب؟', lead: `سيستطيع «${name}» تسجيل الدخول مجددًا بكلمة مروره، وتعود إليه صلاحياته.`, confirmLabel: 'تفعيل الحساب', tone: 'primary' })}><input type="hidden" name="user_id" value={userId} /><input type="hidden" name="enabled" value={active ? 'false' : 'true'} />
+        <button className="button secondary" disabled={statusPending}>{statusPending ? 'جارٍ الحفظ…' : active ? 'تعطيل الحساب' : 'تفعيل الحساب'}</button>{statusConfirm.dialog}<Status state={statusState} /></form></section>}
       {!self && !archived && <section className="panel"><h2>حذف الحساب</h2><p className="hint">يُحذف نهائيًا إن لم يفعل شيئًا في النظام؛ وإلا يُؤرشف فيُوقف ويختفي من القوائم وتبقى سجلاته. تخبرك النافذة بما سيحدث قبل التأكيد.</p><RemovalButton entity="user" id={userId} label="حذف أو أرشفة الحساب" afterHref="/admin/users" /></section>}
   </div>;
 }
