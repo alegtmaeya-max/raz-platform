@@ -12,6 +12,8 @@ import { formatPercent, westernDigits } from '@/lib/format/locale';
 import { loadCourseExtras } from '@/lib/course-extras';
 import { supabaseConfig } from '@/lib/config';
 import { CourseCover, CourseFacts } from '@/components/course-cover';
+import { InterestForm } from '@/components/interest-form';
+import { readMyInterests } from '@/lib/learner/interest';
 export const dynamic = 'force-dynamic';
 
 type CoursePageProps = {
@@ -121,6 +123,10 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
   if (!course) notFound();
   const now = new Date();
   const extras = (await loadCourseExtras([course.id]))[course.id];
+  // «Notify me»: when no date can be registered for now (none announced, all closed or not yet open, or no seat left).
+  const needsInterest = !offerings.length || extras?.seats_left === 0 || offerings.every((offering) => registrationWindow(offering, now) !== 'open');
+  const interests = needsInterest ? await readMyInterests() : { signedIn: false, items: [] };
+  const interestNotice = typeof values.interest === 'string' ? values.interest : undefined;
   return <main id="main" tabIndex={-1}>
     <section className="course-hero"><div className="container">
       <nav aria-label="مسار التنقل" className="course-breadcrumbs"><Link href="/courses">الدورات</Link>{course.category && <><span aria-hidden="true">/</span><span>{course.category.name}</span></>}</nav>
@@ -158,6 +164,8 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
           {result.offerings_has_more && result.offerings_next_cursor && <Link className="button secondary" href={`${coursePageHref(slug, query, { offeringCursor: result.offerings_next_cursor, offeringId: null, sessionCursor: null, trainerCursor: null })}#course-offerings`}>مواعيد أخرى</Link>}
         </nav>}
         {selected && <><RegistrationAction offering={selected} now={now} /><OfferingDetails offering={selected} /></>}
+        {needsInterest && <InterestForm courseId={course.id} slug={course.slug} returnTo={`/courses/${course.slug}`} signedIn={interests.signedIn}
+          interested={interests.items.some((item) => item.course_id === course.id)} notice={interestNotice} />}
       </aside>
     </div>
   </main>;
