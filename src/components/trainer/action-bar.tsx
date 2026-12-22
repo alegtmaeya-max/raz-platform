@@ -11,7 +11,7 @@ export function TrainerActionBar({ offeringId, sessions, product }: { offeringId
       <span className="trainer-next-label">الجلسة القادمة</span>
       {next ? <>
         <strong>{next.session.title}</strong>
-        <span className="trainer-next-when"><b>{whenLabel(next.session.starts_at, now, next.inProgress)}</b> · {formatDateTime(new Date(next.session.starts_at))}</span>
+        <span className="trainer-next-when"><b>{whenLabel(next.session.starts_at, now, next.inProgress)}</b>، {formatDateTime(new Date(next.session.starts_at))}</span>
       </> : <strong>لا توجد جلسات قادمة</strong>}
     </div>
     {product && <nav className="trainer-links" aria-label="اختصارات الدفعة">

@@ -37,7 +37,7 @@ export function nextSession(sessions: SessionTime[], now: Date = new Date()): { 
   return { session: first, inProgress: Date.parse(first.starts_at) <= t };
 }
 
-/** «الآن» · «اليوم» · «غدًا» · «بعد 3 أيام», counted in Makkah calendar days. */
+/** «الآن» أو «اليوم» أو «غدًا» أو «بعد 3 أيام», counted in Makkah calendar days. */
 export function whenLabel(start: string, now: Date = new Date(), inProgress = false): string {
   if (inProgress) return 'الآن';
   const days = dayNumber(new Date(start)) - dayNumber(now);
