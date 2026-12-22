@@ -169,3 +169,6 @@ export async function loadPublicCourse(reader: RpcReader | null, courseSlug: str
       trainers, trainers_has_more: data.trainers_has_more, trainers_next_cursor: data.trainers_next_cursor as string | null };
   } catch { return { ...emptyCourse(), state: 'error' }; }
 }
+
+// The catalog browse loader (12b-2) validates the same course and category shapes.
+export { category as parseCategory, course as parseCourse, rows as parseRows };

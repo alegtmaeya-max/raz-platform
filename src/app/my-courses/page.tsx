@@ -4,6 +4,8 @@ import { requireLearner } from '@/lib/access/server';
 import { formatMakkahDate } from '@/lib/catalog-data';
 import { formatNumber } from '@/lib/format/plural';
 import { continueHref, dayAndTime, remaining, type CardData, type Dashboard, type OtherEnrollment } from '@/lib/learner/dashboard';
+import { WaitingCourses } from '@/components/learner/waiting-courses';
+import { parseInterests } from '@/lib/learner/interest-data';
 import { ConfirmButton } from '@/components/ui/confirm-dialog';
 import { withdrawFromOffering } from '@/lib/learner/actions';
 import { SessionCountdown } from '@/components/learner/session-countdown';
@@ -57,15 +59,18 @@ function Other({ item }: { item: OtherEnrollment }) {
   </article>;
 }
 
-export default async function MyCourses() {
+export default async function MyCourses({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { db } = await requireLearner();
-  const { data, error } = await db.rpc('learner_dashboard');
+  const params = await searchParams;
+  const [{ data, error }, waiting] = await Promise.all([db.rpc('learner_dashboard'), db.rpc('my_course_interests')]);
+  const interests = waiting.error ? [] : parseInterests(waiting.data);
+  const notice = typeof params.interest === 'string' ? params.interest : undefined;
   const board = data as Dashboard | null;
   if (error || !board || !Array.isArray(board.enrollments)) throw new Error('Could not load the learner dashboard');
   const now = Date.parse(board.now);
   const product = productModulesEnabled();
   const next = board.next_session;
-  const empty = !board.enrollments.length && !board.other.length;
+  const empty = !board.enrollments.length && !board.other.length && !interests.length;
   return <main id="main" tabIndex={-1}>
     <section className="learner-hero"><div className="container learner-hero-inner">
       <div><span className="eyebrow">مساحة المتدرب</span><h1>دوراتي</h1><p>كل دوراتك وجلساتك وواجباتك وشهاداتك في مكان واحد.</p></div>
@@ -105,6 +110,7 @@ export default async function MyCourses() {
         })}</ul></section>}
       {board.other.length > 0 && <section aria-labelledby="other-heading" className="learner-section"><h2 id="other-heading">{board.enrollments.length ? 'تسجيلات أخرى' : 'تسجيلاتي'}</h2>
         <div className="learner-grid">{board.other.map(item => <Other key={item.id} item={item} />)}</div></section>}
+      <WaitingCourses items={interests} notice={notice} />
       {empty && <div className="empty"><h2>لا توجد دورات مسجلة بعد</h2><p>ستظهر دوراتك هنا بعد تأكيد تسجيلك.</p><Link className="button" href="/courses">استعرض الدورات</Link></div>}
     </div>
   </main>;

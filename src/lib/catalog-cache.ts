@@ -19,6 +19,11 @@ function cacheKey(name: string, args: Record<string, unknown>): string | null {
     const plain = args.search_text === '' && args.category_slug === '' && args.after_created_at === null && args.after_id === null && args.category_after_slug === '';
     return plain ? 'catalog-page' : null;
   }
+  if (name === 'training_catalog_browse') {
+    const plain = args.search_text === '' && args.category_slug === '' && args.delivery === '' && args.month_filter === '' && args.price_filter === ''
+      && args.sort_by === 'soonest' && args.page_offset === 0 && args.category_after_slug === '';
+    return plain ? 'catalog-browse' : null;
+  }
   if (name === 'training_public_course') {
     const plain = typeof args.course_slug === 'string' && args.offering_after_starts_at === null && args.offering_after_id === null && args.selected_offering_id === null
       && args.session_after_starts_at === null && args.session_after_id === null && args.trainer_after_id === null;

@@ -13,7 +13,8 @@ const matcher = [...readFileSync(join(root, 'src/proxy.ts'), 'utf8').split('matc
 const covered = (route: string) => matcher.some(pattern => new RegExp(`^${pattern.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace('/:path\\*', '(?:/.*)?')}$`).test(route));
 
 // Public pages that look at the session only to adapt a button; they must stay cacheable, so they are not routed through the proxy.
-const OPPORTUNISTIC_PUBLIC_READERS = new Set(['/courses/x']);
+// /courses reads it only to show «notify me» as already chosen (12b-2); /courses/x for the same button and the registration link.
+const OPPORTUNISTIC_PUBLIC_READERS = new Set(['/courses', '/courses/x']);
 
 function resolveImport(from: string, spec: string): string | null {
   const base = spec.startsWith('@/') ? join(root, 'src', spec.slice(2)) : spec.startsWith('.') ? join(dirname(from), spec) : null;

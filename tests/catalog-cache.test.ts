@@ -94,3 +94,15 @@ test('every action that changes what the public catalog shows expires the cache'
   const catalog = fs.readFileSync(new URL('../src/lib/catalog.ts', import.meta.url), 'utf8');
   assert.match(catalog, /withCatalogCache\(reader, wrap\)/);
 });
+
+const browseArgs = (over: Record<string, unknown> = {}) => ({ search_text: '', category_slug: '', delivery: '', month_filter: '', price_filter: '', sort_by: 'soonest', page_offset: 0, page_size: 12, category_after_slug: '', ...over });
+test('the unfiltered browse view is cached once; any filter, sort, page or cursor bypasses the cache', async () => {
+  const { store, wrap } = fakeCache(); const { calls, reader } = counted(() => ({ data: page, error: null }));
+  const cached = withCatalogCache(reader, wrap);
+  await cached('training_catalog_browse', browseArgs()); await cached('training_catalog_browse', browseArgs());
+  assert.equal(calls.length, 1); assert.equal(store.size, 1);
+  const before = calls.length;
+  const variants = [{ search_text: 'x' }, { category_slug: 's' }, { delivery: 'online' }, { month_filter: '2027-01' }, { price_filter: 'free' }, { sort_by: 'newest' }, { page_offset: 12 }, { category_after_slug: 'b' }];
+  for (const over of variants) { await cached('training_catalog_browse', browseArgs(over)); await cached('training_catalog_browse', browseArgs(over)); }
+  assert.equal(calls.length - before, variants.length * 2); assert.equal(store.size, 1);
+});

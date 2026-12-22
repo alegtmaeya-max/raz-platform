@@ -44,6 +44,8 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
   const shots = [
     [null, '01-home', '/'],
     [null, '02-courses', '/courses'],
+    // 12b-2: filters, sorting and the applied-filter chips (contrast is checked on this page too).
+    [null, '02b-courses-filtered', '/courses?delivery=online&price=free&sort=newest&q=a'],
     [null, '03-course', `/courses/${course.slug}`],
     [null, '04-access-enroll', `/access?next=${encodeURIComponent(`/enroll/${offering.id}`)}`],
     [null, '05-staff-access', '/staff/access'],
