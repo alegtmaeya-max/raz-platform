@@ -6,6 +6,8 @@ import { productModulesEnabled } from '@/lib/product/config';
 import { makkahDate } from '@/components/training/display';
 import { DASHBOARD_EXPORT_CAP, DASHBOARD_MAX, DASHBOARD_PAGE, STATUS_OPTIONS, dashboardArgs, dashboardHref, parseDashboardSearch, quickLabel, type DashboardRow } from '@/lib/enrollments/input';
 import { OfferingsTable } from '@/components/enrollments/offerings-table';
+import { BulkBar } from '@/components/enrollments/bulk-bar';
+import { hasPermission } from '@/lib/access/types';
 import { ButtonLink } from '@/components/ui/button';
 import { ListFooter } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -31,7 +33,9 @@ const pct = (value: number | null) => (value === null ? '—' : `${value.toLocal
 
 export default async function EnrollmentsDashboard({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!productModulesEnabled()) notFound();
-  const { db } = await requireStaff('registrations.manage');
+  const { db, context } = await requireStaff('registrations.manage');
+  const canAssign = hasPermission(context, 'trainers.assign');
+  const canClose = hasPermission(context, 'training.manage');
   const raw = await searchParams;
   const search = parseDashboardSearch(raw);
   const { data, error } = await db.rpc('enrollment_dashboard', { ...dashboardArgs(search), row_limit: search.n });
@@ -84,8 +88,9 @@ export default async function EnrollmentsDashboard({ searchParams }: { searchPar
     {result.total > DASHBOARD_EXPORT_CAP && <p className="hint" role="note">يضم الجدول {count(result.total, 'offering')}، والتصدير يتوقف عند {n(DASHBOARD_EXPORT_CAP)} صف؛ ضيّق التصفية ليشمل التصدير كل ما تحتاجه.</p>}
     <div className="ui-table-tools"><ButtonLink variant="ghost" size="sm" href={columnsHref}>{showAll ? 'الأعمدة: الأساسية' : 'الأعمدة: عرض الكل'}</ButtonLink></div>
     {result.rows.length > 0
-      ? <OfferingsTable rows={result.rows} serverNow={result.now} showAll={showAll} caption="جدول الدفعات مرتبًا بالأقرب إغلاقًا للتسجيل"
-          footer={<ListFooter shown={result.rows.length} total={result.total} moreHref={result.has_more && search.n < DASHBOARD_MAX ? dashboardHref({ ...base, n: search.n + DASHBOARD_PAGE }) : null} />} />
+      ? <><BulkBar rows={result.rows.map(r => ({ id: r.id, course_title: r.course_title, status: r.status }))} trainers={result.options.trainers} canAssign={canAssign} canClose={canClose} />
+        <OfferingsTable selectable={canAssign || canClose} rows={result.rows} serverNow={result.now} showAll={showAll} caption="جدول الدفعات مرتبًا بالأقرب إغلاقًا للتسجيل"
+          footer={<ListFooter shown={result.rows.length} total={result.total} moreHref={result.has_more && search.n < DASHBOARD_MAX ? dashboardHref({ ...base, n: search.n + DASHBOARD_PAGE }) : null} />} /></>
       : <EmptyState text="لا توجد دفعات مطابقة." action={filtered ? <ButtonLink variant="secondary" href="/admin/enrollments">مسح التصفية</ButtonLink> : undefined} />}
     {result.has_more && search.n >= DASHBOARD_MAX && <p className="hint" role="note">يعرض الجدول أول {count(DASHBOARD_MAX, 'offering')}؛ ضيّق التصفية (التاريخ أو الدورة أو الحالة) لعرض الباقي.</p>}
   </>;

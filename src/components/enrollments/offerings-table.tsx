@@ -25,8 +25,11 @@ export function OccupancyBar({ percent, label }: { percent: number | null; label
  * The offering table of the dashboard and of the course report: one row per offering, every figure already computed by the database.
  * Seven columns by default; «الأعمدة» (showAll) adds the phase, the enrolment breakdown and the certificates.
  */
-export function OfferingsTable({ rows, serverNow, caption, courseColumn = true, showAll = false, footer }: { rows: DashboardRow[]; serverNow: string; caption: string; courseColumn?: boolean; showAll?: boolean; footer?: ReactNode }) {
+export function OfferingsTable({ rows, serverNow, caption, courseColumn = true, showAll = false, footer, selectable = false }: { rows: DashboardRow[]; serverNow: string; caption: string; courseColumn?: boolean; showAll?: boolean; footer?: ReactNode; selectable?: boolean }) {
   const columns: Column<DashboardRow>[] = [
+    // Ticks belong to the form of the bulk bar (package 15هـ-4ب); they work without script and the bar counts them.
+    ...(selectable ? [{ key: 'select', label: 'تحديد', hideLabel: true, className: 'bulk-select', cell: (r: DashboardRow) =>
+      <label className="bulk-tick"><input type="checkbox" name="offering" value={r.id} form="bulk-offerings" /><span className="visually-hidden">تحديد دفعة {r.course_title}</span></label> }] : []),
     ...(courseColumn ? [{ key: 'course', label: 'الدورة', cell: (r: DashboardRow) => <NameCell
       primary={<RowLink href={`/admin/enrollments/${r.id}`}>{r.course_title}</RowLink>} secondary={r.trainers || 'لا مدرب'} /> }] : []),
     { key: 'when', label: 'الموعد', cell: r => <span className="num">{formatRange(r.starts_at, r.ends_at)}</span> },
