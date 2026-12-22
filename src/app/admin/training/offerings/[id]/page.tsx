@@ -12,8 +12,7 @@ import { PublicationPanel } from '@/components/training/publication-panel';
 import { OfferingForm, SessionForm, TrainerAssignmentForm, UnassignTrainerForm, PublishOfferingForm, TransitionForm } from '@/components/training/entity-forms';
 import { EditorTabs } from '@/components/training/editor-tabs';
 import { ReadinessList, StatusBadge, TrainingHeading, makkahDate, trainingMoney } from '@/components/training/display';
-import { courseJourney } from '@/lib/training/journey';
-import { CourseJourney } from '@/components/training/journey';
+import { BatchSummary } from '@/components/training/batch-summary';
 import { readLearning } from '@/lib/product/server';
 import { requireStaff } from '@/lib/access/server';
 import { readSessionDescriptions } from '@/lib/training/session-descriptions';
@@ -96,10 +95,15 @@ export default async function TrainingOfferingDetail({ params, searchParams }: T
       : archived && course.status === 'archived' ? <><p className="notice">استعد الدورة كمسودة أولًا قبل استعادة هذه الدفعة.</p><Link className="button secondary" href={`/admin/training/courses/${course.id}#training-publication`}>استعادة الدورة</Link></> : <TransitionForm key={`transition:${offering.id}`} entity="offering" item={offering} hidePublish />}</details></section></div>;
   return <><TrainingHeading title={`دفعة ${course.title}`} description={formatRange(offering.starts_at, offering.ends_at)} back={{ href: `/admin/training/courses/${course.id}?tab=offerings`, label: course.title }} />
     <div className="ui-card-actions"><RemovalButton entity="offering" id={offering.id} afterHref={`/admin/training/courses/${course.id}?tab=offerings`} /></div>
-    <CourseJourney steps={courseJourney({ course, categories: data.categories, offerings: data.offerings, sessions: data.sessions, assignments: data.assignments, focusOfferingId: offering.id })} />
     {canPublish && <PublicationPanel advice={courseAdvice(course)} title={offering.status === 'closed' ? 'إعادة فتح التسجيل في هذه الدفعة' : 'نشر هذه الدفعة للمتدربين'} description={course.status === 'archived' ? 'الدورة مؤرشفة. استعدها أولًا، ثم استكمل متطلبات نشر الدفعة.' : course.status === 'published' ? 'صفحة الدورة منشورة. هذه الدفعة لها حالة نشر مستقلة؛ استخدم الزر لإظهار موعدها وتفاصيلها.' : 'ينشر هذا الزر معلومات الدورة وهذه الدفعة معًا بعد استكمال المتطلبات الموضحة.'} checks={publicationChecks}><>{course.status === 'archived' ? <Link className="button" href={`/admin/training/courses/${course.id}#training-publication`}>استعادة الدورة</Link> : <PublishOfferingForm offering={offering} course={course} disabled={!readiness.ready} />}</></PublicationPanel>}
     {offering.status === 'published' && <div className="training-publication-status"><p>{course.status === 'published' ? 'هذه الدفعة منشورة. تظهر للمتدربين في صفحة الدورة ما دامت جارية أو قادمة.' : 'الدفعة منشورة، لكنها لا تظهر للزوار حتى تُنشر صفحة الدورة.'}</p>{course.status === 'published' ? <Link className="button secondary" href={`/courses/${course.slug}`}>عرض الدورة المنشورة</Link> : <Link className="button secondary" href={`/admin/training/courses/${course.id}`}>مراجعة نشر الدورة</Link>}</div>}
-    <div className="training-context-bar"><div><span>حالة الدفعة</span><StatusBadge status={offering.status} /><span>حالة الدورة</span><StatusBadge status={course.status} /><span>{offering.delivery_mode === 'online' ? 'عن بُعد' : 'حضوري'}</span><strong>{trainingMoney(offering.price_halalas)}</strong></div><div><span>{activeSessions.length.toLocaleString('ar-SA-u-nu-latn')} جلسة</span><span>{activeTrainers.length.toLocaleString('ar-SA-u-nu-latn')} مدرب</span><span>{seatSummary.occupied.toLocaleString('ar-SA-u-nu-latn')} مشغول من {seatSummary.capacity.toLocaleString('ar-SA-u-nu-latn')} مقعد</span>{canPublish && <a href="#training-publication">{readiness.ready ? 'متطلبات النشر مكتملة' : `${readiness.missing.length.toLocaleString('ar-SA-u-nu-latn')} متطلبات للنشر`}</a>}</div></div>
+    <BatchSummary offeringStatus={offering.status} courseStatus={course.status} startsAt={offering.starts_at} endsAt={offering.ends_at} online={offering.delivery_mode === 'online'}
+      priceHalalas={offering.price_halalas} capacity={seatSummary.capacity} occupied={seatSummary.occupied} sessionCount={activeSessions.length} trainerNames={activeTrainers.map((trainer) => trainer.display_name)}
+      publication={canPublish ? { ready: readiness.ready, complete: readiness.complete, total: readiness.total, next: readiness.next ? { label: readiness.next.label, href: readiness.next.href } : null } : null}
+      links={[
+        ...(can('registrations.manage') && productModulesEnabled() ? [{ href: `/admin/learners?offering=${offering.id}`, label: 'المتدربون' }, { href: `/admin/enrollments/${offering.id}`, label: 'تقرير الدفعة' }] : []),
+        ...(offering.status === 'published' && course.status === 'published' ? [{ href: `/courses/${course.slug}`, label: 'عرض الدورة في الكتالوج ↗' }] : []),
+      ]} />
     <EditorTabs mobileSelect initialTab={resolveOfferingTab(query.tab).tab ?? 'overview'} label="إدارة الدفعة" tabs={[
       { id: 'overview', label: OFFERING_TAB_LABELS.overview, content: <div className="offering-stack">{publish}<div id="details">{details}</div></div> },
       ...(learning ? [{ id: 'learners', label: OFFERING_TAB_LABELS.learners, count: learning.learners.length, content: <div className="offering-stack">
