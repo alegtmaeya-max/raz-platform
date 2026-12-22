@@ -5,6 +5,9 @@ import { requireStaff } from '@/lib/access/server';
 import { makkahDate } from '@/components/training/display';
 import { UUID_PATTERN } from '@/lib/training/validation';
 import { ENROLLMENT_LABELS, staffRolesLabel } from '@/lib/learners/input';
+import { SectionTabs } from '@/components/ui/section-tabs';
+import { personLinks } from '@/lib/access/navigation';
+import { productModulesEnabled } from '@/lib/product/config';
 import '@/components/users/user-admin.css';
 export const metadata = { title: 'متدرب' };
 export const dynamic = 'force-dynamic';
@@ -26,7 +29,7 @@ const score = (cell: Cell, full?: number | null) => cell.score === null || cell.
 export default async function LearnerPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID_PATTERN.test(id)) notFound();
-  const { db } = await requireStaff('registrations.manage');
+  const { db, context } = await requireStaff('registrations.manage');
   const { data, error } = await db.rpc('learner_detail', { target: id });
   if (error?.code === '22023') notFound();
   const detail = data as Detail | null;
@@ -35,7 +38,7 @@ export default async function LearnerPage({ params }: { params: Promise<{ id: st
   return <><div className="page-heading"><span className="eyebrow"><Link href="/admin/learners">المتدربون</Link></span><h1>{profile.full_name || 'حساب دون اسم'}</h1>
     <p>{profile.email ? <bdi>{profile.email}</bdi> : 'لا بريد'}{profile.phone ? <>، <bdi>{profile.phone}</bdi></> : null}، {profile.status === 'active' ? 'نشط' : 'معطّل'}{profile.staff_roles.length > 0 ? `، فريق العمل: ${staffRolesLabel(profile.staff_roles)}` : ''}
       {'، '}{profile.last_sign_in_at ? `آخر دخول: ${makkahDate(profile.last_sign_in_at)}` : 'لم يدخل بعد'}</p></div>
-    <p><Link className="button secondary" href={`/admin/users/${profile.id}`}>إدارة الحساب</Link></p>
+    <SectionTabs label="ملف الشخص" tabs={personLinks(context, productModulesEnabled(), profile.id)} current={`/admin/learners/${profile.id}`} />
     <section className="panel" aria-labelledby="enrollments-h"><h2 id="enrollments-h">التسجيلات</h2>
       {detail.enrollments.length ? detail.enrollments.map(e => <article key={e.id} className="panel" aria-label={e.course_title}>
         <h3>{e.course_title}</h3>

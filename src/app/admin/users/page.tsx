@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { requireStaff } from '@/lib/access/server';
 import { readRoles } from '@/lib/access/roles-server';
 import { makkahDate } from '@/components/training/display';
@@ -12,7 +13,8 @@ import { FilterBar } from '@/components/ui/filter-bar';
 import { PageHeader } from '@/components/ui/page-header';
 import { RowActions } from '@/components/ui/row-actions';
 import { SectionTabs } from '@/components/ui/section-tabs';
-import { teamLinks } from '@/lib/access/navigation';
+import { learnerViewLinks, teamLinks } from '@/lib/access/navigation';
+import { productModulesEnabled } from '@/lib/product/config';
 import '@/components/users/user-admin.css';
 export const metadata = { title: 'المستخدمون' };
 export const dynamic = 'force-dynamic';
@@ -23,6 +25,8 @@ const KINDS: Array<[UserKind, string]> = [['all', 'الجميع'], ['staff', 'ف
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { db, context } = await requireStaff('users.view');
   const search = parseUserSearch(await searchParams);
+  // The trainees list lives in «المتدربون» for anyone who may open it; role and status filters exist only here, so they keep this page.
+  if (search.kind === 'trainee' && !search.role && search.status === 'all' && learnerViewLinks(context, productModulesEnabled()).length > 0) redirect(search.q ? `/admin/learners?q=${encodeURIComponent(search.q)}` : '/admin/learners');
   const { roles } = await readRoles('users.view');
   const labels = new Map(roles.map((r) => [r.name, r.label]));
   const { data, error } = await db.rpc('admin_users_search', { search_text: search.q, kind: search.kind, role_filter: search.role, status_filter: search.status, page_number: search.page, page_size: USER_PAGE_SIZE });

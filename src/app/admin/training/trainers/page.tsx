@@ -6,6 +6,8 @@ import { readTrainingWorkspace } from '@/lib/training/server';
 import { ActiveBadge, TrainingHeading, EmptyTraining, makkahDate } from '@/components/training/display';
 import { ReviewControls } from './review-controls';
 import './review.css';
+import { SectionTabs } from '@/components/ui/section-tabs';
+import { trainerViewLinks } from '@/lib/access/navigation';
 
 /** A trainer is a user with the «مدرب» role; this page lists them and sends every edit to the user page. */
 type Queue = { total: number; rows: Array<{ id: string; user_id: string; full_name: string | null; submitted_at: string;
@@ -27,6 +29,7 @@ export default async function TrainingTrainers({ searchParams }: { searchParams:
   return <><TrainingHeading title="المدربون"
       description="المدرب هو مستخدم له دور «مدرب». أضفه أو عدّل نبذته وتخصصه من قسم المستخدمين، ثم أسنده إلى الدفعات من صفحة الدفعة."
       action={canManage ? { href: '/admin/users/new?role=trainer', label: 'إضافة مدرب' } : undefined} />
+    <SectionTabs label="المدربون" tabs={trainerViewLinks(context)} current="/admin/training/trainers" />
     <section className="training-section review-section" aria-labelledby="trainer-review-heading"><div className="training-section-heading"><h2 id="trainer-review-heading">طلبات تعديل ملفات المدربين{queue && queue.total > 0 && <span className="review-count"> ({queue.total.toLocaleString('ar-SA-u-nu-latn')})</span>}</h2></div>
       {!queue ? <p className="hint">تعذر تحميل الطلبات الآن. أعد تحميل الصفحة بعد قليل.</p>
         : queue.rows.length ? <><p className="hint">لا يتغير ما يراه المتدربون إلا بعد اعتماد الطلب.</p><div className="training-list">{queue.rows.map((row) => <article className="panel review-card" key={row.id}>
