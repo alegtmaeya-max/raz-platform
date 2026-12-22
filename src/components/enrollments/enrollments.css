@@ -59,3 +59,12 @@ a.enrollment-card[aria-current="true"]{border-color:var(--ink,#14213d);box-shado
   .report-print .report-roster{min-inline-size:0;font-size:.875rem}
   .report-print tr{break-inside:avoid}
 }
+
+/* Bulk actions on the offerings table (package 15هـ-4ب) */
+.bulk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1) var(--space-2);margin-block:var(--space-2)}
+.bulk-count{color:var(--muted);font-size:.9375rem}
+.bulk-field{display:grid;gap:.375rem;font-weight:600}
+.bulk-field select,.bulk-field textarea{inline-size:100%;min-block-size:2.75rem;font-weight:400}
+.bulk-select{inline-size:3rem}
+.bulk-tick{display:grid;place-items:center;min-inline-size:2.75rem;min-block-size:2.75rem;cursor:pointer}
+.bulk-tick input{inline-size:1.25rem;block-size:1.25rem}
