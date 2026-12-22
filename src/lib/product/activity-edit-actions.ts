@@ -14,7 +14,7 @@ function refresh(offering: string, kind?: string, id?: string) {
     revalidatePath(root);
     if (kind === 'assignment' && id) revalidatePath(`${root}/assignments/${id}`);
   }
-  revalidatePath(`/admin/training/offerings/${offering}`); revalidatePath(`/my-courses/${offering}/learn`);
+  revalidatePath(`/admin/training/offerings/${offering}`); revalidatePath(`/my-courses/${offering}`);
 }
 
 /** Collect only the fields the form actually sent (a locked field is rendered disabled and never arrives). */
