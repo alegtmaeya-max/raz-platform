@@ -26,6 +26,8 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
   /** Checks the page as it stands at 360 and 1280, then restores the viewport the journey runs at. */
   async function guard(page, label) {
     const original = page.viewportSize();
+    // Measure the settled page: a button still fading between two colours (a tab just chosen) is not what the user reads.
+    await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important}' }).catch(() => {});
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       await page.waitForLoadState('networkidle').catch(() => {});
