@@ -112,7 +112,7 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
   // Learner: sign up in the browser, confirm the e-mail, sign in, enrol, then assessment, assignment and feedback.
   const learnerName = 'متدرب رحلة الإطلاق';
   const email = `journey-${stamp}@example.test`;
-  const password = `Journey-${stamp}-Pass!`;
+  const password = `Journey-${stamp}-Pass-2026!`; // always a letter and a digit, whatever the stamp holds
   let learner;
   await caseOf('journey-learner-signup-and-enrol', async () => {
     learner = await pageFor(null, 360);
