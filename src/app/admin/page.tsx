@@ -121,23 +121,30 @@ export default async function WorkspaceHome() {
 
   return <div className="home">
     <div className="home-heading">
-      <div><span className="eyebrow">مساحة عملك، {today(now)}</span><h1>اليوم</h1><p>{greeting(now)}، {context.roles.map(role => roleLabel(context, role)).join('، ')}</p></div>
-      {can('audit.view') && <ButtonLink variant="secondary" href="/admin/audit">سجل الإجراءات</ButtonLink>}
+      <div><h1>اليوم</h1><p>{today(now)}، بتوقيت مكة المكرمة. {greeting(now)}، {context.roles.map(role => roleLabel(context, role)).join('، ')}</p></div>
+      <div className="home-head-actions">
+        {can('audit.view') && <ButtonLink variant="secondary" href="/admin/audit">سجل الإجراءات</ButtonLink>}
+        {actions.map((action, index) => <ButtonLink key={action.title} variant={index === 0 ? 'primary' : 'secondary'} href={action.href}>{action.title}</ButtonLink>)}
+      </div>
     </div>
-
-    {actions.length > 0 && <nav className="home-actions" aria-label="إجراءات سريعة">{actions.map(action => <Link key={action.title} href={action.href}>
-      <span className="home-action-icon" aria-hidden="true">＋</span><span><strong>{action.title}</strong><small>{action.hint}</small></span>
-    </Link>)}</nav>}
 
     {!metrics && <section className="panel home-clear" role="status"><strong>يتعذر تحميل مؤشرات المساحة حاليًا</strong><p>يمكنك متابعة العمل من الأقسام في القائمة، وتُعرض المؤشرات تلقائيًا عند عودتها.</p></section>}
 
-    {metrics && attentionVisible && <section className="panel home-todo" id="attention" aria-labelledby="todo-heading">
-      <h2 id="todo-heading">يحتاج انتباهك</h2>
-      {hasAttention && groups.length ? <ul className="home-groups">{groups}</ul> : <div className="home-clear"><strong>لا توجد مهام عاجلة الآن</strong><p>ستظهر هنا الواجبات التي تحتاج تصحيحًا والشهادات الجاهزة والتنبيهات على الدفعات.</p></div>}
-    </section>}
-
     {cards.length > 0 && <section aria-labelledby="stats-heading"><h2 id="stats-heading" className="visually-hidden">المؤشرات</h2><ul className="home-stats-grid">{cards}</ul></section>}
 
+    <div className="home-cols">
+      <div className="home-main">
+    {metrics && (sessions.length > 0 || nextOfferings.length > 0 || cards.length > 0) && <section className="panel home-schedule" id="schedule" aria-labelledby="schedule-heading">
+      <div className="home-section-heading"><h2 id="schedule-heading">الجدول القادم</h2><span className="hint">بتوقيت مكة</span></div>
+      {sessions.length ? scheduleBuckets.filter(([, list]) => list.length).map(([label, list]) => <div key={label} className="home-day-block"><h3>{label}</h3>
+        <ol>{list.map(session => <li key={session.id}><span className="home-day"><strong>{label === 'بقية الأسبوع' ? dayName(session.starts_at) : time(session.starts_at)}</strong>{label === 'بقية الأسبوع' && <small>{time(session.starts_at)}</small>}</span>
+          <div><Link href={offeringHref(session.offering_id, 'learners')}>{session.title}</Link><small>{session.course_title}، {count(session.learners, 'learner')}</small></div></li>)}</ol></div>)
+        : <p className="hint">لا توجد جلسات في الأيام السبعة القادمة.</p>}
+      {sessionsTotal > sessions.length && <p className="hint">وهناك {count(sessionsTotal - sessions.length, 'session')} أخرى خلال الأيام السبعة.</p>}
+      {nextOfferings.length > 0 && <div className="home-day-block"><h3>الدفعات الجارية والقادمة</h3>
+        <ul className="home-offerings">{nextOfferings.map(offering => <li key={offering.id}><Link href={`/admin/training/offerings/${offering.id}`}>{offering.course_title}</Link><span className="hint">يبدأ {makkahDate(offering.starts_at)}</span></li>)}</ul>
+        <Link href="/admin/training/courses">كل الدورات ←</Link></div>}
+    </section>}
     {reg && <section className="panel" aria-labelledby="chart-heading"><h2 id="chart-heading">حركة التسجيل</h2><WeeklyChart weeks={reg.weekly} /></section>}
 
 
@@ -150,16 +157,14 @@ export default async function WorkspaceHome() {
         <Stat label="متوسط حضور متدربيّ" value={percentText(trainerBlock.attendance_percent)} sub={trainerBlock.attendance_percent == null ? 'لا جلسات منفّذة بعد' : 'في الدفعات التي بدأت'} />
       </ul></section>}
 
-    {metrics && (sessions.length > 0 || nextOfferings.length > 0 || cards.length > 0) && <section className="panel home-schedule" id="schedule" aria-labelledby="schedule-heading">
-      <div className="home-section-heading"><h2 id="schedule-heading">الجدول القادم</h2><span className="hint">بتوقيت مكة</span></div>
-      {sessions.length ? scheduleBuckets.filter(([, list]) => list.length).map(([label, list]) => <div key={label} className="home-day-block"><h3>{label}</h3>
-        <ol>{list.map(session => <li key={session.id}><span className="home-day"><strong>{label === 'بقية الأسبوع' ? dayName(session.starts_at) : time(session.starts_at)}</strong>{label === 'بقية الأسبوع' && <small>{time(session.starts_at)}</small>}</span>
-          <div><Link href={offeringHref(session.offering_id, 'learners')}>{session.title}</Link><small>{session.course_title}، {count(session.learners, 'learner')}</small></div></li>)}</ol></div>)
-        : <p className="hint">لا توجد جلسات في الأيام السبعة القادمة.</p>}
-      {sessionsTotal > sessions.length && <p className="hint">وهناك {count(sessionsTotal - sessions.length, 'session')} أخرى خلال الأيام السبعة.</p>}
-      {nextOfferings.length > 0 && <div className="home-day-block"><h3>الدفعات الجارية والقادمة</h3>
-        <ul className="home-offerings">{nextOfferings.map(offering => <li key={offering.id}><Link href={`/admin/training/offerings/${offering.id}`}>{offering.course_title}</Link><span className="hint">يبدأ {makkahDate(offering.starts_at)}</span></li>)}</ul>
-        <Link href="/admin/training/courses">كل الدورات ←</Link></div>}
+      </div>
+      <aside className="home-aside">
+    {metrics && attentionVisible && <section className="panel home-todo" id="attention" aria-labelledby="todo-heading">
+      <h2 id="todo-heading">يحتاج انتباهك</h2>
+      {hasAttention && groups.length ? <ul className="home-groups">{groups}</ul> : <div className="home-clear"><strong>لا توجد مهام عاجلة الآن</strong><p>ستظهر هنا الواجبات التي تحتاج تصحيحًا والشهادات الجاهزة والتنبيهات على الدفعات.</p></div>}
     </section>}
+
+      </aside>
+    </div>
   </div>;
 }

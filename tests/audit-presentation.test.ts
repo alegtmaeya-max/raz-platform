@@ -58,3 +58,22 @@ test('audit presentation translates only allowlisted changed field names and ign
   assert.doesNotMatch(JSON.stringify(rendered), /private@example|leak@example|email|changes/);
 });
 
+
+test('audit shows names instead of IDs when names are given, and says so when a record is gone', () => {
+  const names = { course: new Map([[id, 'أساسيات القيادة الإدارية']]), offering: new Map<string, string>() };
+  const shown = trainingAuditDetails('training.offering.create', { entity_id: otherId, version: 1 }, true, names);
+  assert.deepEqual(shown.find((item) => item.label === 'الدفعة'), { label: 'الدفعة', value: 'غير متاح (محذوف أو خارج صلاحيتك)' });
+  const course = trainingAuditDetails('training.course.update', { entity_id: id }, true, names);
+  assert.deepEqual(course.find((item) => item.label === 'الدورة'), { label: 'الدورة', value: 'أساسيات القيادة الإدارية', href: `/admin/training/courses/${id}` });
+  for (const item of [...shown, ...course]) assert.ok(!item.value.includes(id) && !item.value.includes(otherId));
+});
+
+test('a deleted course or offering is described from its snapshot, never by ID', () => {
+  const names = { course: new Map([[id, 'دورة قائمة']]) };
+  const course = trainingAuditDetails('training.course.deleted', { entity_id: otherId, snapshot: { title: 'تجربة واجهة' }, offerings_deleted: 2 }, true, names);
+  assert.deepEqual(course, [{ label: 'الدورة المحذوفة', value: 'تجربة واجهة' }, { label: 'دفعات حُذفت معها', value: '2' }]);
+  const offering = trainingAuditDetails('training.offering.deleted', { entity_id: otherId, course_id: id, snapshot: { starts_at: '2027-01-10T07:00:00+00:00' } }, true, names);
+  assert.equal(offering[0].value, 'دورة قائمة');
+  assert.equal(offering[1].label, 'بداية الدفعة المحذوفة');
+  assert.ok(offering.every((item) => !item.value.includes(otherId)));
+});

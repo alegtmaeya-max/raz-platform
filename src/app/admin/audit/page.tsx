@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { requireStaff } from '@/lib/access/server';
 import { ROLE_LABELS, hasPermission, isStaffRole } from '@/lib/access/types';
-import { trainingAuditDetails } from '@/lib/access/audit-presentation';
+import { trainingAuditDetails, type AuditNames } from '@/lib/access/audit-presentation';
+import type { TrainingWorkspace } from '@/lib/training/types';
 import { actionNames } from '@/lib/access/action-labels';
 import { formatNumber } from '@/lib/format/plural';
 import { ButtonLink } from '@/components/ui/button';
@@ -48,7 +49,22 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     const { data: people } = await db.rpc('audit_people', { ids });
     if (Array.isArray(people)) for (const person of people as Array<{ id: string; full_name: string | null }>) if (person.full_name) names.set(person.id, person.full_name);
   }
-  const person = (id: string | null, empty: string) => id ? (names.get(id) ?? <bdi>{id}</bdi>) : empty;
+  // An ID is never shown to the reader: an account without a name (removed, or not readable) says so in words.
+  const person = (id: string | null, empty: string) => id ? (names.get(id) ?? 'حساب غير متاح') : empty;
+  // Titles for the courses, offerings, trainers and categories the events point at (people who manage training only).
+  const records: AuditNames = {};
+  if (hasPermission(context, 'training.manage') && all.some(event => event.action.startsWith('training.'))) {
+    const { data: workspace } = await db.rpc('training_workspace');
+    const space = workspace as Partial<TrainingWorkspace> | null;
+    if (space && Array.isArray(space.courses) && Array.isArray(space.offerings)) {
+      const courseTitles = new Map(space.courses.map(course => [course.id, course.title] as const));
+      const day = new Intl.DateTimeFormat('ar-SA-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Riyadh' });
+      records.course = courseTitles;
+      records.offering = new Map(space.offerings.map(offering => [offering.id, `${courseTitles.get(offering.course_id) ?? 'دورة'}، تبدأ ${day.format(new Date(offering.starts_at))}`] as const));
+      records.trainer = new Map((space.trainers ?? []).map(trainer => [trainer.id, trainer.display_name] as const));
+      records.category = new Map((space.categories ?? []).map(category => [category.id, category.name] as const));
+    }
+  }
   // The database returns the latest 100 in one go, so searching inside them is exact for those rows; older events are not searchable here.
   const events = filterAudit(all, { text: q, group, from, to, label: event => `${displayAction(event)} ${displayReason(event)}` });
   const time = { format: formatDateTime };
@@ -56,8 +72,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     { key: 'action', label: 'الإجراء', cell: event => <div className="ui-name"><strong>{displayAction(event)}</strong>
       {typeof event.details.role === 'string' && <span>{isStaffRole(event.details.role) ? ROLE_LABELS[event.details.role] : typeof event.details.label === 'string' ? event.details.label : 'دور مخصص'}</span>}
       {typeof event.details.count === 'number' && <span>الجلسات المسحوبة: {formatNumber(event.details.count)}</span>}
-      {trainingAuditDetails(event.action, event.details, hasPermission(context, 'training.manage')).map((detail) => <dl className="audit-change-details" key={detail.label}><dt>{detail.label}</dt><dd>{detail.href ? <Link prefetch={false} href={detail.href} aria-label={`فتح ${detail.label}: ${detail.value}`}><bdi>{detail.value}</bdi></Link> : <bdi>{detail.value}</bdi>}</dd></dl>)}</div> },
-    { key: 'who', label: 'المنفذ والحساب', cell: event => <NameCell primary={<>المنفذ: {person(event.actor_id, 'تهيئة موثقة')}</>} secondary={<>الحساب: {person(event.target_user_id, '—')}</>} /> },
+      {trainingAuditDetails(event.action, event.details, hasPermission(context, 'training.manage'), records).map((detail) => <dl className="audit-change-details" key={detail.label}><dt>{detail.label}</dt><dd>{detail.href ? <Link prefetch={false} href={detail.href} aria-label={`فتح ${detail.label}: ${detail.value}`}><bdi>{detail.value}</bdi></Link> : <bdi>{detail.value}</bdi>}</dd></dl>)}</div> },
+    { key: 'who', label: 'من نفّذ الإجراء', cell: event => <NameCell primary={<><span className="ui-audit-role">نفّذه</span> {person(event.actor_id, 'تهيئة موثقة')}</>} secondary={event.target_user_id ? <><span className="ui-audit-role">على حساب</span> {person(event.target_user_id, '')}</> : undefined} /> },
     { key: 'reason', label: 'السبب', cell: event => displayReason(event) || <span className="hint">—</span> },
     { key: 'time', label: 'التوقيت — مكة', cell: event => <time className="num" dateTime={event.created_at}>{time.format(new Date(event.created_at))}</time> },
   ];
