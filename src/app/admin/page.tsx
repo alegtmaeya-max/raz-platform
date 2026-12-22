@@ -121,7 +121,7 @@ export default async function WorkspaceHome() {
 
   return <div className="home">
     <div className="home-heading">
-      <div><h1>اليوم</h1><p>{today(now)}، بتوقيت مكة المكرمة. {greeting(now)}، {context.roles.map(role => roleLabel(context, role)).join('، ')}</p></div>
+      <div><h1>اليوم</h1><p>مساحة عملك، {today(now)}، بتوقيت مكة المكرمة. {greeting(now)}، {context.roles.map(role => roleLabel(context, role)).join('، ')}</p></div>
       <div className="home-head-actions">
         {can('audit.view') && <ButtonLink variant="secondary" href="/admin/audit">سجل الإجراءات</ButtonLink>}
         {actions.map((action, index) => <ButtonLink key={action.title} variant={index === 0 ? 'primary' : 'secondary'} href={action.href}>{action.title}</ButtonLink>)}
