@@ -101,6 +101,9 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     const page = await pageFor(null, 360);
     await visit(page, '/', 'visitor-home');
     await visit(page, '/courses', 'visitor-catalog');
+    // The catalog pages 12 courses at a time and the load seed adds 100, so the visitor searches by title.
+    const title = await sql(`select title from public.courses where slug='${course.slug}'`);
+    await visit(page, `/courses?q=${encodeURIComponent(title)}`, 'visitor-catalog-search');
     await page.locator(`a[href="/courses/${course.slug}"]`).first().click();
     await page.waitForURL(url => url.pathname === `/courses/${course.slug}`);
     await page.getByRole('heading', { level: 1 }).waitFor();
