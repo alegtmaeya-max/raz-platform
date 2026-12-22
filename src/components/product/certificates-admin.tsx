@@ -48,13 +48,13 @@ export async function CertificatesAdmin({ offering }: { offering: string }) {
             {issued ? <>
               <p>صادرة {formatMakkahDate(issued.issued_at, true)}<br />{issued.certificate_number && <><code dir="ltr">{issued.certificate_number}</code><br /></>}<code dir="ltr">{formatCertificateCode(issued.verification_code)}</code></p>
               <details><summary>إلغاء الشهادة</summary>
-                <ActionForm action={revokeCertificate} label="إلغاء الشهادة">
-                  <input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="certificate_id" value={issued.id} />
-                  <label><input type="checkbox" name="confirm" required /> أفهم أن الشهادة ستظهر ملغاة لكل من يتحقق منها</label>
+                <ActionForm action={revokeCertificate} label="إلغاء الشهادة" confirm={{ title: 'إلغاء الشهادة؟', lead: 'ستظهر الشهادة ملغاة لكل من يتحقق منها من صفحة التحقق العامة.',
+                  effects: ['يبقى الإلغاء في سجل التدقيق.'], confirmLabel: 'إلغاء الشهادة' }}>
+                  <input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="certificate_id" value={issued.id} /><input type="hidden" name="confirm" value="on" />
                 </ActionForm>
               </details>
             </> : row.eligibility.eligible ?
-              <ActionForm action={issueCertificate} label="إصدار الشهادة">
+              <ActionForm action={issueCertificate} label="إصدار الشهادة" confirm={{ title: 'إصدار الشهادة؟', lead: 'ستصدر الشهادة للمتدرب برقم ورمز تحقق عامين، ويستطيع أي شخص التحقق منها.', confirmLabel: 'إصدار الشهادة', tone: 'primary' }}>
                 <input type="hidden" name="offering_id" value={offering} /><input type="hidden" name="enrollment_id" value={row.enrollment_id} />
               </ActionForm> : <span>غير متاحة بعد</span>}
             {row.certificates.some(c => c.status === 'revoked') && <p className="hint">يوجد في السجل {count(row.certificates.filter(c => c.status === 'revoked').length, 'certificate')} ملغاة.</p>}

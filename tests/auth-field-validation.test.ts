@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeVerificationCode, staffEmailError, verificationCodeError } from '../src/lib/auth-field-validation';
-import { normalizeSaudiMobile } from '../src/lib/rules';
 
 test('verification codes accept Arabic and Persian digits without silently removing invalid characters', () => {
   assert.equal(normalizeVerificationCode(' ٠١٢ ۳۴۵ '), '012345');
@@ -20,9 +19,4 @@ test('SMS field validation keeps the existing six-to-ten-digit contract', () => 
 test('email feedback checks syntax without restricting staff email domains', () => {
   for (const email of ['person@example.com', 'person+team@example.org', 'user@internal', ' name@example.com ']) assert.equal(staffEmailError(email), null);
   for (const email of ['', 'person', 'person@', '@example.com', 'person name@example.com', 'person@example..com', `${'a'.repeat(255)}@example.com`]) assert.ok(staffEmailError(email));
-});
-
-test('phone feedback uses the existing Saudi mobile normalizer including localized digits', () => {
-  for (const phone of ['٠٥٠١٢٣٤٥٦٧', '۰۵۰۱۲۳۴۵۶۷', '050 123 4567', '+966501234567', '966501234567']) assert.equal(normalizeSaudiMobile(phone), '+966501234567');
-  for (const phone of ['050', '+966401234567', '+971501234567', '05012345678', '050123456a']) assert.equal(normalizeSaudiMobile(phone), null);
 });

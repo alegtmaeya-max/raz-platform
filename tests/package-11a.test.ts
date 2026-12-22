@@ -86,13 +86,16 @@ test('the columns and constraints that held a reason accept null and refuse more
   }finally{await db.close();}
 });
 
-test('the operator-only MFA functions still demand a reason',async()=>{
+test('the retired TOTP functions and tables are gone, while the password-session helper the permission checks use stays',async()=>{
   const {db}=await productFixture();
   try{
     await db.exec('reset role');
-    const src=(await db.query<{s:string}>("select prosrc s from pg_proc where proname in ('approve_staff_mfa_recovery','enable_staff_mfa_confirmation')")).rows;
-    assert.equal(src.length,2);
-    for(const row of src)assert.match(row.s,/reason/i);
+    const gone=(await db.query<{n:string}>("select proname n from pg_proc where proname ~ '^(staff_mfa_|approve_staff_mfa|enable_staff_mfa)' or proname='mfa_subject_session_active'")).rows;
+    assert.deepEqual(gone,[]);
+    const tables=(await db.query<{n:string}>("select relname n from pg_class where relname ~ '^staff_mfa_'")).rows;
+    assert.deepEqual(tables,[]);
+    const kept=(await db.query<{n:string}>("select proname n from pg_proc where proname in ('mfa_recent','staff_verified') order by 1")).rows.map(r=>r.n);
+    assert.deepEqual(kept,['mfa_recent','staff_verified']);
   }finally{await db.close();}
 });
 
