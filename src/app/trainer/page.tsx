@@ -1,11 +1,16 @@
-import Link from 'next/link';
 import { requireStaff } from '@/lib/access/server';
-import { STATUS_LABELS, type TrainingStatus } from '@/lib/training/types';
-import { formatDateTime } from '@/lib/format/locale';
-type Assigned = { id: string; course_title: string; starts_at: string; ends_at: string; status: TrainingStatus };
+import { groupTrainerOfferings, type TrainerOffering } from '@/lib/training/trainer-view';
+import { TrainerOfferingCard } from '@/components/trainer/offering-card';
 export default async function TrainerHome() {
   const { db } = await requireStaff('trainer.portal');
   const { data, error } = await db.rpc('training_my_offerings');
   if (error || !Array.isArray(data)) throw new Error('Assigned offerings could not be loaded');
-  return <><div className="page-heading"><span className="eyebrow">جدول التدريب</span><h1>دفعاتي</h1><p>الدفعات التي أسندتها إليك إدارة التدريب.</p></div>{data.length ? <div className="workspace-cards">{(data as Assigned[]).map(row => <article className="panel" key={row.id}><span className="role-badge">{STATUS_LABELS[row.status]}</span><h2>{row.course_title}</h2><p>{formatDateTime(row.starts_at)} — بتوقيت مكة</p><div className="actions"><Link className="button" href={`/trainer/offerings/${row.id}`}>تفاصيل الدفعة والجلسات</Link></div></article>)}</div> : <section className="empty"><h2>لا توجد دفعات مسندة إليك</h2><p>ستظهر هنا دفعاتك عند تعيينك من إدارة التدريب.</p></section>}</>;
+  const { live, upcoming, past } = groupTrainerOfferings(data as TrainerOffering[]);
+  return <>
+    <div className="page-heading"><span className="eyebrow">جدول التدريب</span><h1>دفعاتي</h1><p>الدفعات التي أسندتها إليك إدارة التدريب.</p></div>
+    {data.length === 0 && <section className="empty"><h2>لا توجد دفعات مسندة إليك</h2><p>ستظهر هنا دفعاتك عند تعيينك من إدارة التدريب.</p></section>}
+    {live.length > 0 && <section className="trainer-group" aria-labelledby="trainer-live"><h2 id="trainer-live">جارية الآن <span className="trainer-count">{live.length}</span></h2><div className="trainer-cards">{live.map(row => <TrainerOfferingCard key={row.id} row={row} tone="live" />)}</div></section>}
+    {upcoming.length > 0 && <section className="trainer-group" aria-labelledby="trainer-upcoming"><h2 id="trainer-upcoming">قادمة <span className="trainer-count">{upcoming.length}</span></h2><div className="trainer-cards">{upcoming.map(row => <TrainerOfferingCard key={row.id} row={row} tone="upcoming" />)}</div></section>}
+    {past.length > 0 && <details className="trainer-group trainer-past"><summary>منتهية أو مؤرشفة <span className="trainer-count">{past.length}</span></summary><div className="trainer-cards">{past.map(row => <TrainerOfferingCard key={row.id} row={row} tone="past" />)}</div></details>}
+  </>;
 }
