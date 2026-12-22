@@ -99,7 +99,8 @@ test('occupied offering capacity and session title save through SQL with microse
     await db.query('select private.bootstrap_first_admin($1,$2)', [userId(1), 'Isolated date precision administrator']);
     await asUser(db, 1, { aal: 'aal2' });
     await db.query('select public.admin_set_role($1,$2,true,$3)', [userId(1), 'training_admin', 'Isolated date precision test']);
-    const course = await save(db, { entity: 'course', expected_version: '0', title: 'اختبار دقة المواعيد', slug: 'date-precision', summary: 'دورة معزولة للتحقق من دقة المواعيد', outcomes: '', audience: '', prerequisites: '', category_id: '' });
+    const category = await save(db, { entity: 'category', expected_version: '0', name: 'تصنيف الاختبار', slug: 'precision-category', description: '', active: 'true' });
+    const course = await save(db, { entity: 'course', expected_version: '0', title: 'اختبار دقة المواعيد', slug: 'date-precision', summary: 'دورة معزولة للتحقق من دقة المواعيد', outcomes: 'مخرج', audience: 'فئة', prerequisites: '', category_id: category.id });
     // Import fixture uses the same authorized SQL mutation path with full source precision.
     const offeringPayload = Object.fromEntries([...dateKeys, 'delivery_mode', 'location', 'price_halalas', 'capacity', 'attendance_threshold_bps', 'completion_requirements'].map(key => [key, offering[key as keyof TrainingOffering]]));
     const imported = (await db.query<{ value: TrainingOffering }>('select public.training_save($1,$2,0) as value', ['offering', JSON.stringify({ ...offeringPayload, course_id: course.id })])).rows[0].value;

@@ -7,9 +7,9 @@ const forms = read('src/components/training/entity-forms.tsx');
 const coursePage = read('src/app/admin/training/courses/[id]/page.tsx');
 const css = read('src/app/admin/workspace.css');
 
-test('course fields a draft may skip but publishing needs are marked as such, never as optional', () => {
-  for (const name of ['category_id', 'audience', 'outcomes']) assert.match(forms, new RegExp(`name="${name}"[^>]*publishRequired|publishRequired[^>]*name="${name}"`), name);
-  assert.match(read('src/components/training/form.tsx'), /مطلوب قبل النشر/);
+test('course category, audience and outcomes are required fields, not marked optional', () => {
+  for (const name of ['category_id', 'audience', 'outcomes']) assert.match(forms, new RegExp(`name="${name}"[^>]*required`), name);
+  assert.doesNotMatch(forms, /يمكنك استكماله قبل النشر/);
 });
 
 test('an online offering shows one required meeting link and an in-person one a required place; the trainer is chosen in the same form', () => {

@@ -116,10 +116,10 @@ export function CourseForm({ item, categories, onSuccess, redirectOnCreate = tru
     <EntityIdentity entity="course" item={item} />
     <div className="training-form-grid">
       <TextField name="title" label="اسم الدورة" required minLength={3} maxLength={180} wide placeholder="اكتب اسمًا واضحًا يعرّف بالدورة" />
-      <SelectField name="category_id" label="التصنيف" wide publishRequired><option value="">اختر التصنيف — يمكنك استكماله قبل النشر</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}{category.active ? '' : ' (غير مفعّل)'}</option>)}</SelectField>
+      <SelectField name="category_id" label="التصنيف" wide required><option value="">اختر التصنيف</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}{category.active ? '' : ' (غير مفعّل)'}</option>)}</SelectField>
       <TextField name="summary" label="عن الدورة" required minLength={10} maxLength={2000} multiline wide placeholder="ماذا تقدّم هذه الدورة، وما فائدتها للمتدرب؟" />
-      <TextField name="audience" label="لمن هذه الدورة؟" publishRequired maxLength={2000} multiline placeholder="مثل: مسؤولي الفرق والمشرفين الجدد" hint="يمكنك حفظ المسودة بدونها، لكن لا تُنشر الدورة قبل تحديد الفئة." />
-      <TextField name="outcomes" label="ماذا سيتعلّم المتدرب؟" publishRequired maxLength={10000} multiline placeholder={'مهارة أو معرفة يكتسبها المتدرب\nمهارة أخرى'} hint="اكتب كل مخرج تعلّم في سطر. يلزم مخرج واحد على الأقل قبل النشر." />
+      <TextField name="audience" label="لمن هذه الدورة؟" required maxLength={2000} multiline placeholder="مثل: مسؤولي الفرق والمشرفين الجدد" hint="من يناسبه هذا التدريب، ليعرف المتدرب إن كانت الدورة له." />
+      <TextField name="outcomes" label="ماذا سيتعلّم المتدرب؟" required maxLength={10000} multiline placeholder={'مهارة أو معرفة يكتسبها المتدرب\nمهارة أخرى'} hint="اكتب كل مخرج تعلّم في سطر، ويلزم مخرج واحد على الأقل." />
     </div>
     <FormSection title="متطلبات الالتحاق والرابط">
       <TextField name="prerequisites" label="متطلبات الالتحاق" maxLength={2000} multiline wide hint="معرفة أو خبرة سابقة يحتاجها المتدرب، إن وجدت." />

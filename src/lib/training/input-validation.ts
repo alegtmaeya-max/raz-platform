@@ -154,7 +154,6 @@ export function validateTrainingInput(values: Record<string, string>, context: T
     }
   }
   if (context.entity === 'course') {
-    const published = context.courseStatus === 'published';
     text('title', 'اسم الدورة', 3, 180);
     text('summary', 'وصف الدورة', 10, 2000);
     text('audience', 'الفئة المستهدفة', 0, 2000);
@@ -164,13 +163,13 @@ export function validateTrainingInput(values: Record<string, string>, context: T
     uuid('category_id', 'التصنيف');
     const category = context.categories?.find(item => item.id === value('category_id'));
     if (value('category_id') && context.categories && !category) error('category_id', 'التصنيف المحدد لم يعد متاحًا. اختر تصنيفًا من القائمة.');
-    if (!value('category_id') || category?.active === false) publishRequirement('category_id', 'اختر تصنيفًا مفعّلًا للدورة.', published);
-    if (!value('audience')) publishRequirement('audience', 'حدد الفئة المستهدفة.', published);
+    if (!value('category_id') || category?.active === false) error('category_id', 'اختر تصنيفًا مفعّلًا للدورة.');
+    if (!value('audience')) error('audience', 'حدد الفئة المستهدفة.');
     const outcomes = value('outcomes').split(/\r?\n/).map(item => item.trim()).filter(Boolean);
     if (outcomes.length > 30) error('outcomes', 'الحد الأقصى 30 مخرجًا؛ اكتب كل مخرج في سطر مستقل.');
     if (outcomes.some(item => item.length > 500)) error('outcomes', 'اختصر كل مخرج تعلّم إلى 500 حرف أو أقل.');
-    if (!outcomes.length) publishRequirement('outcomes', 'أضف مخرج تعلّم واحدًا على الأقل.', published);
-    for (const key of ['category_id', 'audience', 'outcomes']) required(key, published);
+    if (!outcomes.length) error('outcomes', 'أضف مخرج تعلّم واحدًا على الأقل.');
+    for (const key of ['category_id', 'audience', 'outcomes']) required(key);
   }
   if (context.entity === 'offering' || context.entity === 'session') {
     const starts = date('starts_at', 'تاريخ ووقت البداية');

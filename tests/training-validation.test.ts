@@ -32,7 +32,7 @@ function trainingForm(fields: Record<string, string>) {
   return form;
 }
 test('Arabic course creation needs no manual URL or reason; editing never silently replaces a URL', () => {
-  const form = trainingForm({ entity: 'course', expected_version: '0', title: 'مهارات التدريب', summary: 'برنامج تطوير مهارات التدريب والتواصل', outcomes: '', audience: '', prerequisites: '', category_id: '' });
+  const form = trainingForm({ entity: 'course', expected_version: '0', title: 'مهارات التدريب', summary: 'برنامج تطوير مهارات التدريب والتواصل', outcomes: 'مهارة التدريب', audience: 'المدربون الجدد', prerequisites: '', category_id: '00000000-0000-4000-8000-0000000000c1' });
   const result = parseTrainingChange(form, 'save');
   assert.ok(result.params?.payload, result.error ?? 'Course parsing failed');
   assert.match(String(result.params.payload.slug), /^course-[a-f0-9]{16}$/);

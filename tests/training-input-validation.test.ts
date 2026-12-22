@@ -24,7 +24,7 @@ function session(id: string, start: string, end: string, active = true): Trainin
   return { id, version: 1, offering_id: parent.id, title: `جلسة ${id}`, starts_at: start, ends_at: end, active };
 }
 const offeringContext: TrainingInputContext = { entity: 'offering', creating: false, offering: parent };
-const courseValues = { title: 'مهارات القيادة', slug: 'leadership', summary: 'برنامج عملي لتطوير مهارات القيادة', audience: '', outcomes: '', prerequisites: '', category_id: '' };
+const courseValues = { title: 'مهارات القيادة', slug: 'leadership', summary: 'برنامج عملي لتطوير مهارات القيادة', audience: 'مشرفو الفرق', outcomes: 'يقود فريقه بثقة', prerequisites: '', category_id: '00000000-0000-4000-8000-0000000000c1' };
 
 test('offering registration errors and native date bounds update before a save attempt', () => {
   const invalid = validateTrainingInput(offeringValues({ registration_closes_at: '2060-10-01T10:00' }), offeringContext, now);
@@ -134,12 +134,15 @@ test('numeric input validates Arabic digits, exact money precision, attendance a
   assert.ok(validateTrainingInput(offeringValues({ capacity: '2147483648' }), offeringContext, now).errors.capacity);
 });
 
-test('draft publication prerequisites warn immediately while already published records enforce them', () => {
-  const draftCourse = validateTrainingInput(courseValues, { entity: 'course', creating: true, categories: [] }, now);
-  assert.deepEqual(draftCourse.errors, {});
-  assert.deepEqual(Object.keys(draftCourse.warnings).sort(), ['audience', 'category_id', 'outcomes']);
-  const publishedCourse = validateTrainingInput(courseValues, { entity: 'course', creating: false, courseStatus: 'published', categories: [] }, now);
+test('a course needs its category, audience and outcomes from the first save, draft or published', () => {
+  const empty = { ...courseValues, audience: '', outcomes: '', category_id: '' };
+  const draftCourse = validateTrainingInput(empty, { entity: 'course', creating: true, categories: [] }, now);
+  assert.deepEqual(Object.keys(draftCourse.errors).sort(), ['audience', 'category_id', 'outcomes']);
+  for (const key of ['audience', 'category_id', 'outcomes']) assert.equal(draftCourse.bounds[key].required, true, key);
+  const publishedCourse = validateTrainingInput(empty, { entity: 'course', creating: false, courseStatus: 'published', categories: [] }, now);
   assert.ok(publishedCourse.errors.audience && publishedCourse.errors.category_id && publishedCourse.errors.outcomes);
+  const complete = validateTrainingInput(courseValues, { entity: 'course', creating: true }, now);
+  assert.deepEqual(complete.errors, {});
   const draftOffering = validateTrainingInput(offeringValues({ delivery_mode: 'in_person', location: '', completion_requirements: '' }), offeringContext, now);
   // An in-person offering needs its place from the first save, draft or not; completion requirements stay optional.
   assert.deepEqual(Object.keys(draftOffering.errors), ['location']);

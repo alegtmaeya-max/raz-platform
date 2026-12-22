@@ -95,6 +95,9 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
     if (entity === 'trainer') Object.assign(payload, { display_name: bounded(form, 'display_name', 2, 160), bio: bounded(form, 'bio', 0, 4000), specialty: bounded(form, 'specialty', 0, 300), user_id: uuid(form, 'user_id', true), active: boolean(form, 'active') });
     if (entity === 'course') {
       const outcomes = bounded(form, 'outcomes', 0, 10000).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      if (!outcomes.length) throw new Error('أضف مخرج تعلّم واحدًا على الأقل.');
+      if (!stringValue(form, 'audience')) throw new Error('حدد الفئة المستهدفة للدورة.');
+      if (!uuid(form, 'category_id', true)) throw new Error('اختر تصنيفًا للدورة.');
       if (outcomes.length > 30 || outcomes.some(x => x.length > 500)) throw new Error('أدخل حتى 30 مخرجًا، بحد أقصى 500 حرف لكل مخرج.');
       Object.assign(payload, { slug: slug(form, 'course', !id), title: bounded(form, 'title', 3, 180), summary: bounded(form, 'summary', 10, 2000), outcomes, audience: bounded(form, 'audience', 0, 2000), prerequisites: bounded(form, 'prerequisites', 0, 2000), category_id: uuid(form, 'category_id', true) });
     }
