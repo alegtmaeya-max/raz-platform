@@ -6,6 +6,9 @@ import { AccountControls } from '@/components/account-controls';
 import { TrainerProfileForm, UserControls } from '@/components/users/user-controls';
 import { TRAINER_BIO_MAX, TRAINER_SPECIALTY_MAX } from '@/lib/admin-users/input';
 import { makkahDate } from '@/components/training/display';
+import { SectionTabs } from '@/components/ui/section-tabs';
+import { personLinks } from '@/lib/access/navigation';
+import { productModulesEnabled } from '@/lib/product/config';
 import '@/components/users/user-admin.css';
 export const metadata = { title: 'حساب مستخدم' };
 export const dynamic = 'force-dynamic';
@@ -35,6 +38,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
   const u = detail.user, self = u.user_id === context.user_id, active = u.status === 'active', archived = u.status === 'archived';
   return <><div className="page-heading"><span className="eyebrow">المستخدمون</span><h1>{u.full_name || 'حساب دون اسم'}</h1>
     <p>{u.email ? <bdi>{u.email}</bdi> : 'لا بريد'}</p></div>
+    <SectionTabs label="ملف الشخص" tabs={personLinks(context, productModulesEnabled(), id, detail.roles.length === 0)} current={`/admin/users/${id}`} />
     <p><Link href="/admin/users">← رجوع إلى المستخدمين</Link></p>
     <div className="user-detail-grid">
       <section className="panel"><h2>الحالة</h2><div className="user-meta">

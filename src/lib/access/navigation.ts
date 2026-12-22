@@ -62,6 +62,22 @@ export function learnerViewLinks(context: NavContext, product: boolean): HubLink
     : [];
 }
 
+/** One person, two pages: their progress and enrolments (registrations) and their account and role (users). `trainee` is false for a staff-only account, who has no learner page. */
+export function personLinks(context: NavContext, product: boolean, id: string, trainee = true): HubLink[] {
+  const can = (key: Permission) => hasPermission(context, key);
+  return [
+    ...(can('registrations.manage') && product && trainee ? [{ href: `/admin/learners/${id}`, label: 'التقدّم والتسجيلات' }] : []),
+    ...(can('users.view') ? [{ href: `/admin/users/${id}`, label: 'الحساب والدور' }] : []),
+  ];
+}
+
+/** The trainers' details (profiles, approvals) and how they perform are two views of the same people. */
+export function trainerViewLinks(context: NavContext): HubLink[] {
+  return hasPermission(context, 'training.manage')
+    ? [{ href: '/admin/training/trainers', label: 'ملفات المدربين' }, { href: '/admin/reports/trainers', label: 'أداء المدربين' }]
+    : [];
+}
+
 /** Where /admin/reports goes: the first tab this person may open, or null when they may open none. */
 export function firstReportHref(context: NavContext, product: boolean): string | null {
   return reportLinks(context, product)[0]?.href ?? null;
