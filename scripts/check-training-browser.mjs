@@ -22,7 +22,7 @@ async function eventually(check) {
   throw new Error('Browser expectation timed out');
 }
 
-export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions, operatorSession, certificate }) {
+export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions, operatorSession, certificate, sql }) {
   if (process.env.GITHUB_ACTIONS !== 'true' || appOrigin !== 'http://127.0.0.1:3000'
     || !['http://127.0.0.1:54321', 'http://localhost:54321'].includes(apiOrigin)) {
     throw new Error('Disposable HTTP browser guard rejected');
@@ -457,6 +457,10 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       active = 'product-learning-journeys';
       const { checkProductBrowser } = await import('./check-product-browser.mjs');
       await checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eventually, course, trainer });
+      // Package 13 (د): one connected journey per role at 360 and 1280 with strict axe, digits and layout guards, and the denial matrix.
+      active = 'role-journeys';
+      const { checkRoleJourneys } = await import('./check-role-journeys.mjs');
+      await checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, eventually, sql, course, trainer });
     }
     assert.deepEqual(cspViolations, [], `Content-Security-Policy violations: ${[...new Set(cspViolations)].slice(0, 5).join(', ')}`);
     console.log(`BROWSER_QA ${JSON.stringify({ scope: 'disposable local Auth; not hosted QA or Arabic screen-reader acceptance',

@@ -96,7 +96,8 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, browserSes
   }
   const exit = once(server, 'exit');
   // The browser suite and the screenshot pass run against this server; the old 5-minute stop cut the screenshots off (ERR_CONNECTION_REFUSED).
-  const hardStop = setTimeout(() => server.kill('SIGKILL'), 780000);
+  // Package 13 adds Lighthouse and the role journeys to the same server's life.
+  const hardStop = setTimeout(() => server.kill('SIGKILL'), 1500000);
   const rows = [];
   try {
     let ready = false;
@@ -161,7 +162,26 @@ export async function checkHttpLoad({ apiOrigin, publicKey, sessions, browserSes
     if (browserSessions) await checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, sessions: await browserSessions(),
       // API fixtures and browser cookies must not independently rotate the same
       // refresh token during long acceptance journeys. Both use real sign-ins.
-      operatorSession: (await browserSessions(['training'])).training, certificate });
+      operatorSession: (await browserSessions(['training'])).training, certificate, sql });
+    // Package 13: Lighthouse (mobile) on the visitor pages and on «دوراتي» with a fresh learner sign-in of its own (its cookies live in
+    // Lighthouse's Chrome jar, so a refresh during the run rotates normally and never reuses a token another client holds).
+    if (browserSessions) {
+      const { checkLighthouse } = await import('./check-lighthouse.mjs');
+      const learnerCookies = async () => {
+        const jar = new Map();
+        const client = createServerClient(apiOrigin, publicKey, {
+          cookies: { getAll: () => Array.from(jar, ([name, value]) => ({ name, value })), setAll: values => values.forEach(item => jar.set(item.name, item.value)) },
+          global: { fetch: (url, init) => {
+            if (new URL(String(url)).origin !== apiOrigin) throw new Error('Nonlocal Auth blocked');
+            return fetch(url, { ...init, redirect: 'error', signal: AbortSignal.timeout(5000) });
+          } },
+        });
+        if ((await client.auth.setSession((await browserSessions(['lifecycle'])).lifecycle)).error) throw new Error('Lighthouse fixture session unavailable');
+        return Array.from(jar, ([name, value]) => ({ name, value }));
+      };
+      await checkLighthouse({ appOrigin, pages: [{ path: '/' }, { path: '/courses' }, { path: '/courses/load-course-1', label: '/courses/[slug]' },
+        { path: '/access' }, { path: '/my-courses', cookies: learnerCookies }] });
+    }
     // Reuse of a rotated refresh token makes Auth revoke the whole session. It means some code rotated a token it could not store.
     if (diagnosticTrace && reuseSeen()) throw new Error(`Auth refresh-token reuse detected: ${reuseSeen()}`);
   } finally {

@@ -76,10 +76,10 @@ export function userSearchHref(search: Partial<UserSearch>, base = '/admin/users
   return query ? `${base}?${query}` : base;
 }
 
-/** One CSV cell. Cells that a spreadsheet would run as a formula get a leading apostrophe. */
+/** One CSV cell. Cells that a spreadsheet would run as a formula (= + - @, also after leading spaces or control characters) get a leading apostrophe. */
 export function csvCell(value: unknown): string {
-  let text = value === null || value === undefined ? '' : String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  let text = value === null || value === undefined ? '' : String(value).replace(/\u0000/g, '');
+  if (/^[\s\u0001-\u001f]*[=+\-@]|^[\t\r]/.test(text)) text = `'${text}`;
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 export function traineesCsv(rows: Array<Record<string, unknown>>): string {

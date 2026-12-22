@@ -19,7 +19,7 @@ export async function TrainerRoster({ offering, query }: { offering: string; que
       <label>بحث بالاسم أو البريد أو الجوال<input type="search" name="q" defaultValue={query} maxLength={80} /></label>
       <button className="button secondary" type="submit">بحث</button>
     </form>
-    {rows.length ? <div className="product-table-wrap"><table className="product-table"><caption className="visually-hidden">المتدربون المسجلون في الدفعة</caption>
+    {rows.length ? <div className="product-table-wrap" tabIndex={0} role="region" aria-label="جدول، مرّر أفقيًا لرؤية بقية الأعمدة"><table className="product-table"><caption className="visually-hidden">المتدربون المسجلون في الدفعة</caption>
       <thead><tr><th scope="col">المتدرب</th><th scope="col">البريد الإلكتروني</th><th scope="col">الجوال</th><th scope="col">حالة التسجيل</th><th scope="col">الحضور حتى الآن</th>
         <th scope="col">واجبات منجزة (من {numberAr(roster.assignments_total)})</th><th scope="col">اختبارات منجزة (من {numberAr(roster.assessments_total)})</th></tr></thead>
       <tbody>{rows.map(row => <tr key={row.enrollment_id}><th scope="row">{row.full_name || 'متدرب'}</th><td dir="ltr">{row.email ?? '—'}</td><td dir="ltr">{row.phone ?? '—'}</td>

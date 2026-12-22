@@ -1,8 +1,10 @@
 'use client';
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { browserSupabase } from '@/lib/supabase/browser';
 import { ACCEPT_ATTRIBUTE, ALLOWED_LABEL, checkFile, FILE_BUCKET, formatSize, type FileItem } from '@/lib/product/file-types';
+
+// Package 13: the Supabase client (about 50 kB gzip) loads only when a file is uploaded, opened or removed, not with the page.
+const loadSupabase = () => import('@/lib/supabase/browser').then((module) => module.browserSupabase());
 
 type Props = {
   purpose: 'material' | 'submission'; parent: string; files: FileItem[];
@@ -33,7 +35,7 @@ export function FileAttachments({ purpose, parent, files, canUpload, canRemove =
     if (!check.ok) { setError(check.message); if (input.current) input.current.value = ''; return; }
     busyRef.current = true; setBusy(true);
     try {
-      const db = browserSupabase();
+      const db = await loadSupabase();
       const prepared = await db.rpc('file_upload_prepare', { purpose, parent, file_name: selected.name, mime: check.mime, size: selected.size, submission_request: submissionRequest ?? null });
       if (prepared.error || !prepared.data) { setError(uploadError(prepared.error)); return; }
       const { id, path } = prepared.data as { id: string; path: string };
@@ -51,7 +53,7 @@ export function FileAttachments({ purpose, parent, files, canUpload, canRemove =
 
   async function download(file: FileItem) {
     setError('');
-    const { data, error: signError } = await browserSupabase().storage.from(FILE_BUCKET).createSignedUrl(file.id, 60, { download: file.name });
+    const { data, error: signError } = await (await loadSupabase()).storage.from(FILE_BUCKET).createSignedUrl(file.id, 60, { download: file.name });
     if (signError || !data) { setError('تعذر فتح الملف. أعد المحاولة.'); return; }
     window.location.assign(data.signedUrl);
   }
@@ -59,7 +61,7 @@ export function FileAttachments({ purpose, parent, files, canUpload, canRemove =
   async function remove(file: FileItem) {
     if (busyRef.current) return;
     busyRef.current = true; setBusy(true); setError('');
-    const { error: removeError } = await browserSupabase().rpc('file_remove', { target: file.id });
+    const { error: removeError } = await (await loadSupabase()).rpc('file_remove', { target: file.id });
     busyRef.current = false; setBusy(false);
     if (removeError) { setError('تعذرت إزالة الملف.'); return; }
     router.refresh();

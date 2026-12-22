@@ -178,6 +178,16 @@ try {
     await observer.ok('\\set ON_ERROR_STOP on\n' + sql);
     evidence.migrations.push({ filename, sha256: createHash('sha256').update(sql).digest('hex') });
   }
+  // Package 13: every migration applied from zero on an empty native PostgreSQL. The result must hold
+  // configuration only (roles, permissions, settings), never a demo course, account, enrollment or certificate.
+  const seeded = await observer.json(`select coalesce(jsonb_object_agg(t, n), '{}') from (
+    select n.nspname||'.'||c.relname as t, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text::int as n
+    from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','private')) x where n>0;`);
+  assert.deepEqual(Object.keys(seeded).sort(), ['private.organization_settings', 'private.permission_catalog', 'private.registration_settings',
+    'private.role_permissions', 'private.roles'], 'from-zero migrations leave configuration only');
+  assert.equal(await observer.ok('select count(*) from auth.users;'), '0', 'from-zero migrations create no account');
+  evidence.fromZero = { migrations: evidence.migrations.length, configurationTables: seeded };
+  console.log(`PASS from zero: ${evidence.migrations.length} migrations, configuration only (${Object.keys(seeded).length} tables)`);
   for (let n = 1; n <= 4; n++) {
     await observer.ok(`insert into auth.users(id,email,email_confirmed_at) values(${literal(userId(n))},'fixture${n}@example.test',now());
       insert into auth.mfa_factors(id,user_id,factor_type,status) values(${literal(factorId(n))},${literal(userId(n))},'totp','verified');
@@ -350,31 +360,30 @@ try {
   assert.equal(await observer.ok("select count(*) from private.staff_role_grants where role_name='support';"), '0');
   await a.ok(roleChange(1, 'system_admin', true));
 
-  // Synthetic scale diagnostics. This is not a production load acceptance gate.
-  // Direct seed is permitted only in this fresh service; values remain fictional.
-  await observer.ok(`insert into auth.users(id,email,email_confirmed_at)
-    select ('00000000-0000-4000-9000-'||lpad(i::text,12,'0'))::uuid,'scale'||i||'@example.test',now() from generate_series(1,2000) i;
-    insert into public.courses(id,slug,title,summary,outcomes,audience,category_id,status)
-    select ('10000000-0000-4000-9000-'||lpad(i::text,12,'0'))::uuid,'scale-course-'||i,'Synthetic course '||i,
-      'Synthetic performance fixture only',array['Synthetic outcome'],'Synthetic audience',${literal(category.id)},'published' from generate_series(1,100) i;
-    insert into public.offerings(id,course_id,starts_at,ends_at,delivery_mode,price_halalas,capacity,status,completion_requirements)
-    select ('20000000-0000-4000-9000-'||lpad(i::text,12,'0'))::uuid,
-      ('10000000-0000-4000-9000-'||lpad(((i-1)/2+1)::text,12,'0'))::uuid,
-      '2099-01-01 09:00Z'::timestamptz+i*interval '1 day','2099-01-01 13:00Z'::timestamptz+i*interval '1 day',
-      'online',10000,20,'published','Synthetic completion requirements' from generate_series(1,200) i;
-    select private.training_terms_snapshot(id) from public.offerings;
-    insert into private.training_sessions(offering_id,title,starts_at,ends_at)
-    select o.id,'Synthetic session '||i,o.starts_at+(i-1)*interval '1 hour',o.starts_at+i*interval '1 hour'
-      from public.offerings o cross join generate_series(1,4) i;
-    analyze;`);
-  await asUser(a, 2); await a.ok(roleChange(2, 'training_admin', true));
-  for (const [name, sql] of [
-    ['training_workspace', 'select public.training_workspace()'],
-    ['training_catalog', 'select public.training_catalog()'],
-    ['training_catalog_page', 'select public.training_catalog_page()'],
-    ['training_public_course', "select public.training_public_course('scale-course-1')"],
-    ['account_search', "select public.admin_search_accounts('scale',1,25)"],
+  // Package 13: launch-scale gate. scripts/sql/scale-seed.sql (50 courses, 150 offerings, 1800 sessions, 3000 enrollments,
+  // 20000 attendance records) in this fresh service only; every heavy read must stay under 300 ms (p95 of 20 EXPLAIN ANALYZE runs).
+  await observer.ok('\\set ON_ERROR_STOP on\n' + await readFile(new URL('./sql/scale-seed.sql', import.meta.url), 'utf8'));
+  const learner = '00000000-0000-4000-9000-000000000010';
+  await observer.ok(`insert into auth.sessions(id,user_id,aal) values('30000000-0000-4000-9000-000000000010',${literal(learner)},'aal1');`);
+  const LIMIT_MS = 300;
+  const slow = [];
+  for (const [who, name, sql] of [
+    ['admin', 'trainers_report', "select public.trainers_report((now()-interval '90 days')::date, now()::date, null, false)"],
+    ['admin', 'learners_report', "select public.learners_report('', null, null, '', null, null, 25)"],
+    ['admin', 'offering_report', "select public.offering_report('20000000-0000-4000-9000-000000000050')"],
+    ['admin', 'course_report', "select public.course_report('10000000-0000-4000-9000-000000000010')"],
+    ['admin', 'enrollment_dashboard', "select public.enrollment_dashboard('', '', null, null, null, null, '', 25)"],
+    ['admin', 'workspace_metrics', 'select public.workspace_metrics()'],
+    ['admin', 'training_workspace', 'select public.training_workspace()'],
+    ['admin', 'account_search', "select public.admin_search_accounts('scale',1,25)"],
+    ['learner', 'learner_dashboard', 'select public.learner_dashboard()'],
+    ['anon', 'training_catalog_page', 'select public.training_catalog_page()'],
+    ['anon', 'training_public_course', "select public.training_public_course('scale-course-10')"],
   ]) {
+    // Administrator 1's original session was revoked in case 5; use its later verified sign-in (case 8).
+    if (who === 'admin') await asUser(a, 1, { session_id: sessionId(11) });
+    if (who === 'learner') await asUser(a, 0, { sub: learner, session_id: '30000000-0000-4000-9000-000000000010', aal: 'aal1', amr: [] });
+    if (who === 'anon') { await a.ok('reset role;'); await a.ok(`select set_config('request.jwt.claims','{"role":"anon"}',false);`); await a.ok('set role anon;'); }
     await a.ok(`${sql};`); // Warm once; do not report a cold-start measurement.
     const samples = [];
     for (let i = 0; i < 20; i++) {
@@ -383,9 +392,13 @@ try {
     }
     samples.sort((x, y) => x - y);
     const bytes = Number(await a.ok(`select octet_length(result::text) from (${sql}) q(result);`));
-    evidence.diagnostics.push({ name, samples: 20, p95_ms: samples[18], max_ms: samples[19], response_bytes: bytes,
-      scope: 'server execution only; synthetic 2003 accounts / 100 courses / 200 offerings / 800 sessions; no production SLA' });
+    evidence.diagnostics.push({ name, samples: 20, p50_ms: samples[9], p95_ms: samples[18], max_ms: samples[19], response_bytes: bytes,
+      scope: 'server execution; scale-seed.sql: 1520 accounts / 50 courses / 150 offerings / 1800 sessions / 3000 enrollments / 20000 attendance' });
+    console.log(`${samples[18] > LIMIT_MS ? 'FAIL' : 'PASS'} scale ${name}: p50 ${samples[9].toFixed(1)} ms, p95 ${samples[18].toFixed(1)} ms`);
+    if (samples[18] > LIMIT_MS) slow.push(`${name} p95 ${samples[18].toFixed(1)} ms`);
   }
+  await a.ok('reset role;');
+  assert.deepEqual(slow, [], `functions over ${LIMIT_MS} ms at launch scale`);
 
   // Native logical dump and restore into a second empty database, never in place.
   async function snapshot(connection) {
@@ -445,12 +458,13 @@ try {
   }
   await asUser(restored, 2);
   const page = await restored.json("select public.admin_search_accounts('scale',1,25);");
-  assert.equal(page.total, 2000); assert.equal(page.accounts.length, 25);
+  assert.equal(page.total, 1520); assert.equal(page.accounts.length, 25); // scale-seed.sql accounts
   await asUser(restored, 3);
   assert.equal((await restored.query(saveCategory('Restored revoked session', category.id, 2))).state, '42501');
   await restored.ok('reset role; set role anon;');
   assert.equal((await restored.query('select public.training_workspace();')).state, '42501');
-  assert.equal((await restored.json('select public.training_catalog();')).courses.length, 100);
+  // Package 13: the legacy unbounded catalog is dropped; a restore must not bring it back.
+  assert.equal((await restored.query('select public.training_catalog();')).state, '42883');
   const visibleCourses = new Set();
   let catalogCursor = null;
   do {
@@ -464,11 +478,12 @@ try {
     catalogCursor = catalogPage.next_cursor;
     assert.equal(catalogPage.has_more, catalogCursor !== null);
   } while (catalogCursor);
-  assert.equal(visibleCourses.size, 100, 'Restored catalog pagination must retain every published course');
+  assert.equal(visibleCourses.size, 50, 'Restored catalog pagination must retain every published course (scale-seed.sql: 50)');
   const publicCourse = await restored.json("select public.training_public_course('scale-course-1');");
   assert.equal(publicCourse.course.slug, 'scale-course-1');
-  assert.equal(publicCourse.offerings.length, 2);
-  assert.equal(publicCourse.sessions.length, 4);
+  // scale-seed.sql: three offerings per course, one still open for registration, 12 sessions each.
+  assert.equal(publicCourse.offerings.length, 1);
+  assert.equal(publicCourse.sessions.length, 12);
   evidence.restore = { result: 'passed', independent_container: true, elapsed_ms: Math.round(performance.now() - restoreStarted), identical_tables: Object.keys(before.data).length,
     identical_schema_guards: true, protected_rpc_after_restore: 'passed',
     scope: 'logical database restore into an independent PostgreSQL cluster, structural Auth fixtures only; provider Auth, storage objects, deployment and provider configuration excluded' };

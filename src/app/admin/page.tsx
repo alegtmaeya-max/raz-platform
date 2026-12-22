@@ -141,7 +141,7 @@ export default async function WorkspaceHome() {
     </section>}
 
     {showTrainer && trainerBlock && <section className="panel" aria-labelledby="trainer-heading">
-      <div className="home-section-heading"><h2 id="trainer-heading">مساحة المدرب</h2><Link href="/trainer">بوابة المدرب ←</Link></div>
+      <div className="home-section-heading"><h2 id="trainer-heading">مساحة المدرب</h2><Link className="button ghost compact" href="/trainer">بوابة المدرب ←</Link></div>
       <ul className="home-stats-grid compact">
         <Stat label="دفعاتي الجارية" value={n(trainerBlock.running)} sub={`من ${count(trainerBlock.assigned, 'offering')} مسندة إليك`} href="/trainer" />
         <Stat label="جلساتي القادمة" value={n(trainerBlock.sessions_7d)} sub="خلال 7 أيام" />

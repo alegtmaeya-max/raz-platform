@@ -9,6 +9,7 @@ a.enrollment-card[aria-current="true"]{border-color:var(--ink,#14213d);box-shado
 .enrollment-alert h2{margin:0 0 .25rem;font-size:1rem}
 .enrollment-alert ul{margin:0;padding-inline-start:1.25rem}
 .enrollment-alert li{min-height:24px}
+.enrollment-alert li a{text-decoration:underline;text-underline-offset:.2em}
 .enrollment-table-wrap{overflow-x:auto}
 .enrollment-table{inline-size:100%;border-collapse:collapse;min-inline-size:62rem}
 .enrollment-table th,.enrollment-table td{padding:.6rem .5rem;border-block-end:1px solid var(--line,#e4e7ec);text-align:start;vertical-align:top}

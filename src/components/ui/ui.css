@@ -1,5 +1,7 @@
 /* Shared UI (package 11ب). Uses only the existing tokens; --text-2 is the secondary text colour (≥7:1), --muted is for hints. */
 .button.compact{min-height:36px;padding:.25rem .85rem;font-size:.9375rem;border-radius:10px}
+/* Package 13: on phones and touch screens every control is at least 44px tall (WCAG 2.5.5 target size). */
+@media (max-width:767px),(pointer:coarse){.button.compact,.ui-sort{min-height:44px}.ui-row-more>summary{width:44px;height:44px}}
 .button.ghost{background:transparent;border-color:transparent;color:var(--teal)}
 .button.ghost:hover{background:var(--soft);border-color:transparent;color:var(--deep)}
 .button.danger{background:var(--paper);border-color:#e5b8bf;color:var(--red)}

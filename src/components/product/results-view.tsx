@@ -4,7 +4,7 @@ import { activityRoot, type ActivityPortal } from '@/lib/product/activity-types'
 import { arrangeRows, numberAr, passLabel, percentAr, SORTS, STATUS_FILTERS, STATUS_LABELS, type ActivityResults, type LearningMatrix, type SortKey } from '@/lib/product/results';
 
 const Card = ({ label, value, note }: { label: string; value: string; note?: string }) =>
-  <div className="product-stat"><dt>{label}</dt><dd>{value}</dd>{note && <small>{note}</small>}</div>;
+  <div className="product-stat"><dt>{label}</dt><dd>{value}</dd>{note && <dd className="product-stat-note"><small>{note}</small></dd>}</div>;
 
 /** Summary cards, the filter/sort controls (a plain GET form: works without scripts) and the learner table of one activity. */
 export function ResultsView({ offering, results, portal, sort, status, extraParams = {} }: {
@@ -19,7 +19,7 @@ export function ResultsView({ offering, results, portal, sort, status, extraPara
       <a className="button secondary" href={exportHref}>تنزيل النتائج (CSV)</a></div>
     {kind === 'feedback' ? <>
       <dl className="product-stats"><Card label="المسجلون" value={numberAr(s.enrolled)} /><Card label="المشاركون" value={numberAr(s.responses ?? 0)} note={s.enrolled ? `نسبة المشاركة ${percentAr(100 * (s.responses ?? 0) / s.enrolled)}` : undefined} /><Card label="المتوسط" value={s.average === null || s.average === undefined ? '—' : `${numberAr(Number(s.average))} من 5`} /></dl>
-      <div className="product-table-wrap"><table className="product-table"><caption className="visually-hidden">توزيع التقييمات من 1 إلى 5 دون أسماء</caption><thead><tr><th scope="col">التقييم</th><th scope="col">عدد الاستجابات</th><th scope="col">النسبة</th></tr></thead>
+      <div className="product-table-wrap" tabIndex={0} role="region" aria-label="جدول، مرّر أفقيًا لرؤية بقية الأعمدة"><table className="product-table"><caption className="visually-hidden">توزيع التقييمات من 1 إلى 5 دون أسماء</caption><thead><tr><th scope="col">التقييم</th><th scope="col">عدد الاستجابات</th><th scope="col">النسبة</th></tr></thead>
         <tbody>{[0, 1, 2, 3, 4].map(index => <tr key={index}><th scope="row">{numberAr(index + 1)}</th><td>{numberAr(s.distribution?.[index] ?? 0)}</td><td>{s.responses ? percentAr(100 * (s.distribution?.[index] ?? 0) / s.responses) : '—'}</td></tr>)}</tbody></table></div>
       <p className="hint">التقييم مجهول: لا تُعرض أسماء ولا تُصدَّر.</p>
     </> : <>
@@ -32,14 +32,14 @@ export function ResultsView({ offering, results, portal, sort, status, extraPara
         <label>الحالة<select name="status" defaultValue={status}><option value="">الكل</option>{STATUS_FILTERS[kind].map(key => <option key={key} value={key}>{STATUS_LABELS[key]}</option>)}</select></label>
         <button className="button secondary" type="submit">تطبيق</button>
       </form>
-      {rows.length ? <div className="product-table-wrap"><table className="product-table"><caption className="visually-hidden">نتائج المتدربين في {results.title}</caption>
+      {rows.length ? <div className="product-table-wrap" tabIndex={0} role="region" aria-label="جدول، مرّر أفقيًا لرؤية بقية الأعمدة"><table className="product-table"><caption className="visually-hidden">نتائج المتدربين في {results.title}</caption>
         <thead><tr><th scope="col">المتدرب</th><th scope="col">الحالة</th><th scope="col">عدد المحاولات</th><th scope="col">آخر تسليم</th><th scope="col">الدرجة</th><th scope="col">النتيجة</th>{kind === 'assignment' && <th scope="col">المراجعة</th>}</tr></thead>
         <tbody>{rows.map(row => <tr key={row.enrollment_id}><th scope="row">{row.full_name || 'متدرب'}</th><td>{STATUS_LABELS[row.status] ?? row.status}</td><td>{numberAr(row.attempts)}</td>
           <td>{row.last_at ? formatMakkahDate(row.last_at, true) : '—'}</td><td>{row.score === null || row.score === undefined ? '—' : `${numberAr(row.score)} من ${numberAr(row.full ?? results.full_score)}`}</td><td>{passLabel(row.passed)}</td>
           {kind === 'assignment' && <td>{reviewHref(row.submission_id) ? <Link href={reviewHref(row.submission_id)}>{row.status === 'awaiting' ? 'مراجعة' : 'فتح'}</Link> : '—'}</td>}</tr>)}</tbody></table></div>
         : <p>لا توجد صفوف بهذه الحالة.</p>}
       {kind === 'assessment' && results.questions && <><h3>نسبة الإجابة الصحيحة لكل سؤال</h3>
-        <div className="product-table-wrap"><table className="product-table"><caption className="visually-hidden">نسبة الإجابات الصحيحة لكل سؤال، بحسب آخر محاولة مسلّمة لكل متدرب</caption><thead><tr><th scope="col">السؤال</th><th scope="col">أجابوا</th><th scope="col">الصحيحة</th></tr></thead>
+        <div className="product-table-wrap" tabIndex={0} role="region" aria-label="جدول، مرّر أفقيًا لرؤية بقية الأعمدة"><table className="product-table"><caption className="visually-hidden">نسبة الإجابات الصحيحة لكل سؤال، بحسب آخر محاولة مسلّمة لكل متدرب</caption><thead><tr><th scope="col">السؤال</th><th scope="col">أجابوا</th><th scope="col">الصحيحة</th></tr></thead>
           <tbody>{results.questions.map(question => <tr key={question.index}><th scope="row">{numberAr(question.index)}. {question.text}</th><td>{numberAr(question.answered)}</td><td>{percentAr(question.correct_percent === null ? null : Number(question.correct_percent))}</td></tr>)}</tbody></table></div></>}
     </>}
   </section>;
@@ -49,7 +49,7 @@ export function ResultsView({ offering, results, portal, sort, status, extraPara
 export function LearningMatrixView({ offering, matrix, portal }: { offering: string; matrix: LearningMatrix; portal: ActivityPortal }) {
   const exportHref = `${activityRoot(offering, portal)}/export/matrix/${offering}`;
   return <section className="panel product-shell" aria-label="تقرير التعلم"><div className="product-panel-heading"><div><h2>تقرير التعلم</h2><p className="hint">حالة كل متدرب ودرجته في كل واجب واختبار، مع نسبة الحضور. التقييمات الاختيارية مجهولة ولا تظهر هنا.</p></div><a className="button secondary" href={exportHref}>تنزيل التقرير (CSV)</a></div>
-    {!matrix.rows.length ? <p>لا يوجد متدربون مسجلون بعد.</p> : <div className="product-table-wrap"><table className="product-table"><caption className="visually-hidden">تقرير التعلم لمتدربي الدفعة</caption>
+    {!matrix.rows.length ? <p>لا يوجد متدربون مسجلون بعد.</p> : <div className="product-table-wrap" tabIndex={0} role="region" aria-label="جدول، مرّر أفقيًا لرؤية بقية الأعمدة"><table className="product-table"><caption className="visually-hidden">تقرير التعلم لمتدربي الدفعة</caption>
       <thead><tr><th scope="col">المتدرب</th><th scope="col">الحضور</th>{matrix.items.map(item => <th scope="col" key={item.id}>{item.title}<small> ({item.kind === 'assignment' ? 'واجب' : 'اختبار'}، من {numberAr(item.full)})</small></th>)}</tr></thead>
       <tbody>{matrix.rows.map(row => <tr key={row.enrollment_id}><th scope="row">{row.full_name || 'متدرب'}</th><td>{row.attendance_percent === null ? '—' : percentAr(Number(row.attendance_percent))}</td>
         {matrix.items.map(item => { const cell = row.cells[item.id]; return <td key={item.id}>{STATUS_LABELS[cell?.status ?? ''] ?? '—'}{cell?.score !== null && cell?.score !== undefined ? `، ${numberAr(cell.score)}` : ''}</td>; })}</tr>)}</tbody></table></div>}

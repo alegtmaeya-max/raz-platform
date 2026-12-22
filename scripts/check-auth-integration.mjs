@@ -495,8 +495,6 @@ async function main() {
     check(own.trainers.every(row => !('user_id' in row) && !('email' in row)), 'trainer-account-fields-must-stay-private');
     for (const name of ['unassigned', 'learner']) expectDenied(await rpc(await token(people[name]), 'training_offering_context', { offering_id: offering.id }));
     expectOk(await rpc(await token(people.admin), 'training_offering_context', { offering_id: offering.id }));
-    const catalog = expectOk(await rpc(null, 'training_catalog'));
-    check(catalog.courses.length === 0 && catalog.offerings.length === 0, 'drafts-must-remain-private');
     const boundedCatalog = expectOk(await rpc(null, 'training_catalog_page'));
     check(boundedCatalog.courses.length === 0 && boundedCatalog.has_more === false, 'bounded-catalog-must-hide-drafts');
     const publicCourse = expectOk(await rpc(null, 'training_public_course', { course_slug: course.slug }));

@@ -78,9 +78,13 @@ export function WorkspaceSidebar({ title, eyebrow, description, label, links, ch
       {children}
     </div>
   </>;
-  const brand = <Link className="workspace-brand" href="/" prefetch={false} aria-label="مركز راز للتدريب، الموقع العام">
+  // Desktop: the visible name is the link's name (a hidden suffix says where it goes). Phone: only the logo shows, so it carries a label.
+  const brand = <Link className="workspace-brand" href="/" prefetch={false}>
     <Image src="/raz-logo.png" alt="" width={40} height={40} />
-    <span><strong>{title}</strong><small>{eyebrow}</small></span>
+    <span><strong>{title}</strong><small>{eyebrow}</small></span><span className="visually-hidden">، الموقع العام</span>
+  </Link>;
+  const mobileBrand = <Link className="workspace-brand workspace-brand-mobile" href="/" prefetch={false} aria-label="مركز راز للتدريب، الموقع العام">
+    <Image src="/raz-logo.png" alt="" width={40} height={40} />
   </Link>;
 
   return <aside className="workspace-sidebar workspace-navigation" aria-label={eyebrow}>
@@ -89,12 +93,14 @@ export function WorkspaceSidebar({ title, eyebrow, description, label, links, ch
       {description && <p className="workspace-navigation-description">{description}</p>}
       {body}
     </div>
+    {/* The home link sits beside the menu toggle, not inside it: a link inside <summary> is a control within a control. */}
+    <div className="workspace-navigation-mobile-bar">{mobileBrand}
     <details ref={mobileMenu} className="workspace-navigation-mobile">
-      <summary>{brand}<span className="workspace-navigation-current"><span className="workspace-navigation-caption">{eyebrow}</span><strong>{current}</strong></span><span className="workspace-navigation-toggle"><span className="workspace-navigation-open-label">القائمة</span><span className="workspace-navigation-close-label">إغلاق</span></span></summary>
+      <summary><span className="workspace-navigation-current"><span className="workspace-navigation-caption">{eyebrow}</span><strong>{current}</strong></span><span className="workspace-navigation-toggle"><span className="workspace-navigation-open-label">القائمة</span><span className="workspace-navigation-close-label">إغلاق</span></span></summary>
       <div className="workspace-navigation-mobile-content">
         {description && <p className="workspace-navigation-description">{description}</p>}
         {body}
       </div>
-    </details>
+    </details></div>
   </aside>;
 }

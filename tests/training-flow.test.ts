@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDatabase, createUser, makeTrainer, asUser, asAnon, userId } from './helpers/database';
 import { parseTrainingChange } from '../src/lib/training/validation';
-import { publicCatalogSource, loadCourse } from '../src/lib/catalog-data';
+import { loadPublicCourse } from '../src/lib/catalog-pages';
 
 test('M2 form contract reaches published anonymous catalog with exact Riyadh dates and halalas', async () => {
   const db = await createDatabase();
@@ -30,13 +30,16 @@ test('M2 form contract reaches published anonymous catalog with exact Riyadh dat
     const assigned = (await db.query<{ result: { version: number } }>('select public.training_assign_trainer($1,$2,true,$3,$4) as result', [offering.id,trainer.id,current.version,'إسناد مدرب لاختبار التكامل'])).rows[0].result;
     await db.query('select public.training_transition($1,$2,$3,$4,$5)', ['offering',offering.id,assigned.version,'published','نشر دفعة الاختبار المعزولة']);
     await asAnon(db);
-    const result = await loadCourse(() => publicCatalogSource(async () => ({ data: (await db.query<{ result: unknown }>('select public.training_catalog() as result')).rows[0].result, error: null })), 'leadership', new Date('2060-09-01T00:00:00Z'));
+    // Package 13: through the bounded public RPC the course page reads (the legacy training_catalog() is gone).
+    const reader = async (_name: string, args: Record<string, unknown>) => ({ data: (await db.query<{ result: unknown }>(
+      'select public.training_public_course($1,null,null,$2) as result', [args.course_slug, args.selected_offering_id])).rows[0].result, error: null });
+    const result = await loadPublicCourse(reader, 'leadership', { offeringCursor: null, offeringId: offering.id, sessionCursor: null, trainerCursor: null });
     assert.equal(result.state, 'ready');
     assert.equal(result.course?.category?.name, 'التطوير المهني');
     assert.equal(result.offerings.length, 1);
     assert.equal(result.offerings[0].price_halalas, 19999);
     assert.equal(Date.parse(result.offerings[0].starts_at), Date.parse('2060-10-01T06:00:00Z'));
-    assert.equal(result.offerings[0].sessions?.[0].title, 'جلسة القيادة');
-    assert.equal(result.offerings[0].trainers?.[0].display_name, 'مدرب الاختبار');
+    assert.equal(result.sessions[0]?.title, 'جلسة القيادة');
+    assert.equal(result.trainers[0]?.display_name, 'مدرب الاختبار');
   } finally { await db.close(); }
 });

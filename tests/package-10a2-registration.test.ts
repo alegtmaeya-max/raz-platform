@@ -90,8 +90,8 @@ test('database: completion requirements are optional and the terms snapshot carr
     await db.query('select public.training_transition($1,$2,$3,$4,$5)', ['offering', offering.id, assigned.version, 'published', 'نشر بلا شروط إكمال مكتوبة']);
     await db.exec('reset role;');
     const snapshot = (await db.query<{ text: string }>(`select t.terms->>'completion_requirements' as text from public.offerings o join private.offering_terms_versions t on t.id=o.terms_version_id where o.id=$1`, [offering.id])).rows[0].text;
-    assert.equal(snapshot, 'حضور ٨٠٪ من مدة الجلسات على الأقل');
-    assert.equal((await db.query<{ t: string }>(`select private.completion_terms_text(7550) as t`)).rows[0].t, 'حضور ٧٥٫٥٪ من مدة الجلسات على الأقل');
+    assert.equal(snapshot, 'حضور 80% من مدة الجلسات على الأقل');
+    assert.equal((await db.query<{ t: string }>(`select private.completion_terms_text(7550) as t`)).rows[0].t, 'حضور 75.5% من مدة الجلسات على الأقل');
     // A closing time in the past is refused for a new offering and for a changed closing time.
     await asUser(db, 1, { aal: 'aal2' });
     await assert.rejects(save('offering', { course_id: course.id, starts_at: '2020-01-02T06:00:00Z', ends_at: '2020-01-02T09:00:00Z', registration_opens_at: '2020-01-01T06:00:00Z', registration_closes_at: '2020-01-02T06:00:00Z', delivery_mode: 'online', location: '', price_halalas: 0, capacity: 20, attendance_threshold_bps: 8000, completion_requirements: '' }), /Registration close must be in the future/);

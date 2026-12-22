@@ -1,6 +1,6 @@
 // Visits the main screens of the disposable browser QA stack (synthetic fixtures only) at 360, 768 and 1280px.
 // 1. Layout guard (permanent): fails the run on horizontal scrolling, overlapping controls, or controls in one
-//    form that touch (see scripts/ui-layout-guard.mjs). Controls under 44px are reported as WARN only.
+//    form that touch (see scripts/ui-layout-guard.mjs). Controls under 44px fail at 360 (package 13) and are WARN wider.
 // 2. Contrast guard (package 11ب-1, strict on every page since 11ج-2): axe `color-contrast` on every visited page; any violation
 //    fails the run (`contrast-guard:N`). `contrast-report:N` stays at 0 and is kept only so the CI summary line does not change.
 // 3. Digits guard (package 11هـ): any Arabic-Indic digit (U+0660–U+0669, U+06F0–U+06F9), «٪» or «٫» in a visited page's text,
@@ -117,7 +117,11 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
         await page.setViewportSize({ width, height: 900 });
         await page.goto(appOrigin + path, { waitUntil: 'networkidle' });
         const { errors, warnings } = await layoutProblems(page);
-        for (const warning of warnings) console.log(`WARN layout ${width}-${name}: ${warning}`);
+        // Package 13: at 360 (a phone) a control under 44px fails the run; wider screens still only warn.
+        for (const warning of warnings) {
+          if (width === 360 && warning.startsWith('small-target:')) { failures.push(`${width}-${name}: ${warning}`); console.log(`FAIL layout ${width}-${name}: ${warning}`); }
+          else console.log(`WARN layout ${width}-${name}: ${warning}`);
+        }
         for (const error of errors) { failures.push(`${width}-${name}: ${error}`); console.log(`FAIL layout ${width}-${name}: ${error}`); }
         const digits = await digitProblems(page);
         for (const problem of digits) console.log(`FAIL digits ${width}-${name}: ${problem}`);

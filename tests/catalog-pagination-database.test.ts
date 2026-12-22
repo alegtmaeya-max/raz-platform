@@ -254,14 +254,13 @@ test('bounded public catalog: SQL pagination, authority, compatibility and retir
       assert.deepEqual(result.trainers, []);
     });
 
-    await t.test('ACLs survive broad defaults and legacy retirement is deliberately separate and denies both old functions', async () => {
+    await t.test('ACLs survive broad defaults and the legacy unbounded catalog is gone (package 13)', async () => {
       await asUser(db, 1);
       assert.equal((await page(db)).courses.length, 12);
       assert.equal((await detail(db)).course?.id, id(2000));
       await assert.rejects(db.query("select private.training_catalog_search_text('text')"), { code: '42501' });
       await assert.rejects(db.query('select * from private.training_trainers'), { code: '42501' });
       await asAnon(db);
-      assert.ok((await value<{ courses: Row[] }>(db, 'training_catalog()')).courses.length > 24, 'additive rollout preserves old consumers until retirement');
       await db.exec('reset role;');
       const acl = await db.query<{ schema: string; name: string; definer: boolean; service: boolean; anonymous: boolean; config: string[] }>(`
         select n.nspname as schema,p.proname as name,p.prosecdef as definer,p.proconfig as config,
@@ -276,12 +275,10 @@ test('bounded public catalog: SQL pagination, authority, compatibility and retir
         assert.equal(row.definer, row.schema === 'private' && row.name !== 'training_catalog_search_text');
         assert.equal(row.anonymous, row.name !== 'training_catalog_search_text');
       }
-      const retired = await readFile(new URL('../docs/catalog-retirement.sql', import.meta.url), 'utf8');
-      await db.exec(retired);
       for (const setRole of [() => asAnon(db), () => asUser(db, 1)]) {
         await setRole();
-        await assert.rejects(db.query('select public.training_catalog()'), { code: '42501' });
-        await assert.rejects(db.query('select private.training_catalog()'), { code: '42501' });
+        await assert.rejects(db.query('select public.training_catalog()'), { code: '42883' });
+        await assert.rejects(db.query('select private.training_catalog()'), { code: /42883|42501/ });
         assert.equal((await page(db)).courses.length, 12);
         assert.equal((await detail(db)).course?.id, id(2000));
       }

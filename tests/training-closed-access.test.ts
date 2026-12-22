@@ -68,10 +68,10 @@ test('closing registration hides the offering publicly but preserves enrolled le
     assert.equal(closed.status, 'closed');
 
     await asAnon(db);
-    const catalog = (await db.query<{ value: { offerings: Row[] } }>(
-      'select public.training_catalog() as value',
+    const catalog = (await db.query<{ value: { offerings?: Row[] } }>(
+      "select public.training_public_course('closed-access-course') as value",
     )).rows[0].value;
-    assert.equal(catalog.offerings.some((item) => item.id === offering.id), false);
+    assert.equal((catalog.offerings ?? []).some((item) => item.id === offering.id), false);
 
     for (const identity of [3, 4]) {
       await asUser(db, identity, { aal: identity === 3 ? 'aal2' : 'aal1' });
