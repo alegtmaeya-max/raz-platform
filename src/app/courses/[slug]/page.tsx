@@ -9,6 +9,9 @@ import { formatHalalas, formatMakkahDate, registrationWindow, type Offering } fr
 import { coursePageHref, readCoursePageQuery, type CoursePageQuery, type PublicCourseResult } from '@/lib/catalog-pages';
 import styles from '@/components/catalog.module.css';
 import { formatPercent, westernDigits } from '@/lib/format/locale';
+import { loadCourseExtras } from '@/lib/course-extras';
+import { supabaseConfig } from '@/lib/config';
+import { CourseCover, CourseFacts } from '@/components/course-cover';
 export const dynamic = 'force-dynamic';
 
 type CoursePageProps = {
@@ -117,11 +120,14 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
   if (state === 'unconfigured' || state === 'error') return <main id="main" tabIndex={-1} className="container section"><Link href="/courses">العودة إلى الدورات</Link><div className="empty" role="status"><h1>{state === 'unconfigured' ? 'تفاصيل الدورات غير متاحة حاليًا' : 'تعذر تحميل تفاصيل الدورة'}</h1><p>{state === 'unconfigured' ? 'خدمة عرض الدورات لم تُفعّل بعد. يرجى العودة لاحقًا.' : 'لم نتمكن من جلب تفاصيل الدورة الآن. يرجى المحاولة مرة أخرى بعد قليل.'}</p><a className="button secondary" href={retryUrl}>إعادة المحاولة</a></div></main>;
   if (!course) notFound();
   const now = new Date();
+  const extras = (await loadCourseExtras([course.id]))[course.id];
   return <main id="main" tabIndex={-1}>
     <section className="course-hero"><div className="container">
       <nav aria-label="مسار التنقل" className="course-breadcrumbs"><Link href="/courses">الدورات</Link>{course.category && <><span aria-hidden="true">/</span><span>{course.category.name}</span></>}</nav>
       <h1>{course.title}</h1>
       <p className="lead">{course.summary}</p>
+      <figure className="course-hero-cover"><CourseCover title={course.title} extras={extras} categorySlug={course.category?.slug} supabaseUrl={supabaseConfig()?.url ?? null} priority /></figure>
+      <CourseFacts extras={extras} />
       {selected && <div className="course-hero-tags"><span className="badge on-dark">{modeLabel(selected)}</span><span className="badge on-dark">{priceLabel(selected.price_halalas)}</span>{result.sessions.length > 0 && <span className="badge on-dark">{sessionsLabel(result.sessions.length, result.sessions_has_more)}</span>}</div>}
     </div></section>
     <div className="container section detail-grid">
