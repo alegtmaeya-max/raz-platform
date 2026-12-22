@@ -457,7 +457,7 @@ try {
     const bm = new Map(before.structure.functions.map(r => [name(r), r])), am = new Map(after.structure.functions.map(r => [name(r), r]));
     console.log('DIAG counts', before.structure.functions.length, after.structure.functions.length);
     let shown = 0;
-    for (const [k, v] of bm) { const w = am.get(k); if ((!w || JSON.stringify(v) !== JSON.stringify(w)) && shown++ < 40) console.log('DIAG', k, '| before', JSON.stringify(v[1]), '| after', JSON.stringify(w && w[1]), '| same definition', Boolean(w && v[0] === w[0])); }
+    for (const [k, v] of bm) { const w = am.get(k); if ((!w || JSON.stringify(v) !== JSON.stringify(w)) && shown++ < 40) console.log('DIAG', k, '| before', JSON.stringify(v[1]), '| after', JSON.stringify(w && w[1]), '| same definition', Boolean(w && v[0] === w[0])); if (w && v[0] !== w[0]) { let i = 0; while (v[0][i] === w[0][i]) i++; console.log('DIAG at', i, 'len', v[0].length, w[0].length, 'before', JSON.stringify(v[0].slice(Math.max(0, i - 120), i + 120)), 'after', JSON.stringify(w[0].slice(Math.max(0, i - 120), i + 120))); } }
     for (const k of am.keys()) if (!bm.has(k)) console.log('DIAG only after', k);
   }
   const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
