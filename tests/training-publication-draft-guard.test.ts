@@ -56,6 +56,6 @@ test('archive transitions require an explicit confirmation and explain an occupi
   assert.match(transitions, /confirmationMessage=\{transition\.status === 'closed'/);
   assert.match(transitions, /transition\.status === 'archived'/);
   assert.match(transitions, /لن يمكن استعادتها كمسودة ما دامت تسجيلاتها محفوظة/);
-  assert.match(frame, /if \(confirmation && !window\.confirm\(confirmation\)\) event\.preventDefault\(\)/);
+  assert.match(frame, /if \(confirmation\) guard\(event, \{ title:/);
   assert.ok(frame.indexOf("if (first) {") < frame.indexOf("typeof confirmationMessage === 'function'"), 'field validation must run before archive confirmation');
 });

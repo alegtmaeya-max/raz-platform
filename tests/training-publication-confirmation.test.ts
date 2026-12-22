@@ -33,7 +33,7 @@ test('training form validates and blocks drafts before asking for confirmation',
 
   assert.ok(submit.indexOf('if (blockedByDraft)') < submit.indexOf('const currentErrors'));
   assert.ok(submit.indexOf('const currentErrors') < submit.indexOf("typeof confirmationMessage === 'function'"));
-  assert.match(submit, /if \(confirmation && !window\.confirm\(confirmation\)\) event\.preventDefault\(\)/);
+  assert.match(submit, /if \(confirmation\) guard\(event, \{ title:/);
 });
 
 test('editing content already visible to learners requires an impact confirmation', () => {
