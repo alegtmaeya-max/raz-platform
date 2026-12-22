@@ -3,11 +3,14 @@ import { productModulesEnabled } from '@/lib/product/config';
 import { requireLearner } from '@/lib/access/server';
 import { formatMakkahDate } from '@/lib/catalog-data';
 import { formatNumber } from '@/lib/format/plural';
-import { certificateChecklist, continueHref, dayAndTime, remaining, type CardData, type Dashboard, type OtherEnrollment } from '@/lib/learner/dashboard';
+import { continueHref, dayAndTime, remaining, type CardData, type Dashboard, type OtherEnrollment } from '@/lib/learner/dashboard';
+import { WaitingCourses } from '@/components/learner/waiting-courses';
+import { parseInterests } from '@/lib/learner/interest-data';
 import { ConfirmButton } from '@/components/ui/confirm-dialog';
 import { withdrawFromOffering } from '@/lib/learner/actions';
 import { SessionCountdown } from '@/components/learner/session-countdown';
 import { ProgressRows } from '@/components/learner/progress-rows';
+import { Checklist } from '@/components/learner/certificate-checklist';
 import { signOut } from './sign-out';
 import './my-courses.css';
 export const dynamic = 'force-dynamic';
@@ -24,22 +27,6 @@ function phase(card: CardData, now: number) {
   if (card.ended) return 'انتهت الدورة';
   if (Date.parse(card.starts_at) <= now) return 'جارية الآن';
   return 'تبدأ قريبًا';
-}
-
-function Checklist({ card, product }: { card: CardData; product: boolean }) {
-  const c = card.certificate;
-  if (c.certificate_id) return <section className="learner-cert" aria-label="شهادتك">
-    <h3>شهادتك</h3><p>صدرت شهادتك لهذه الدورة.</p>{product && <Link className="button" href={`/my-courses/certificates/${c.certificate_id}`}>عرض الشهادة</Link>}</section>;
-  const items = certificateChecklist(card);
-  const verdict = !c.offering_ended ? 'قيد الدراسة' : c.eligible ? 'مؤهل للشهادة' : 'غير مؤهل للشهادة';
-  const tone = !c.offering_ended ? 'neutral' : c.eligible ? 'success' : 'warning';
-  return <section className="learner-cert" aria-label="ما تبقّى لشهادتك">
-    <h3>ما تبقّى لشهادتك <span className={`badge ${tone}`}>{verdict}</span></h3>
-    <ul className="learner-checklist">{items.map(item => <li key={item.key} data-state={item.ok === null ? 'pending' : item.ok ? 'met' : 'unmet'}>
-      <span className="learner-check-mark" aria-hidden="true">{item.ok === null ? '…' : item.ok ? '✓' : '✗'}</span>
-      <span><span className="visually-hidden">{item.ok === null ? 'قيد الدراسة: ' : item.ok ? 'مستوفى: ' : 'غير مستوفى: '}</span>{item.text}</span></li>)}</ul>
-    {c.offering_ended && !c.eligible && items.every(item => item.ok !== false) && <p className="hint">يراجع المركز بقية الشروط قبل إصدار الشهادة.</p>}
-  </section>;
 }
 
 function Card({ card, now, product }: { card: CardData; now: number; product: boolean }) {
@@ -72,15 +59,18 @@ function Other({ item }: { item: OtherEnrollment }) {
   </article>;
 }
 
-export default async function MyCourses() {
+export default async function MyCourses({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { db } = await requireLearner();
-  const { data, error } = await db.rpc('learner_dashboard');
+  const params = await searchParams;
+  const [{ data, error }, waiting] = await Promise.all([db.rpc('learner_dashboard'), db.rpc('my_course_interests')]);
+  const interests = waiting.error ? [] : parseInterests(waiting.data);
+  const notice = typeof params.interest === 'string' ? params.interest : undefined;
   const board = data as Dashboard | null;
   if (error || !board || !Array.isArray(board.enrollments)) throw new Error('Could not load the learner dashboard');
   const now = Date.parse(board.now);
   const product = productModulesEnabled();
   const next = board.next_session;
-  const empty = !board.enrollments.length && !board.other.length;
+  const empty = !board.enrollments.length && !board.other.length && !interests.length;
   return <main id="main" tabIndex={-1}>
     <section className="learner-hero"><div className="container learner-hero-inner">
       <div><span className="eyebrow">مساحة المتدرب</span><h1>دوراتي</h1><p>كل دوراتك وجلساتك وواجباتك وشهاداتك في مكان واحد.</p></div>
@@ -112,7 +102,7 @@ export default async function MyCourses() {
       {product && board.deadlines.length > 0 && <section aria-labelledby="deadlines-heading" className="learner-section"><h2 id="deadlines-heading">المواعيد النهائية</h2>
         <ul className="learner-deadlines">{board.deadlines.map(item => {
           const left = remaining(item.due_at, now);
-          const href = item.kind === 'assignment' ? `/my-courses/${item.offering_id}/assignments/${item.id}` : `/my-courses/${item.offering_id}/learn`;
+          const href = item.kind === 'assignment' ? `/my-courses/${item.offering_id}/assignments/${item.id}` : `/my-courses/${item.offering_id}?tab=activities`;
           return <li key={`${item.kind}-${item.id}`}>
             <div><Link href={href}><strong>{item.title}</strong></Link><span>{item.kind === 'assignment' ? 'واجب' : 'اختبار'} في {item.course_title}</span></div>
             <div className="learner-deadline-when"><span className={`badge ${left.tone}`}>{left.label}</span><time className="num" dateTime={item.due_at}>{formatMakkahDate(item.due_at, true)}</time></div>
@@ -120,6 +110,7 @@ export default async function MyCourses() {
         })}</ul></section>}
       {board.other.length > 0 && <section aria-labelledby="other-heading" className="learner-section"><h2 id="other-heading">{board.enrollments.length ? 'تسجيلات أخرى' : 'تسجيلاتي'}</h2>
         <div className="learner-grid">{board.other.map(item => <Other key={item.id} item={item} />)}</div></section>}
+      <WaitingCourses items={interests} notice={notice} />
       {empty && <div className="empty"><h2>لا توجد دورات مسجلة بعد</h2><p>ستظهر دوراتك هنا بعد تأكيد تسجيلك.</p><Link className="button" href="/courses">استعرض الدورات</Link></div>}
     </div>
   </main>;

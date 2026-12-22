@@ -36,3 +36,9 @@
 .learner-deadlines li>div:first-child{display:grid;min-inline-size:0}.learner-deadlines a{color:var(--ink);text-decoration:none}.learner-deadlines a:hover{color:var(--teal)}
 .learner-deadlines span{font-size:.9375rem;color:var(--text-2)}.learner-deadline-when{display:grid;justify-items:end;gap:.25rem}
 @media(max-width:760px){.learner-next{flex-direction:column}.learner-deadline-when{justify-items:start}}
+/* Package 12a-2: the course page's four sections. */
+.course-tabs{margin-block:0 1.25rem;border-block-end:1px solid var(--line)}
+.course-tabs ul{list-style:none;margin:0;padding:0;display:flex;gap:.25rem;flex-wrap:wrap}
+.course-tabs a{display:block;padding:.7rem 1.1rem;border-block-end:3px solid transparent;color:var(--text-2);text-decoration:none;font-weight:600;min-block-size:44px}
+.course-tabs a:hover{color:var(--ink)}
+.course-tabs a[aria-current="page"]{color:var(--ink);border-block-end-color:var(--teal)}

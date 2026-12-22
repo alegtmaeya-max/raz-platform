@@ -2,6 +2,7 @@ import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { unstable_cache } from 'next/cache';
 import { supabaseConfig } from '@/lib/config';
+import { loadCatalogBrowse, type BrowseQuery } from '@/lib/catalog-browse';
 import { CATALOG_REVALIDATE_SECONDS, CATALOG_TAG, withCatalogCache, type CacheWrap } from '@/lib/catalog-cache';
 import { loadCatalogPage, loadPublicCourse, type CatalogPageQuery, type CoursePageQuery, type RpcReader } from '@/lib/catalog-pages';
 
@@ -27,4 +28,8 @@ export function getCourses(query?: CatalogPageQuery) {
 
 export function getCourse(slug: string, query?: CoursePageQuery) {
   return loadPublicCourse(publicSource(), slug, query);
+}
+
+export function getCatalogBrowse(query: BrowseQuery) {
+  return loadCatalogBrowse(publicSource(), query);
 }

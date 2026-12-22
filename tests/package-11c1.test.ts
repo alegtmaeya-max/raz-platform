@@ -34,7 +34,7 @@ async function draftTree(f: Awaited<ReturnType<typeof productFixture>>, slug = '
 type Handling = 'blocks' | 'removed with it' | 'history kept' | 'cascade';
 const TRAINING_FK: Record<string, Record<string, Handling>> = {
   'private.training_categories': { 'courses(category_id)': 'blocks' },
-  'public.courses': { 'offerings(course_id)': 'removed with it', 'private.certificate_rule_versions(course_id)': 'blocks', 'private.certificate_template_versions(course_id)': 'blocks' },
+  'public.courses': { 'offerings(course_id)': 'removed with it', 'private.course_interests(course_id)': 'removed with it', 'private.certificate_rule_versions(course_id)': 'blocks', 'private.certificate_template_versions(course_id)': 'blocks' },
   'public.offerings': {
     'enrollments(offering_id)': 'blocks', 'private.certificate_rule_versions(offering_id)': 'blocks', 'private.learning_files(offering_id)': 'blocks',
     'private.learning_materials(offering_id)': 'blocks', 'private.learning_assessments(offering_id)': 'removed with it',
@@ -44,7 +44,7 @@ const TRAINING_FK: Record<string, Record<string, Handling>> = {
   },
   'private.training_sessions': {
     'private.learning_attendance(session_id)': 'blocks', 'private.session_deliveries(session_id)': 'blocks',
-    'private.session_delivery_revisions(session_id)': 'blocks', 'private.session_meeting_links(session_id)': 'removed with it',
+    'private.session_delivery_revisions(session_id)': 'blocks', 'private.session_meeting_links(session_id)': 'removed with it', 'private.session_descriptions(session_id)': 'removed with it',
   },
   'private.learning_assignments': { 'private.learning_assignment_drafts(assignment_id)': 'blocks', 'private.learning_files(assignment_id)': 'blocks', 'private.learning_submissions(assignment_id)': 'blocks' },
   'private.learning_assessments': { 'private.learning_attempts(assessment_id)': 'blocks' },
