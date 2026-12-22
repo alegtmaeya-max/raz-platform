@@ -318,6 +318,11 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
   await caseOf('journey-system-admin-account-and-role', async () => {
     const admin = await pageFor('admin', 1280);
     await visit(admin, '/admin/users/new', 'admin-users-new');
+    // If the form is not there, say where the browser landed (path and heading only) instead of a bare locator timeout.
+    if (!await admin.locator('#new-name').count()) {
+      const heading = (await admin.getByRole('heading', { level: 1 }).first().innerText().catch(() => '—')).slice(0, 80);
+      throw new Error(`create-account form missing: landed on ${new URL(admin.url()).pathname}, heading «${heading}»`);
+    }
     await admin.getByLabel('الاسم الكامل').fill('موظف دعم الرحلة');
     await admin.getByLabel('البريد الإلكتروني').fill(`journey-staff-${stamp}@example.test`);
     await admin.getByRole('checkbox', { name: /يرد على المتدربين/ }).check();
