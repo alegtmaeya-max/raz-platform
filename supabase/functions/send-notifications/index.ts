@@ -2,7 +2,7 @@
 // Secrets (supabase secrets set ...): NOTIFICATIONS_SECRET, RESEND_API_KEY, MAIL_FROM, SITE_URL, optional MAIL_REPLY_TO.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by the platform. The service role
 // exists only here; the web application never holds it.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.115.0';
 import { dispatch, type ClaimedRow } from '../_shared/dispatch.ts';
 import { resendProvider } from '../_shared/email-provider.ts';
 
