@@ -13,6 +13,8 @@ import { loadCourseExtras } from '@/lib/course-extras';
 import { supabaseConfig } from '@/lib/config';
 import { CourseCover, CourseFacts } from '@/components/course-cover';
 import { InterestForm } from '@/components/interest-form';
+import { loadCoursePageExtras } from '@/lib/course-page';
+import type { CoursePageExtras } from '@/lib/course-page-data';
 import { readMyInterests } from '@/lib/learner/interest';
 export const dynamic = 'force-dynamic';
 
@@ -59,8 +61,6 @@ async function RegistrationAction({ offering, now }: { offering: Offering; now: 
 }
 
 function OfferingDetails({ offering }: { offering: Offering }) {
-  const threshold = offering.attendance_threshold_bps;
-  const validThreshold = Number.isInteger(threshold) && threshold! >= 0 && threshold! <= 10000;
   return <div className="offering">
     <dl className={styles.facts}>
       <div><dt>طريقة التقديم</dt><dd>{modeLabel(offering)}</dd></div>
@@ -69,11 +69,6 @@ function OfferingDetails({ offering }: { offering: Offering }) {
       <div><dt>النهاية</dt><dd><time dateTime={offering.ends_at}>{formatMakkahDate(offering.ends_at, true)}</time></dd></div>
       {Number.isSafeInteger(offering.capacity) && (offering.capacity ?? 0) > 0 && <div><dt>المقاعد</dt><dd>{new Intl.NumberFormat('ar-SA-u-nu-latn').format(offering.capacity!)} متدربًا</dd></div>}
     </dl>
-    {(offering.completion_requirements || validThreshold) && <details className={styles.details}>
-      <summary>متى أحصل على الشهادة؟</summary>
-      {validThreshold && <p>عند حضور {percent(threshold!)} من الوقت التدريبي على الأقل.</p>}
-      {offering.completion_requirements && <p className={styles.description}>{westernDigits(offering.completion_requirements)}</p>}
-    </details>}
   </div>;
 }
 
@@ -83,7 +78,7 @@ const dayParts = (value: string) => {
   return { day: part({ day: 'numeric' }), month: part({ month: 'short' }), time: part({ hour: 'numeric', minute: '2-digit' }) };
 };
 
-function OfferingProgram({ slug, query, result }: { slug: string; query: CoursePageQuery; result: PublicCourseResult }) {
+function OfferingProgram({ slug, query, result, descriptions }: { slug: string; query: CoursePageQuery; result: PublicCourseResult; descriptions: Record<string, string> }) {
   // Keep pagination tied to the displayed offering, even when it was selected by default.
   const selectedQuery = { ...query, offeringId: result.selected_offering?.id ?? query.offeringId };
   return <div className={styles.program}>
@@ -91,7 +86,7 @@ function OfferingProgram({ slug, query, result }: { slug: string; query: CourseP
       <h3 id="sessions-heading">الجلسات</h3>
       {result.sessions.length ? <ol className={styles.sessions}>{result.sessions.map((session) => { const start = dayParts(session.starts_at); const end = dayParts(session.ends_at); return <li key={session.id}>
         <span className={styles.sessionDate} aria-hidden="true"><b>{start.day}</b>{start.month}</span>
-        <div><h4>{session.title}</h4><p><time dateTime={session.starts_at}>{formatMakkahDate(session.starts_at, true)}</time> – <time dateTime={session.ends_at}>{end.time}</time></p></div>
+        <div><h4>{session.title}</h4><p><time dateTime={session.starts_at}>{formatMakkahDate(session.starts_at, true)}</time> – <time dateTime={session.ends_at}>{end.time}</time></p>{descriptions[session.id] && <p className={styles.sessionNote}>{descriptions[session.id]}</p>}</div>
       </li>; })}</ol> : <p>{query.sessionCursor ? 'لا توجد جلسات أخرى.' : 'لم يُعلن جدول الجلسات بعد.'}</p>}
       {(query.sessionCursor || result.sessions_has_more) && <nav className={styles.pagination} aria-label="صفحات جلسات الموعد المحدد">
         {query.sessionCursor && <Link className="button secondary" href={`${coursePageHref(slug, selectedQuery, { sessionCursor: null })}#offering-sessions`}>أول الجلسات</Link>}
@@ -114,6 +109,35 @@ function OfferingProgram({ slug, query, result }: { slug: string; query: CourseP
   </div>;
 }
 
+const requirementList = (certificate: NonNullable<CoursePageExtras['certificate']>) => [
+  `حضور ${percent(certificate.attendance_bps)} على الأقل من الوقت التدريبي.`,
+  ...(certificate.assessments ? ['اجتياز الاختبارات المطلوبة في الدورة.'] : []),
+  ...(certificate.assignments ? ['تسليم الواجبات المطلوبة في الدورة.'] : []),
+];
+
+/** Until the database serves the certificate rule, show what the batch itself states (its attendance threshold), as the page did before. */
+function fallbackCertificate(offering: Offering): CoursePageExtras['certificate'] {
+  const threshold = offering.attendance_threshold_bps;
+  return Number.isInteger(threshold) && threshold! >= 0 && threshold! <= 10000 ? { attendance_bps: threshold!, assessments: false, assignments: false } : null;
+}
+
+/** The conditions that really apply to the selected batch, from the center's certificate rule (not a general promise). */
+function CertificateSection({ offering, certificate }: { offering: Offering; certificate: NonNullable<CoursePageExtras['certificate']> }) {
+  return <section className="panel" aria-labelledby="certificate-heading">
+    <h2 id="certificate-heading">الشهادة</h2>
+    <p>تُصدر شهادة إتمام عند استيفاء الشروط التالية:</p>
+    <ul className="outcomes">{requirementList(certificate).map((line) => <li key={line}>{line}</li>)}</ul>
+    {offering.completion_requirements && <p className={styles.description}>{westernDigits(offering.completion_requirements)}</p>}
+  </section>;
+}
+
+function FaqSection({ items }: { items: CoursePageExtras['faq'] }) {
+  return <section className="panel" aria-labelledby="faq-heading">
+    <h2 id="faq-heading">الأسئلة الشائعة</h2>
+    <div className={styles.faq}>{items.map((item, index) => <details key={index} className={styles.faqItem}><summary>{item.q}</summary><p className={styles.description}>{item.a}</p></details>)}</div>
+  </section>;
+}
+
 export default async function CoursePage({ params, searchParams }: CoursePageProps) {
   const [{ slug }, values] = await Promise.all([params, searchParams]);
   const { query, result } = await readCourseRoute(slug, coursePageQueryKey(values));
@@ -126,6 +150,7 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
   // «Notify me»: when no date can be registered for now (none announced, all closed or not yet open, or no seat left).
   const needsInterest = !offerings.length || extras?.seats_left === 0 || offerings.every((offering) => registrationWindow(offering, now) !== 'open');
   const interests = needsInterest ? await readMyInterests() : { signedIn: false, items: [] };
+  const page = await loadCoursePageExtras(course.slug, selected?.id ?? null);
   const interestNotice = typeof values.interest === 'string' ? values.interest : undefined;
   return <main id="main" tabIndex={-1}>
     <section className="course-hero"><div className="container">
@@ -145,9 +170,11 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
         </section>}
         {result.selection_unavailable && <section id="selected-offering" className={styles.selectionNotice} role="status"><h2>الموعد المحدد غير متاح</h2><p>قد يكون انتهى أو لم يعد معلنًا. اختر أحد المواعيد المتاحة.</p><Link className="button secondary" href={`${coursePageHref(slug, query, { offeringCursor: null, offeringId: null, sessionCursor: null, trainerCursor: null })}#course-offerings`}>عرض المواعيد المتاحة</Link></section>}
         {selected && <section id="selected-offering" className={`panel ${styles.selectedOffering}`} aria-labelledby="selected-heading">
-          <div className={styles.programHeading}><h2 id="selected-heading">برنامج الموعد المختار</h2><span className="hint">بتوقيت مكة المكرمة</span></div>
-          <OfferingProgram slug={slug} query={query} result={result} />
+          <div className={styles.programHeading}><h2 id="selected-heading">برنامج الدورة</h2><span className="hint">بتوقيت مكة المكرمة</span></div>
+          <OfferingProgram slug={slug} query={query} result={result} descriptions={page?.descriptions ?? {}} />
         </section>}
+        {selected && (certificate => certificate && <CertificateSection offering={selected} certificate={certificate} />)(page?.certificate ?? fallbackCertificate(selected))}
+        {page && page.faq.length > 0 && <FaqSection items={page.faq} />}
       </div>
       <aside id="course-offerings" className={`panel ${styles.booking}`} aria-labelledby="offerings-heading">
         {selected && <strong className={styles.price}>{priceLabel(selected.price_halalas)}</strong>}

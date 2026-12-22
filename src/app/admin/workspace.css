@@ -131,3 +131,4 @@ a.training-journey-item:hover{border-color:var(--teal);color:var(--ink)}
 @media(max-width:900px){.account-controls{grid-template-columns:1fr}}
 
 .training-offering-create .training-form-footer{position:sticky;inset-block-end:0;background:#fff;padding-block:.75rem;border-block-start:1px solid #e8eff2;z-index:2}.training-choice{border:1px solid #d1e0e4;border-radius:12px;padding:.8rem 1rem;display:grid;gap:.5rem}.training-choice legend{font-weight:700;padding-inline:.4rem}.training-choice label{display:flex;gap:.5rem;align-items:center}
+.training-faq-pair{border:1px solid var(--line);border-radius:10px;padding:.85rem 1rem;display:grid;gap:.4rem;min-width:0}.training-faq-pair legend{font-weight:700;padding-inline:.4rem;color:var(--training-accent-dark)}

@@ -109,3 +109,10 @@ export function offeringPublicationChecks(offering: TrainingOffering, course: Tr
     { id: 'delivery', label: 'طريقة التدريب وموقعه', ready: locationReady, href: `${detailHref}&focus=location`, detail: locationReady ? offering.delivery_mode === 'online' ? 'التدريب عن بُعد.' : offering.location : 'حدّد موقع انعقاد التدريب الحضوري.', actionLabel: 'تحديد موقع التدريب' },
   ];
 }
+
+/** Advice that never blocks publication: the public page reads best with four to six learning outcomes. */
+export function courseAdvice(course: Pick<TrainingCourse, 'outcomes'>): string[] {
+  const filled = course.outcomes.filter((outcome) => outcome.trim().length > 0).length;
+  return filled > 0 && filled < 4 ? [`«ماذا ستتعلم» فيها ${filled} من البنود فقط؛ يُنصح بـ4 إلى 6 بنود. يمكنك النشر دون إضافتها.`]
+    : filled > 6 ? [`«ماذا ستتعلم» فيها ${filled} بندًا؛ يُنصح بـ4 إلى 6 بنود ليبقى العرض مقروءًا.`] : [];
+}

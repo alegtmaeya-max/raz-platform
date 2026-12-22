@@ -44,7 +44,7 @@ const TRAINING_FK: Record<string, Record<string, Handling>> = {
   },
   'private.training_sessions': {
     'private.learning_attendance(session_id)': 'blocks', 'private.session_deliveries(session_id)': 'blocks',
-    'private.session_delivery_revisions(session_id)': 'blocks', 'private.session_meeting_links(session_id)': 'removed with it',
+    'private.session_delivery_revisions(session_id)': 'blocks', 'private.session_meeting_links(session_id)': 'removed with it', 'private.session_descriptions(session_id)': 'removed with it',
   },
   'private.learning_assignments': { 'private.learning_assignment_drafts(assignment_id)': 'blocks', 'private.learning_files(assignment_id)': 'blocks', 'private.learning_submissions(assignment_id)': 'blocks' },
   'private.learning_assessments': { 'private.learning_attempts(assessment_id)': 'blocks' },
