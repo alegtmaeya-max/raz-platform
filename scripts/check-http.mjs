@@ -43,6 +43,9 @@ try {
     }
     if (location) assert.doesNotMatch(body, /معرف الحساب:|أحدث 100 إجراء|تعديل الصلاحيات|إنشاء تصنيف|إضافة دفعة|سبب الإجراء/, `${path}: private page content`);
     if (documentPages.has(path)) {
+      const policy = response.headers.get('content-security-policy') ?? '';
+      assert.match(policy, /frame-ancestors 'none'/, `${path}: CSP frame-ancestors`);
+      assert.match(policy, /object-src 'none'/, `${path}: CSP object-src`);
       assert.match(body, /<html[^>]*lang="ar"[^>]*dir="rtl"/i, `${path}: Arabic RTL document`);
       assert.match(body, /<meta[^>]*name="viewport"[^>]*content="width=device-width, initial-scale=1"/i, `${path}: responsive viewport`);
       assert.match(body, /<a[^>]*href="#main"[^>]*class="skip-link"[^>]*>تجاوز إلى المحتوى<\/a>/i, `${path}: skip link`);
@@ -50,7 +53,7 @@ try {
       assert.equal((body.match(/<h1(?:\s|>)/gi) ?? []).length, 1, `${path}: one page heading`);
       // Package 13: the security headers reach real responses, not just the config.
       assert.match(response.headers.get('content-security-policy') ?? '', /default-src 'self'.*frame-ancestors 'none'/, `${path}: CSP`);
-      assert.equal(response.headers.get('strict-transport-security'), 'max-age=63072000; includeSubDomains; preload', `${path}: HSTS`);
+      assert.equal(response.headers.get('strict-transport-security'), 'max-age=31536000', `${path}: HSTS`);
       assert.equal(response.headers.get('x-frame-options'), 'DENY', `${path}: X-Frame-Options`);
       assert.equal(response.headers.get('referrer-policy'), 'strict-origin-when-cross-origin', `${path}: Referrer-Policy`);
     }

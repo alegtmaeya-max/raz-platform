@@ -127,7 +127,7 @@ supabase secrets set RESEND_API_KEY=<…> MAIL_FROM='مركز راز للتدر�
 2. DNS عند المسجّل: سجل `A` للجذر إلى عنوان Vercel، و`CNAME` لـ`www` إلى `cname.vercel-dns.com` (أو ما تعرضه Vercel وقتها).
 3. انتظر إصدار الشهادة، ثم تأكد أن `http://` يحوّل إلى `https://` (يفحصه السكربت).
 4. حدّث Site URL وRedirect URLs في Supabase، و`RAZ_SITE_URL` و`SITE_URL` في الدوال، ودومين Turnstile، إن تغيّر الدومين الرئيسي.
-5. HSTS يتضمن `preload`. التسجيل في hstspreload.org قرار منفصل بعد شهر من الاستقرار لأنه صعب الرجوع عنه.
+5. HSTS في الإنتاج بمدة سنة دون `includeSubDomains` ولا `preload` (قرار مدمج في `src/lib/security-headers.ts` عمدًا، لأن الدومين النهائي لم يُحسم). بعد تثبيت الدومين وشهر من الاستقرار يقرر المالك إضافتهما والتسجيل في hstspreload.org، وهو صعب الرجوع عنه.
 
 ## ٨) قبل الإعلان
 

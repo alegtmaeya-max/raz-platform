@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { CourseList } from '@/components/course-list';
 import { getCourses } from '@/lib/catalog';
+import { loadCourseExtras } from '@/lib/course-extras';
 export const dynamic = 'force-dynamic';
 
 const STEPS = [
@@ -11,6 +12,7 @@ const STEPS = [
 
 export default async function Home() {
   const result = await getCourses();
+  const extras = await loadCourseExtras(result.courses.map(course => course.id));
   return <main id="main" tabIndex={-1}>
     <section className="hero"><div className="container hero-grid">
       <div>
@@ -31,7 +33,7 @@ export default async function Home() {
     </div></section>
     <section className="container section" aria-labelledby="courses-heading">
       <div className="section-heading"><div><h2 id="courses-heading">الدورات المتاحة</h2><p>اختر دورة لتعرف تفاصيلها ومواعيدها وتسجّل فيها.</p></div><Link href="/courses">عرض كل الدورات ←</Link></div>
-      <CourseList result={result} />
+      <CourseList result={result} extras={extras} />
     </section>
     <section className="container" aria-label="روابط مساعدة" style={{ paddingBlockEnd: 'var(--space-4)' }}>
       <div className="help-grid">

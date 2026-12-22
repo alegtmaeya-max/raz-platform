@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { createDatabase } from './helpers/database';
 
 const md5 = (text: string) => createHash('md5').update(text).digest('hex');
-const migration = readFileSync(new URL('../supabase/migrations/20261222100000_package_13.sql', import.meta.url), 'utf8');
+const migration = readFileSync(new URL('../supabase/migrations/20261222090000_package_13.sql', import.meta.url), 'utf8');
 const EASTERN = /[\u0660-\u0669\u066A\u066B\u06F0-\u06F9]/;
 
 test('completion_terms_text: the replaced body is the one live on dev (md5 proof), and the migration rewrites no stored terms', async () => {

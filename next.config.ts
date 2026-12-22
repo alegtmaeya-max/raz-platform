@@ -17,6 +17,8 @@ if (publishableKey && !isPublishableSupabaseKey(publishableKey)) {
 const config: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: ['terminal.local'],
+  // The course cover upload (at most 2 MB) travels as a form field; the default 1 MB would refuse it. The action re-checks the size.
+  experimental: { serverActions: { bodySizeLimit: '3mb' } },
   // The PDF routes read the embedded fonts and the logo from disk; list them so the serverless bundle ships them.
   outputFileTracingIncludes: Object.fromEntries(['/my-courses/certificates/*/pdf', '/admin/certificates/*/pdf', '/admin/certificates/pdf']
     .map((route) => [route, ['./src/lib/product/pdf-fonts/**/*', './public/raz-logo.png']])),
@@ -26,8 +28,7 @@ const config: NextConfig = {
     localPatterns: [{ pathname: '/raz-logo.png', search: '' }],
   },
   async headers() {
-    const headers = securityHeaders({ supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL, development: process.env.NODE_ENV === 'development' });
-    return [{ source: '/:path*', headers }, ...['/admin/:path*', '/staff/:path*', '/trainer/:path*', '/my-courses/:path*', '/access-denied', '/enroll/:path*', '/help/:path*', '/verify'].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0' }] }))];
+    return [{ source: '/:path*', headers: securityHeaders({ supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL, production: process.env.NODE_ENV === 'production' }) }, ...['/admin/:path*', '/staff/:path*', '/trainer/:path*', '/my-courses/:path*', '/access-denied', '/enroll/:path*', '/help/:path*', '/verify'].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0' }] }))];
   },
 };
 export default config;

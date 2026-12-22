@@ -210,10 +210,11 @@ test('automatic training audit remains mandatory: audit failure rolls back write
 });
 
 test('training workflow migration preserves existing course data and append-only history byte-for-byte', async () => {
+  // cover_path is a column added later by 12b-1, so it is not part of what this earlier migration must preserve.
   let before = '';
   const snapshot = async (db: PGlite) => JSON.stringify((await db.query<{ value: object }>(`
     select jsonb_build_object(
-      'courses',(select jsonb_agg(to_jsonb(c) order by c.id) from public.courses c),
+      'courses',(select jsonb_agg((to_jsonb(c) - 'cover_path') order by c.id) from public.courses c),
       'offerings',(select jsonb_agg(to_jsonb(o) order by o.id) from public.offerings o),
       'terms',(select jsonb_agg(to_jsonb(t) order by t.id) from private.offering_terms_versions t),
       'audit',(select jsonb_agg(to_jsonb(a) order by a.id) from private.audit_events a)

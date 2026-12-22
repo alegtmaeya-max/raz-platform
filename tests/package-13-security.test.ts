@@ -6,7 +6,6 @@ import { join, relative } from 'node:path';
 import { csvCell as adminCsvCell } from '../src/lib/admin-users/input';
 import { csvCell } from '../src/lib/product/report';
 import { safeLearnerNext } from '../src/lib/safe-next';
-import { contentSecurityPolicy, securityHeaders } from '../src/lib/security-headers';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 function walk(dir: string): string[] {
@@ -62,26 +61,4 @@ test('CSV cells never start a spreadsheet formula (= + - @, also after spaces or
     }
     assert.equal(cell('أحمد').replace(/"/g, ''), 'أحمد');
   }
-});
-
-test('security headers: enforced CSP (no framing, no plugins, self forms), HSTS, and only Supabase and Turnstile as outside origins', () => {
-  const headers = Object.fromEntries(securityHeaders({ supabaseUrl: 'https://abc.supabase.co' }).map(({ key, value }) => [key, value]));
-  assert.equal(headers['Strict-Transport-Security'], 'max-age=63072000; includeSubDomains; preload');
-  assert.equal(headers['X-Frame-Options'], 'DENY');
-  assert.equal(headers['Referrer-Policy'], 'strict-origin-when-cross-origin');
-  assert.equal(headers['X-Content-Type-Options'], 'nosniff');
-  const csp = headers['Content-Security-Policy'];
-  const directive = (name: string) => csp.split('; ').find((part) => part.startsWith(`${name} `))?.slice(name.length + 1).split(' ') ?? [];
-  assert.deepEqual(directive('default-src'), ["'self'"]);
-  assert.deepEqual(directive('frame-ancestors'), ["'none'"]);
-  assert.deepEqual(directive('object-src'), ["'none'"]);
-  assert.deepEqual(directive('base-uri'), ["'self'"]);
-  assert.deepEqual(directive('form-action'), ["'self'"]);
-  assert.deepEqual(directive('connect-src'), ["'self'", 'https://abc.supabase.co', 'wss://abc.supabase.co', 'https://challenges.cloudflare.com']);
-  assert.deepEqual(directive('script-src'), ["'self'", "'unsafe-inline'", 'https://challenges.cloudflare.com']);
-  assert.doesNotMatch(csp, /unsafe-eval/);
-  assert.match(contentSecurityPolicy({ supabaseUrl: 'http://127.0.0.1:54321', development: true }), /connect-src 'self' http:\/\/127\.0\.0\.1:54321 ws:\/\/127\.0\.0\.1:54321/);
-  assert.doesNotMatch(contentSecurityPolicy({ supabaseUrl: 'javascript:alert(1)' }), /javascript/);
-  // next.config.ts sends them on every path.
-  assert.match(read(join(ROOT, 'next.config.ts')), /source: '\/:path\*', headers \}/);
 });

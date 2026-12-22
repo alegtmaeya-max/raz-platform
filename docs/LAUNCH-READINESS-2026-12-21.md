@@ -1,6 +1,6 @@
 # جاهزية الإطلاق — الحزمة 13 (2026/12/21)
 
-PR: الحزمة 13 (فرع `codex/package-13-20261221`). الترحيل الجديد: `supabase/migrations/20261222100000_package_13.sql`.
+PR: الحزمة 13 (فرع `codex/package-13-20261221`). الترحيل الجديد: `supabase/migrations/20261222090000_package_13.sql`.
 
 التصنيف: **حاجز إطلاق** لا يُعلن الموقع قبله · **مهم** يُنجز قبل الإعلان أو بعده مباشرة · **بعد الإطلاق** تحسين لا يمنع.
 
@@ -13,7 +13,7 @@ PR: الحزمة 13 (فرع `codex/package-13-20261221`). الترحيل الج�
 | الكتالوج القديم | حُذفت `training_catalog()` العامة والخاصة (غير مستعملة في src) | اختبار 42883 + بعد الاستعادة في PostgreSQL QA |
 | الدوال | كل SECURITY DEFINER بـ `search_path=''`؛ الزائر يصل إلى 6 قارئات عامة فقط؛ المستخدم العادي يُرفض في دوال الفريق | `tests/package-13.test.ts` |
 | نقاط الدخول | كل route handler وserver action يتحقق على الخادم (requireStaff/requireLearner…) | `tests/package-13-security.test.ts` (فحص ثابت) |
-| الرؤوس | CSP مُطبّق (self + Supabase + Turnstile)، HSTS سنتان + preload، X-Frame-Options DENY، Referrer-Policy، nosniff، Permissions-Policy، COOP | `scripts/check-http.mjs` في CI |
+| الرؤوس | CSP مُطبّق (self + Supabase + Turnstile)، HSTS سنة واحدة (إنتاج فقط، دون includeSubDomains أو preload حتى يُحسم الدومين)، X-Frame-Options DENY، Referrer-Policy، nosniff، Permissions-Policy | `scripts/check-http.mjs` في CI |
 | CSV | حماية من حقن الصيغ (= + - @ وTab/CR وما يسبقها من مسافات) في كل تصدير | اختبار الوحدة |
 | التصدير | حد معدّل: 30 تصديرًا كل 10 دقائق لكل موظف (PT429 → رسالة 429 عربية) مع تدقيق، وفهرس جزئي على سجل التدقيق | اختبار يتحقق أن كل دالة تصدير مُقيّدة ومُدققة |
 | الأسرار | لا سر ولا متغير خادم في حزمة المتصفح | `scripts/check-client-bundle.mjs` في CI |
