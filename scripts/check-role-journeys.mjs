@@ -176,10 +176,12 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     // The course title may have been edited by earlier editor cases; the enrolment card links to this offering.
     await learner.locator(`a[href="/my-courses/${journey.id}"]`).first().waitFor();
   });
+  // Package 12a-2: one course page with tabs. /learn redirects to «المحتوى»; tests and feedback live under «الأنشطة».
   const learn = () => `/my-courses/${journey.id}/learn`;
+  const activities = () => `/my-courses/${journey.id}?tab=activities`;
   let assignment;
   await caseOf('journey-learner-assessment-assignment-feedback', async () => {
-    await visit(learner, learn(), 'learner-learn');
+    await visit(learner, activities(), 'learner-activities');
     const quiz = learner.locator('#assessments');
     await quiz.getByRole('button', { name: 'بدء الاختبار', exact: true }).click();
     await quiz.getByRole('radio', { name: '4', exact: true }).waitFor();
@@ -192,7 +194,7 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     await learner.getByLabel('نص الإجابة').fill('إجابة اصطناعية لرحلة الإطلاق.');
     await learner.getByRole('button', { name: 'تسليم الواجب', exact: true }).click();
     await learner.getByRole('heading', { name: 'التسليم 1', exact: true }).waitFor();
-    await learner.goto(appOrigin + learn(), { waitUntil: 'networkidle' });
+    await learner.goto(appOrigin + activities(), { waitUntil: 'networkidle' });
     await learner.getByLabel('تقييمك').selectOption('5');
     await learner.getByRole('button', { name: 'إرسال التقييم نهائيًا', exact: true }).click();
     await learner.getByText('تقييمك المحفوظ: 5 من 5.', { exact: true }).waitFor();
