@@ -35,6 +35,14 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       <Link href="/admin/audit" prefetch={false}>إعادة تحميل السجل</Link></section></>;
   if (error) throw new Error('Audit could not be loaded');
   const all = (data ?? []) as AuditEvent[];
+  // Names for the ids on screen. Best effort: when the lookup is unavailable the page shows the ids as before.
+  const ids = [...new Set(all.flatMap(event => [event.actor_id, event.target_user_id]).filter((id): id is string => Boolean(id)))].slice(0, 200);
+  const names = new Map<string, string>();
+  if (ids.length) {
+    const { data: people } = await db.rpc('audit_people', { ids });
+    if (Array.isArray(people)) for (const person of people as Array<{ id: string; full_name: string | null }>) if (person.full_name) names.set(person.id, person.full_name);
+  }
+  const person = (id: string | null, empty: string) => id ? (names.get(id) ?? <bdi>{id}</bdi>) : empty;
   // The database returns the latest 100 in one go, so searching inside them is exact for those rows; older events are not searchable here.
   const events = q ? all.filter(event => `${displayAction(event)} ${displayReason(event)}`.toLowerCase().includes(q.toLowerCase())) : all;
   const time = { format: formatDateTime };
@@ -43,7 +51,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       {typeof event.details.role === 'string' && <span>{isStaffRole(event.details.role) ? ROLE_LABELS[event.details.role] : typeof event.details.label === 'string' ? event.details.label : 'دور مخصص'}</span>}
       {typeof event.details.count === 'number' && <span>الجلسات المسحوبة: {formatNumber(event.details.count)}</span>}
       {trainingAuditDetails(event.action, event.details, hasPermission(context, 'training.manage')).map((detail) => <dl className="audit-change-details" key={detail.label}><dt>{detail.label}</dt><dd>{detail.href ? <Link prefetch={false} href={detail.href} aria-label={`فتح ${detail.label}: ${detail.value}`}><bdi>{detail.value}</bdi></Link> : <bdi>{detail.value}</bdi>}</dd></dl>)}</div> },
-    { key: 'who', label: 'المنفذ والحساب', cell: event => <NameCell primary={<>المنفذ: <bdi>{event.actor_id ?? 'تهيئة موثقة'}</bdi></>} secondary={<>الحساب: <bdi>{event.target_user_id ?? '—'}</bdi></>} /> },
+    { key: 'who', label: 'المنفذ والحساب', cell: event => <NameCell primary={<>المنفذ: {person(event.actor_id, 'تهيئة موثقة')}</>} secondary={<>الحساب: {person(event.target_user_id, '—')}</>} /> },
     { key: 'reason', label: 'السبب', cell: event => displayReason(event) || <span className="hint">—</span> },
     { key: 'time', label: 'التوقيت — مكة', cell: event => <time className="num" dateTime={event.created_at}>{time.format(new Date(event.created_at))}</time> },
   ];
