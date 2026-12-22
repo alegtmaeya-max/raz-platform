@@ -57,15 +57,23 @@ export const SETTINGS_PAGES: ReadonlyArray<{ href: string; match: 'exact' | 'sec
   { href: '/admin/users', match: 'section' }, { href: '/admin/roles', match: 'section' }, { href: '/admin/accounts', match: 'exact' },
 ];
 
+/** The pages inside «الدورات»: shown under it in the sidebar while the person is in the section. The offering pages belong to «الدورات». */
+const TRAINING_PAGES: NonNullable<WorkspaceNavItem['children']> = [
+  { href: '/admin/training', label: 'نظرة عامة', match: 'exact' },
+  { href: '/admin/training/courses', label: 'قائمة الدورات', match: 'section', also: [{ href: '/admin/training/offerings', match: 'section' }] },
+  { href: '/admin/training/trainers', label: 'المدربون', match: 'section' },
+  { href: '/admin/training/categories', label: 'التصنيفات', match: 'section' },
+];
+
 export function staffNavLinks(context: NavContext, product: boolean, enrollments = 0): WorkspaceNavItem[] {
   const can = (key: Permission) => hasPermission(context, key);
   const operations = 'operations' as const, center = 'center' as const;
   const reports = reportLinks(context, product), settings = settingsLinks(context, product);
   return [
-    { href: '/admin', label: 'الرئيسية', icon: 'home' },
+    { href: '/admin', label: 'اليوم', icon: 'home' },
     // The trainer workspace is a different job, so it sits on its own at the top for people who hold both roles.
     ...(can('trainer.portal') ? [{ href: '/trainer', label: 'دفعاتي كمدرب', match: 'section' as const, icon: 'trainer' as const }] : []),
-    ...(can('training.manage') ? [{ href: '/admin/training', label: 'الدورات', match: 'section' as const, icon: 'courses' as const, section: operations }] : []),
+    ...(can('training.manage') ? [{ href: '/admin/training', label: 'الدورات', match: 'section' as const, icon: 'courses' as const, section: operations, children: TRAINING_PAGES }] : []),
     ...(can('registrations.manage') && product ? [{ href: '/admin/enrollments', label: 'التسجيل والدفعات', match: 'section' as const, icon: 'calendar' as const, section: operations }] : []),
     ...(can('registrations.manage') && product ? [{ href: '/admin/learners', label: 'المتدربون', match: 'section' as const, icon: 'learner' as const, section: operations }] : []),
     ...(can('certificates.issue') && product ? [{ href: '/admin/certificates', label: 'الشهادات', match: 'section' as const, icon: 'certificate' as const, section: operations }] : []),
@@ -85,7 +93,7 @@ export function staffNavLinks(context: NavContext, product: boolean, enrollments
 export function trainerNavLinks(enrollments = 0): WorkspaceNavItem[] {
   return [
     { href: '/trainer', label: 'دفعاتي', match: 'section', icon: 'trainer' },
-    { href: '/admin', label: 'الرئيسية', icon: 'home' },
+    { href: '/admin', label: 'اليوم', icon: 'home' },
     PROFILE_LINK,
     { href: '/admin/security', label: 'أمان الحساب', icon: 'security', group: 'account' },
     ...(showLearnerSection(['trainer'], enrollments) ? [{ href: '/my-courses', label: 'دوراتي كمتدرب', match: 'section' as const, icon: 'learner' as const, group: 'account' as const }] : []),

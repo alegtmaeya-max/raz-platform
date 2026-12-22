@@ -17,6 +17,8 @@ export type WorkspaceNavItem = {
   section?: 'operations' | 'center';
   /** Other pages that belong under this link (the pages a hub opens), so it stays highlighted while the person is on one of them. */
   also?: Array<{ href: string; match?: 'exact' | 'section' }>;
+  /** Pages of this section, listed under the link only while the person is inside the section (so the page itself needs no second menu). */
+  children?: Array<{ href: string; label: string; match?: 'exact' | 'section'; also?: Array<{ href: string; match?: 'exact' | 'section' }> }>;
 };
 
 const SECTION_TITLES: Record<NonNullable<WorkspaceNavItem['section']>, string> = { operations: 'التدريب', center: 'المركز' };
@@ -66,9 +68,13 @@ export function WorkspaceSidebar({ title, eyebrow, description, label, links, ch
 
   // Workspace pages are dynamic and read the staff session; background prefetches
   // would run those reads (and token refreshes) for every visible menu item.
-  const list = (items: WorkspaceNavItem[]) => items.map(item => (
-    <Link key={item.href} href={item.href} prefetch={false} aria-current={active(item) ? 'page' : undefined}><Icon name={item.icon} /><span>{item.label}</span></Link>
-  ));
+  const list = (items: WorkspaceNavItem[]) => items.map(item => {
+    const open = Boolean(item.children?.length) && active(item);
+    const link = <Link key={item.href} href={item.href} prefetch={false} aria-current={active(item) && !open ? 'page' : undefined} aria-expanded={item.children?.length ? open : undefined}><Icon name={item.icon} /><span>{item.label}</span></Link>;
+    if (!open || !item.children) return link;
+    return <div key={item.href} className="workspace-navigation-branch">{link}
+      <div className="workspace-navigation-children" role="group" aria-label={item.label}>{item.children.map(child => <Link key={child.href} href={child.href} prefetch={false} aria-current={active(child) ? 'page' : undefined}><span>{child.label}</span></Link>)}</div></div>;
+  });
   const ungrouped = main.filter(item => !item.section);
   const sections = (Object.keys(SECTION_TITLES) as Array<keyof typeof SECTION_TITLES>).map(key => ({ key, items: main.filter(item => item.section === key) })).filter(group => group.items.length > 0);
   const body = <>

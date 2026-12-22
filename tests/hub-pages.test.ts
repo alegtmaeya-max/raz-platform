@@ -23,3 +23,9 @@ test('the section tabs are links that mark the current page, and a single page s
   assert.match(source,/tabs\.length < 2\) return null/);
   assert.match(source,/aria-current=\{tab\.href === current \? 'page' : undefined\}/);
 });
+
+test('the training frame has no menu bar of its own; the batch list shows its status views as links',()=>{
+  assert.ok(!read('src/components/training/frame.tsx').includes('training-nav'));
+  assert.match(read('src/app/admin/enrollments/page.tsx'),/<SectionTabs label="عروض الدفعات"/);
+  assert.ok(!read('src/app/admin/enrollments/page.tsx').includes("name: 'status'"));
+});

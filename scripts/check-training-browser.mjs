@@ -244,7 +244,7 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     });
     await caseOf('leave-draft-cancel-and-confirm', async () => {
       await title.fill('مسودة قبل المغادرة');
-      const courses = page.getByRole('navigation', { name: 'أقسام إدارة التدريب' }).getByRole('link', { name: 'الدورات', exact: true });
+      const courses = page.getByRole('group', { name: 'الدورات', exact: true }).getByRole('link', { name: 'قائمة الدورات', exact: true }).first();
       page.once('dialog', dialog => dialog.dismiss());
       await courses.click();
       assert.equal(await title.inputValue(), 'مسودة قبل المغادرة');

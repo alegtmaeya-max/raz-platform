@@ -11,6 +11,7 @@ import { ListFooter } from '@/components/ui/data-table';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterBar } from '@/components/ui/filter-bar';
 import { PageHeader } from '@/components/ui/page-header';
+import { SectionTabs } from '@/components/ui/section-tabs';
 export const metadata = { title: 'التسجيل والدفعات' };
 export const dynamic = 'force-dynamic';
 
@@ -67,10 +68,10 @@ export default async function EnrollmentsDashboard({ searchParams }: { searchPar
       {alerts.undelivered.length > 0 && <div className="enrollment-alert" role="note"><h2>جلسات انتهى وقتها دون «بدء» مسجّل</h2><ul>{alerts.undelivered.map(a =>
         <li key={a.id}><Link href={`/admin/training/offerings/${a.offering_id}?tab=learners`}>{a.course_title}</Link> — {a.title} (انتهت {makkahDate(a.ends_at)}){a.problem === 'not_ended' ? '، بدأت ولم تُنهَ' : ''}</li>)}</ul></div>}
     </section>}
-    <FilterBar action="/admin/enrollments" submitLabel="تصفية" hidden={{ quick: search.quick || undefined, cols: showAll ? 'all' : undefined }}
+    <SectionTabs label="عروض الدفعات" current={dashboardHref({ ...search, n: undefined })} tabs={STATUS_OPTIONS.map(([value, label]) => ({ href: dashboardHref({ ...search, status: value, n: undefined }), label: value ? label : 'كل الدفعات' }))} />
+    <FilterBar action="/admin/enrollments" submitLabel="تصفية" hidden={{ quick: search.quick || undefined, status: search.status || undefined, cols: showAll ? 'all' : undefined }}
       search={{ name: 'q', label: 'اسم الدورة', value: search.q, placeholder: 'ابحث باسم الدورة' }}
       primary={[
-        { kind: 'select', name: 'status', label: 'الحالة', value: search.status, options: STATUS_OPTIONS.map(([value, label]) => ({ value, label })) },
         { kind: 'select', name: 'course', label: 'الدورة', value: search.course, options: [{ value: '', label: 'كل الدورات' }, ...result.options.courses.map(c => ({ value: c.id, label: c.title }))] },
       ]}
       extra={[

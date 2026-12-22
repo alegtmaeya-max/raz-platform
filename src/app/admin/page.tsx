@@ -121,7 +121,7 @@ export default async function WorkspaceHome() {
 
   return <div className="home">
     <div className="home-heading">
-      <div><span className="eyebrow">مساحة عملك، {today(now)}</span><h1>{greeting(now)}</h1><p>{context.roles.map(role => roleLabel(context, role)).join('، ')}</p></div>
+      <div><span className="eyebrow">مساحة عملك، {today(now)}</span><h1>اليوم</h1><p>{greeting(now)}، {context.roles.map(role => roleLabel(context, role)).join('، ')}</p></div>
       {can('audit.view') && <ButtonLink variant="secondary" href="/admin/audit">سجل الإجراءات</ButtonLink>}
     </div>
 
@@ -131,14 +131,15 @@ export default async function WorkspaceHome() {
 
     {!metrics && <section className="panel home-clear" role="status"><strong>يتعذر تحميل مؤشرات المساحة حاليًا</strong><p>يمكنك متابعة العمل من الأقسام في القائمة، وتُعرض المؤشرات تلقائيًا عند عودتها.</p></section>}
 
-    {cards.length > 0 && <section aria-labelledby="stats-heading"><h2 id="stats-heading" className="visually-hidden">المؤشرات</h2><ul className="home-stats-grid">{cards}</ul></section>}
-
-    {reg && <section className="panel" aria-labelledby="chart-heading"><h2 id="chart-heading">حركة التسجيل</h2><WeeklyChart weeks={reg.weekly} /></section>}
-
     {metrics && attentionVisible && <section className="panel home-todo" id="attention" aria-labelledby="todo-heading">
       <h2 id="todo-heading">يحتاج انتباهك</h2>
       {hasAttention && groups.length ? <ul className="home-groups">{groups}</ul> : <div className="home-clear"><strong>لا توجد مهام عاجلة الآن</strong><p>ستظهر هنا الواجبات التي تحتاج تصحيحًا والشهادات الجاهزة والتنبيهات على الدفعات.</p></div>}
     </section>}
+
+    {cards.length > 0 && <section aria-labelledby="stats-heading"><h2 id="stats-heading" className="visually-hidden">المؤشرات</h2><ul className="home-stats-grid">{cards}</ul></section>}
+
+    {reg && <section className="panel" aria-labelledby="chart-heading"><h2 id="chart-heading">حركة التسجيل</h2><WeeklyChart weeks={reg.weekly} /></section>}
+
 
     {showTrainer && trainerBlock && <section className="panel" aria-labelledby="trainer-heading">
       <div className="home-section-heading"><h2 id="trainer-heading">مساحة المدرب</h2><Link className="button ghost compact" href="/trainer">بوابة المدرب ←</Link></div>

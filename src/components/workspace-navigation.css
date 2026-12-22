@@ -48,3 +48,9 @@
   .workspace-navigation .workspace-navigation-menu{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:520px){.workspace-navigation .workspace-navigation-menu{grid-template-columns:1fr}}
+
+/* A section's own pages, listed under its link while the person is inside it (replaces the second menu bar inside the page). */
+.workspace-navigation .workspace-navigation-menu a[aria-expanded=true]{color:#fff;font-weight:600}
+.workspace-navigation .workspace-navigation-branch{display:grid;gap:.2rem}
+.workspace-navigation .workspace-navigation-children{display:grid;gap:.1rem;margin-inline-start:1.4rem;padding-inline-start:.6rem;border-inline-start:1px solid #ffffff26}
+.workspace-navigation .workspace-navigation-menu .workspace-navigation-children a{min-height:40px;padding:.4rem .7rem;font-size:.9rem;border-radius:10px}
