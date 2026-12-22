@@ -61,7 +61,7 @@ test('the legacy unbounded catalog RPC no longer exists; the bounded readers rem
 // fails this test until it is reviewed and added here on purpose.
 const ANSWERS_A_PLAIN_USER = new Set([
   'access_context', 'account_password_changed', 'certificate_mine', 'certificate_verify', 'file_list', 'learner_dashboard',
-  'legal_current', 'legal_public', 'meets_attendance', 'my_enrollment_count', 'offering_viewer_state', 'organization_public',
+  'legal_current', 'legal_public', 'meets_attendance', 'my_course_interests', 'my_enrollment_count', 'offering_viewer_state', 'organization_public',
   'profile_read', 'registration_context', 'revoke_current_session', 'training_my_enrollments',
 ]);
 test('security: definer functions pin search_path, anon reaches only the public readers, and a plain user is refused staff functions', async () => {
@@ -79,7 +79,7 @@ test('security: definer functions pin search_path, anon reaches only the public 
     assert.deepEqual(rows.filter(r => r.definer && !pinned(r)).map(r => `${r.schema}.${r.name}`), []);
     assert.deepEqual(rows.filter(r => r.schema === 'public' && JSON.stringify(r.config) !== '["search_path=\\"\\""]').map(r => r.name), []);
     assert.deepEqual(rows.filter(r => r.schema === 'public' && r.anon).map(r => r.name).sort(),
-      ['certificate_verify', 'legal_current', 'legal_public', 'organization_public', 'training_catalog_page', 'training_public_course']);
+      ['certificate_verify', 'legal_current', 'legal_public', 'organization_public', 'training_catalog_browse', 'training_catalog_page', 'training_course_extras', 'training_course_page_extras', 'training_public_course']);
     await createUser(db, 50);
     await asUser(db, 50);
     const answered: string[] = [];
@@ -100,7 +100,7 @@ test('security: anon executes only the private bodies of the public readers, and
       where n.nspname='private' and has_function_privilege('anon', p.oid, 'EXECUTE') order by 1`);
     // Only the definer bodies of the six public readers (their invoker wrappers need EXECUTE); no trigger function, no writer.
     assert.deepEqual(anon.rows.map((r) => r.name.replace(/\(.*$/, '')), ['private.certificate_verify', 'private.legal_current', 'private.legal_public',
-      'private.organization_public', 'private.training_catalog_page', 'private.training_public_course']);
+      'private.organization_public', 'private.training_catalog_browse', 'private.training_catalog_page', 'private.training_course_extras', 'private.training_course_page_extras', 'private.training_public_course']);
     const exports = await db.query<{ name: string; limited: boolean; audited: boolean }>(`select p.proname as name, p.prosrc ~ 'PT429' as limited,
       p.prosrc ~ '(write_audit|audit_events)' as audited from pg_proc p join pg_namespace n on n.oid=p.pronamespace
       where n.nspname='private' and p.proname ~ 'export' and p.proname !~ '_cap$' order by 1`);
@@ -121,7 +121,7 @@ test('from zero: every migration applies to an empty database and leaves configu
       (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text::int as n
       from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','private')) x where n>0 order by t`);
     assert.deepEqual(rows.rows.map((r) => r.t), ['private.organization_settings', 'private.permission_catalog', 'private.registration_settings',
-      'private.role_permissions', 'private.roles', 'private.staff_mfa_policy']);
+      'private.role_permissions', 'private.roles']);
     const org = (await db.query<{ phone: string; email: string; address: string }>('select phone, support_email as email, address from private.organization_settings')).rows[0];
     assert.deepEqual(org, { phone: '', email: '', address: '' }, 'no placeholder contact data ships with the schema');
     assert.equal((await db.query<{ n: number }>('select count(*)::int as n from auth.users')).rows[0].n, 0);
