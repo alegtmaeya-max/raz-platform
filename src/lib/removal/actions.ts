@@ -2,6 +2,7 @@
 // Delete / archive / restore for every entity (package 11ج-2). The database decides: this layer fetches the preview, then confirms with the
 // version the dialog showed, so a record changed in between is refused instead of silently deleted.
 import { revalidatePath } from 'next/cache';
+import { revalidateCatalog } from '@/lib/catalog-revalidate';
 import { readAccess } from '@/lib/access/server';
 import { staffAccessDecision } from '@/lib/access/types';
 import type { Permission } from '@/lib/access/permissions';
@@ -44,6 +45,7 @@ function failureMessage(code?: string): string {
 
 function refresh() {
   revalidatePath('/admin', 'layout'); revalidatePath('/courses', 'layout'); revalidatePath('/'); revalidatePath('/trainer', 'layout'); revalidatePath('/my-courses', 'layout');
+  revalidateCatalog();
 }
 
 function previewCall(entity: RemovalEntity, id: string): [string, Record<string, unknown>] {
