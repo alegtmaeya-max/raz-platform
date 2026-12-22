@@ -28,6 +28,8 @@ async function command(args, target = container) {
   return new Promise((resolve, reject) => {
     const child = docker(args, { stdio: ['ignore', 'pipe', 'pipe'] }, target);
     let out = '', error = '';
+    // Decode as streams: a chunk may end inside a multibyte (Arabic) character.
+    child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
     const timer = setTimeout(() => { child.kill(); reject(new Error(`Timed out: ${args[0]}`)); }, 60_000);
     child.stdout.on('data', data => { out += data; });
     child.stderr.on('data', data => { error += data; });
@@ -44,6 +46,8 @@ class Connection {
     this.pending = null;
     this.buffer = '';
     this.error = '';
+    // Without this, an Arabic letter split between two chunks is corrupted and the restore comparison fails by chance.
+    this.child.stdout.setEncoding('utf8'); this.child.stderr.setEncoding('utf8');
     this.child.stdout.on('data', chunk => {
       this.buffer += chunk;
       let end;
