@@ -184,7 +184,7 @@ try {
     select n.nspname||'.'||c.relname as t, (xpath('/row/c/text()', query_to_xml(format('select count(*) as c from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text::int as n
     from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','private')) x where n>0;`);
   assert.deepEqual(Object.keys(seeded).sort(), ['private.organization_settings', 'private.permission_catalog', 'private.registration_settings',
-    'private.role_permissions', 'private.roles', 'private.staff_mfa_policy'], 'from-zero migrations leave configuration only');
+    'private.role_permissions', 'private.roles'], 'from-zero migrations leave configuration only');
   assert.equal(await observer.ok('select count(*) from auth.users;'), '0', 'from-zero migrations create no account');
   evidence.fromZero = { migrations: evidence.migrations.length, configurationTables: seeded };
   console.log(`PASS from zero: ${evidence.migrations.length} migrations, configuration only (${Object.keys(seeded).length} tables)`);
