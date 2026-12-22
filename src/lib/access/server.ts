@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { serverSupabase } from '@/lib/supabase/server';
 import { isDefinitivelyInvalidSession, parseAccessContext, staffAccessDecision, type AccessContext, type StaffRole } from './types';
@@ -19,7 +20,12 @@ function unavailable(stage: 'auth' | 'context' | 'contract' | 'transport', error
 /** Everything except this page and signing out is refused while an administrator-set password is pending. */
 export const PASSWORD_CHANGE_PATH = '/account/password';
 
-export async function readAccess(): Promise<AccessResult> {
+/**
+ * Who is calling, as the database sees it. The layout, the page, its data loaders and its panels all ask, so React's cache()
+ * answers one server render with a single lookup. Nothing is kept between requests or visitors, and server actions and
+ * route handlers still look up on every call.
+ */
+export const readAccess = cache(async (): Promise<AccessResult> => {
   const db = await serverSupabase();
   if (!db) return { kind: 'unconfigured' };
   try {
@@ -32,7 +38,7 @@ export async function readAccess(): Promise<AccessResult> {
     if (!context || context.user_id !== user.id) return unavailable('contract');
     return { kind: 'session', db, context };
   } catch { return unavailable('transport'); }
-}
+});
 
 /** `requirement` is a permission key (preferred) or a legacy role name; a system administrator passes both. */
 export async function requireStaff(requirement?: StaffRole | Permission) {
