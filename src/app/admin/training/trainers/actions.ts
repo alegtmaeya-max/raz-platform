@@ -1,5 +1,6 @@
 'use server';
 import { revalidatePath } from 'next/cache';
+import { revalidateCatalog } from '@/lib/catalog-revalidate';
 import { readAccess } from '@/lib/access/server';
 import { staffAccessDecision } from '@/lib/access/types';
 import { parseReviewForm, profileErrorMessage } from '@/lib/profile/input';
@@ -23,5 +24,6 @@ export async function reviewTrainerProfile(_: ReviewResult, form: FormData): Pro
   revalidatePath('/admin');
   revalidatePath('/account');
   revalidatePath('/courses', 'layout');
+  revalidateCatalog();
   return { message: input.value.approve ? 'اعتُمد الملف وظهر للمتدربين.' : 'أُعيد الطلب للمدرب مع السبب.' };
 }

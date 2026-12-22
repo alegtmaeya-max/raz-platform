@@ -1,9 +1,14 @@
 import 'server-only';
 import { createClient } from '@supabase/supabase-js';
+import { unstable_cache } from 'next/cache';
 import { supabaseConfig } from '@/lib/config';
+import { CATALOG_REVALIDATE_SECONDS, CATALOG_TAG, withCatalogCache, type CacheWrap } from '@/lib/catalog-cache';
 import { loadCatalogPage, loadPublicCourse, type CatalogPageQuery, type CoursePageQuery, type RpcReader } from '@/lib/catalog-pages';
 
 export type { Course, Offering } from '@/lib/catalog-data';
+
+// The database is far from the servers, so the views every visitor starts from are kept for a short time and expired on admin changes.
+const wrap: CacheWrap = (fn, keyParts) => unstable_cache(fn, ['public-catalog', ...keyParts], { revalidate: CATALOG_REVALIDATE_SECONDS, tags: [CATALOG_TAG] });
 
 function publicSource(): RpcReader | null {
   const config = supabaseConfig();
@@ -12,7 +17,8 @@ function publicSource(): RpcReader | null {
     auth: { persistSession: false, autoRefreshToken: false },
     global: { fetch: (url, options) => fetch(url, { ...options, cache: 'no-store' }) },
   });
-  return (name, args) => db.rpc(name, args);
+  const reader: RpcReader = (name, args) => db.rpc(name, args);
+  return withCatalogCache(reader, wrap);
 }
 
 export function getCourses(query?: CatalogPageQuery) {

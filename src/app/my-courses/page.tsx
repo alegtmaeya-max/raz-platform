@@ -4,6 +4,8 @@ import { requireLearner } from '@/lib/access/server';
 import { formatMakkahDate } from '@/lib/catalog-data';
 import { formatNumber } from '@/lib/format/plural';
 import { continueHref, dayAndTime, remaining, type CardData, type Dashboard, type OtherEnrollment } from '@/lib/learner/dashboard';
+import { ConfirmButton } from '@/components/ui/confirm-dialog';
+import { withdrawFromOffering } from '@/lib/learner/actions';
 import { SessionCountdown } from '@/components/learner/session-countdown';
 import { ProgressRows } from '@/components/learner/progress-rows';
 import { Checklist } from '@/components/learner/certificate-checklist';
@@ -35,6 +37,11 @@ function Card({ card, now, product }: { card: CardData; now: number; product: bo
       {go && <Link className="button" href={go.href}>تابع<span className="visually-hidden">: {go.label}</span></Link>}
       {product && <Link className="button secondary" href={`/my-courses/${card.offering_id}/learn`}>المحتوى والواجبات</Link>}
       <Link className="button secondary" href={`/my-courses/${card.offering_id}`}>تفاصيل الدورة والجلسات</Link>
+      {!card.ended && !card.certificate.certificate_id && <ConfirmButton variant="ghost" label="الانسحاب من الدفعة" title="الانسحاب من الدفعة؟"
+        lead={`ستنسحب من «${card.course_title}» ويتحرر مقعدك فورًا.`}
+        effects={[Date.parse(card.starts_at) <= now ? 'يبقى حضورك وتسليماتك المحفوظة في سجلك، ولن تصدر لك شهادة عن هذه الدفعة.' : 'لم تبدأ الدفعة بعد، فلا يبقى لها أثر في سجلك سوى انسحابك منها.',
+          'لا يمكنك العودة إلى هذه الدفعة بنفسك. تواصل مع المركز إن غيّرت رأيك.']}
+        confirmLabel="تأكيد الانسحاب" action={withdrawFromOffering.bind(null, card.enrollment_id)} />}
     </div>
     {product && <Checklist card={card} product={product} />}
   </article>;
