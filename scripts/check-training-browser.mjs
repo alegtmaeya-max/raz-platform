@@ -143,8 +143,8 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     const courseForm = page.locator('form').filter({ has: title });
     const saved = async form => eventually(async () => await form.getAttribute('data-training-dirty') !== 'true');
     const discard = async form => {
-      page.once('dialog', dialog => dialog.accept());
       await form.getByRole('button', { name: 'التراجع عن التعديلات', exact: true }).click();
+      await page.getByRole('alertdialog', { name: 'التراجع عن التعديلات؟' }).getByRole('button', { name: 'تراجع عن التعديلات', exact: true }).click();
       await saved(form);
     };
     await caseOf('save-edit-discard-baseline', async () => {
@@ -305,8 +305,8 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     await caseOf('publish-visible-to-anonymous-catalog', async () => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(appOrigin + coursePath);
-      page.once('dialog', dialog => dialog.accept());
       await page.getByRole('button', { name: 'نشر صفحة الدورة الآن', exact: true }).click();
+      await page.getByRole('alertdialog', { name: 'نشر صفحة الدورة الآن؟' }).getByRole('button', { name: 'نشر صفحة الدورة الآن', exact: true }).click();
       await page.locator('.training-feedback').getByText('تم نشر صفحة الدورة بنجاح.', { exact: true }).waitFor();
       const visitor = await pageFor(null);
       await visitor.goto(appOrigin + '/courses/browser-qa-course');
@@ -433,6 +433,7 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
         await reviewer.getByText('مدرب الاختبار المعتمد').first().waitFor();
         stage = 'approve';
         await reviewer.getByRole('button', { name: 'اعتماد', exact: true }).first().click();
+        await reviewer.getByRole('alertdialog', { name: 'اعتماد تعديل الملف؟' }).getByRole('button', { name: 'اعتماد التعديل', exact: true }).click();
         // Approving removes the request from the list, so the empty state is the visible result.
         await reviewer.getByText('لا توجد طلبات بانتظار الاعتماد', { exact: false }).waitFor();
         await reviewer.close();

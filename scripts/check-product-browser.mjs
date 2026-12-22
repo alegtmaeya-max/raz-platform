@@ -135,6 +135,7 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await learner.goto(appOrigin + learn);
     await learner.getByLabel('تقييمك').selectOption('4');
     await learner.getByRole('button', { name: 'إرسال التقييم نهائيًا', exact: true }).click();
+    await learner.getByRole('alertdialog', { name: 'إرسال التقييم نهائيًا؟' }).getByRole('button', { name: 'إرسال التقييم', exact: true }).click();
     await learner.getByText('تقييمك المحفوظ: 4 من 5.', { exact: true }).waitFor();
     await learner.reload();
     await learner.getByText('تقييمك المحفوظ: 4 من 5.', { exact: true }).waitFor();
