@@ -1,7 +1,10 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { CourseList } from '@/components/course-list';
 import { getCourses } from '@/lib/catalog';
 import { loadCourseExtras } from '@/lib/course-extras';
+import { loadOrganization } from '@/lib/organization';
+import { shareMetadata, siteDescription } from '@/lib/seo';
 export const dynamic = 'force-dynamic';
 
 const STEPS = [
@@ -9,6 +12,11 @@ const STEPS = [
   { title: 'أنشئ حسابك وأكّد التسجيل', text: 'بريدك الإلكتروني وكلمة مرور فقط.' },
   { title: 'احضر وأنجز واحصل على شهادتك', text: 'تتابع كل شيء من صفحة «دوراتي».' },
 ];
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { name } = await loadOrganization();
+  return shareMetadata({ title: name, description: siteDescription(name), path: '/', siteName: name });
+}
 
 export default async function Home() {
   const result = await getCourses();

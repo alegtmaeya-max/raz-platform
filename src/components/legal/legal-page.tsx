@@ -3,6 +3,7 @@ import { CONTACT_SUMMARY, CONTACT_TITLE, contactSections, contactVisible } from 
 import { loadPublishedLegal } from '@/lib/legal/documents';
 import { LEGAL_DOC_LABELS, type LegalDocType } from '@/lib/legal/documents-data';
 import { loadOrganization } from '@/lib/organization';
+import { shareMetadata } from '@/lib/seo';
 import { LegalText } from './legal-text';
 import { formatDate } from '@/lib/format/locale';
 
@@ -10,8 +11,9 @@ const SUMMARY: Record<LegalDocType, string> = { privacy: 'كيف يتعامل ا
 const dateFormat = { format: formatDate };
 
 export async function legalDocumentMetadata(kind: LegalDocType) {
-  const document = await loadPublishedLegal(kind);
-  return { title: document?.title ?? LEGAL_DOC_LABELS[kind], description: SUMMARY[kind], robots: document ? undefined : { index: false, follow: false } };
+  const [organization, document] = await Promise.all([loadOrganization(), loadPublishedLegal(kind)]);
+  if (!document) return { title: LEGAL_DOC_LABELS[kind], description: SUMMARY[kind], robots: { index: false, follow: false } };
+  return { title: document.title, ...shareMetadata({ title: document.title, description: SUMMARY[kind], path: `/${kind}`, siteName: organization.name }) };
 }
 
 // Privacy and terms come from the database and appear only once published; otherwise the route is a 404.
@@ -29,7 +31,8 @@ export async function LegalDocumentView({ kind }: { kind: LegalDocType }) {
 
 export async function contactMetadata() {
   const organization = await loadOrganization();
-  return { title: CONTACT_TITLE, description: CONTACT_SUMMARY, robots: contactVisible(organization) ? undefined : { index: false, follow: false } };
+  if (!contactVisible(organization)) return { title: CONTACT_TITLE, description: CONTACT_SUMMARY, robots: { index: false, follow: false } };
+  return { title: CONTACT_TITLE, ...shareMetadata({ title: CONTACT_TITLE, description: CONTACT_SUMMARY, path: '/contact', siteName: organization.name }) };
 }
 
 // Shown as soon as an email or phone is entered under "بيانات الجهة"; 404 until then.

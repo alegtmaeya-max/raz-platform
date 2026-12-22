@@ -16,6 +16,9 @@ import { InterestForm } from '@/components/interest-form';
 import { loadCoursePageExtras } from '@/lib/course-page';
 import type { CoursePageExtras } from '@/lib/course-page-data';
 import { readMyInterests } from '@/lib/learner/interest';
+import { coverSrc } from '@/lib/course-covers';
+import { loadOrganization } from '@/lib/organization';
+import { courseJsonLd, jsonLdScript, metaDescription, shareMetadata } from '@/lib/seo';
 export const dynamic = 'force-dynamic';
 
 type CoursePageProps = {
@@ -36,7 +39,19 @@ const readCourseRoute = cache(async (slug: string, queryKey: string) => {
 export async function generateMetadata({ params, searchParams }: CoursePageProps): Promise<Metadata> {
   const [{ slug }, values] = await Promise.all([params, searchParams]);
   const { result } = await readCourseRoute(slug, coursePageQueryKey(values));
-  return { title: result.course?.title ?? 'تفاصيل الدورة' };
+  const metadata: Metadata = { title: result.course?.title ?? 'تفاصيل الدورة' };
+  const course = result.course;
+  if (!course) return metadata;
+  const [organization, extras] = await Promise.all([loadOrganization(), loadCourseExtras([course.id])]);
+  // Share cards need a full address to a photo; the built-in default covers are SVG, which they cannot show.
+  const cover = coverSrc(extras[course.id]?.cover_path, supabaseConfig()?.url ?? null, course.category?.slug);
+  return { ...metadata, ...shareMetadata({
+    title: course.title,
+    description: metaDescription(course.summary) || `دورة ${course.title} من ${organization.name}.`,
+    path: `/courses/${course.slug}`,
+    siteName: organization.name,
+    image: cover.startsWith('https://') ? cover : undefined,
+  }) };
 }
 
 const count = (value: number) => new Intl.NumberFormat('ar-SA-u-nu-latn').format(value);
@@ -147,12 +162,14 @@ export default async function CoursePage({ params, searchParams }: CoursePagePro
   if (!course) notFound();
   const now = new Date();
   const extras = (await loadCourseExtras([course.id]))[course.id];
+  const organization = await loadOrganization();
   // «Notify me»: when no date can be registered for now (none announced, all closed or not yet open, or no seat left).
   const needsInterest = !offerings.length || extras?.seats_left === 0 || offerings.every((offering) => registrationWindow(offering, now) !== 'open');
   const interests = needsInterest ? await readMyInterests() : { signedIn: false, items: [] };
   const page = await loadCoursePageExtras(course.slug, selected?.id ?? null);
   const interestNotice = typeof values.interest === 'string' ? values.interest : undefined;
   return <main id="main" tabIndex={-1}>
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(courseJsonLd(course, organization.name)) }} />
     <section className="course-hero"><div className="container">
       <nav aria-label="مسار التنقل" className="course-breadcrumbs"><Link href="/courses">الدورات</Link>{course.category && <><span aria-hidden="true">/</span><span>{course.category.name}</span></>}</nav>
       <h1>{course.title}</h1>

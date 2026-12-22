@@ -16,4 +16,4 @@ export function siteOrigin(env: Record<string, string | undefined> = process.env
 }
 
 // Pages that must never be indexed even when indexing is on.
-export const PRIVATE_PATHS = ['/admin', '/trainer', '/staff', '/access', '/my-courses', '/enroll', '/help', '/verify', '/api'];
+export const PRIVATE_PATHS = ['/admin', '/trainer', '/staff', '/access', '/account', '/forgot-password', '/reset-password', '/my-courses', '/enroll', '/help', '/verify', '/api'];
