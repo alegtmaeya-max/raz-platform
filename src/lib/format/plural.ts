@@ -32,6 +32,7 @@ export const NOUNS = {
   event: noun('إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً'),
   ticket: noun('رسالة واحدة', 'رسالتان', 'رسائل', 'رسالة'),
   rating: noun('تقييم واحد', 'تقييمان', 'تقييمات', 'تقييمًا'),
+  hour: noun('ساعة واحدة', 'ساعتان', 'ساعات', 'ساعة'),
 } as const;
 
 export const count = (n: number, kind: keyof typeof NOUNS) => countLabel(n, NOUNS[kind]);

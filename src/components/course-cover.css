@@ -1,0 +1,10 @@
+/* Package 12b-1: cover picture and the short facts line under it. */
+.course-cover{display:block;inline-size:100%;block-size:100%;object-fit:cover;aspect-ratio:16/9;background:var(--soft)}
+.card-top.has-cover{position:relative;min-height:0;padding:0;aspect-ratio:16/9;overflow:hidden}
+.card-top.has-cover::after{display:none}
+.card-top.has-cover .badge{position:absolute;inset-block-start:.75rem;inset-inline-start:.75rem;box-shadow:0 1px 4px #0b1d2a33}
+.course-facts{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.35rem .9rem;font-size:.9375rem;color:var(--text-2)}
+.course-facts li{display:inline-flex;align-items:center;gap:.3rem}
+.course-facts .fact-scarce{color:#8a3b00;font-weight:600}
+.course-hero-cover{margin:1.25rem 0 0;max-inline-size:34rem;border-radius:16px;overflow:hidden;border:1px solid #ffffff2e}
+.course-hero .course-facts{color:#fff;margin-block-start:1rem}.course-hero .course-facts .fact-scarce{color:#ffd9a8}

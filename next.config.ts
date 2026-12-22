@@ -16,6 +16,8 @@ if (publishableKey && !isPublishableSupabaseKey(publishableKey)) {
 const config: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: ['terminal.local'],
+  // The course cover upload (at most 2 MB) travels as a form field; the default 1 MB would refuse it. The action re-checks the size.
+  experimental: { serverActions: { bodySizeLimit: '3mb' } },
   // The PDF routes read the embedded fonts and the logo from disk; list them so the serverless bundle ships them.
   outputFileTracingIncludes: Object.fromEntries(['/my-courses/certificates/*/pdf', '/admin/certificates/*/pdf', '/admin/certificates/pdf']
     .map((route) => [route, ['./src/lib/product/pdf-fonts/**/*', './public/raz-logo.png']])),
