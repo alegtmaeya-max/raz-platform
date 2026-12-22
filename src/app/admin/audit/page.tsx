@@ -13,6 +13,7 @@ import { SectionTabs } from '@/components/ui/section-tabs';
 import { reportLinks } from '@/lib/access/navigation';
 import { productModulesEnabled } from '@/lib/product/config';
 import { formatDateTime } from '@/lib/format/locale';
+import { AUDIT_GROUP_LABELS, AUDIT_GROUP_ORDER, cleanDay, filterAudit, isAuditGroup } from '@/lib/access/audit-filter';
 export const metadata = { title: 'سجل الإجراءات' };
 type AuditEvent = { id: string; actor_id: string | null; action: string; target_user_id: string | null; reason: string | null; created_at: string; details: Record<string, unknown> };
 function displayAction(event: AuditEvent) {
@@ -26,8 +27,13 @@ function displayReason(event: AuditEvent) {
 }
 export default async function AuditPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { db, context } = await requireStaff('audit.view');
-  const rawQuery = (await searchParams).q;
-  const q = ((Array.isArray(rawQuery) ? rawQuery[0] : rawQuery) ?? '').trim().slice(0, 100);
+  const params = await searchParams;
+  const one = (key: string) => { const value = params[key]; return (Array.isArray(value) ? value[0] : value) ?? ''; };
+  const q = one('q').trim().slice(0, 100);
+  const group = isAuditGroup(one('group')) ? one('group') as keyof typeof AUDIT_GROUP_LABELS : '';
+  const from = cleanDay(one('from'));
+  const to = cleanDay(one('to'));
+  const filtered = Boolean(q || group || from || to);
   const { data, error } = await db.rpc('admin_list_audit');
   if (error?.code === 'PT429') return <><PageHeader eyebrow="متابعة العمليات" title="سجل الإجراءات" />
     <SectionTabs label="التقارير" tabs={reportLinks(context, productModulesEnabled())} current="/admin/audit" />
@@ -44,7 +50,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   }
   const person = (id: string | null, empty: string) => id ? (names.get(id) ?? <bdi>{id}</bdi>) : empty;
   // The database returns the latest 100 in one go, so searching inside them is exact for those rows; older events are not searchable here.
-  const events = q ? all.filter(event => `${displayAction(event)} ${displayReason(event)}`.toLowerCase().includes(q.toLowerCase())) : all;
+  const events = filterAudit(all, { text: q, group, from, to, label: event => `${displayAction(event)} ${displayReason(event)}` });
   const time = { format: formatDateTime };
   const columns: Column<AuditEvent>[] = [
     { key: 'action', label: 'الإجراء', cell: event => <div className="ui-name"><strong>{displayAction(event)}</strong>
@@ -59,9 +65,11 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     <PageHeader eyebrow="متابعة العمليات" title="سجل الإجراءات" total={all.length} description="آخر الإجراءات المسجلة على الحسابات والصلاحيات والتدريب. لا يمكن تعديل السجل من هذه المساحة."
       action={<ButtonLink variant="secondary" href="/admin/audit">تحديث</ButtonLink>} />
     <SectionTabs label="التقارير" tabs={reportLinks(context, productModulesEnabled())} current="/admin/audit" />
-    <FilterBar action="/admin/audit" search={{ name: 'q', label: 'الإجراء أو السبب', value: q, placeholder: 'ابحث ضمن أحدث 100 إجراء' }} />
+    <FilterBar action="/admin/audit" submitLabel="تصفية" search={{ name: 'q', label: 'الإجراء أو السبب', value: q, placeholder: 'ابحث ضمن أحدث 100 إجراء' }}
+      primary={[{ kind: 'select', name: 'group', label: 'نوع الإجراء', value: group, options: [{ value: '', label: 'كل الأنواع' }, ...AUDIT_GROUP_ORDER.map(value => ({ value, label: AUDIT_GROUP_LABELS[value] }))] }]}
+      extra={[{ kind: 'date', name: 'from', label: 'من تاريخ', value: from }, { kind: 'date', name: 'to', label: 'إلى تاريخ', value: to }]} />
     <DataTable caption="أحدث 100 إجراء" columns={columns} rows={events} rowKey={event => event.id}
-      empty={all.length ? <EmptyState text="لا توجد إجراءات تطابق البحث." action={<ButtonLink variant="secondary" href="/admin/audit">مسح البحث</ButtonLink>} /> : <EmptyState text="لا توجد إجراءات مسجلة بعد." />}
+      empty={all.length && filtered ? <EmptyState text="لا توجد إجراءات تطابق البحث أو التصفية ضمن أحدث 100 إجراء." action={<ButtonLink variant="secondary" href="/admin/audit">مسح التصفية</ButtonLink>} /> : <EmptyState text="لا توجد إجراءات مسجلة بعد." />}
       footer={<ListFooter shown={events.length} total={all.length} />} />
   </>;
 }
