@@ -22,4 +22,11 @@
   .site-header .brand img{width:44px;height:44px}
   .site-header .brand strong{font-size:1.08rem}
 }
-@media(max-width:420px){.site-header .header-staff-link{font-size:.875rem;padding-inline:.35rem}}
+/* Package 13: on a phone the signed-out actions («دخول لوحة التحكم» + «دخول المتدرب») must fit beside the logo like «حسابي» does,
+   otherwise the header grows a row before sign-in state is known and shrinks after it (layout shift 0.2 on «دوراتي»). */
+@media(max-width:420px){
+  .site-header .header-inner{column-gap:.5rem}
+  .site-header .header-actions{gap:.25rem}
+  .site-header .header-staff-link{font-size:.875rem;padding-inline:.2rem}
+  .site-header .header-account-link{padding-inline:.5rem}
+}
