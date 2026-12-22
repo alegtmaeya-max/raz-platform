@@ -277,6 +277,14 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     assert.match(body, /BEGIN:VEVENT/); assert.equal(/zoom\.us|meet\.google|teams\./i.test(body), false);
     const denied = await pageFor('unassigned');
     try { assert.ok([401, 403, 404].includes((await denied.request.get(`${appOrigin}/my-courses/${offering.id}/calendar`)).status())); } finally { await denied.close(); }
+    // Package 7هـ: leaving a batch asks first. The pop-up opens, says what will happen, and «تراجع» changes nothing (the withdrawal itself is covered by the database tests, so the shared fixture enrollment stays).
+    await learner.getByRole('button', { name: 'الانسحاب من الدفعة' }).first().click();
+    const confirmation = learner.getByRole('alertdialog', { name: 'الانسحاب من الدفعة؟' });
+    await confirmation.waitFor();
+    await confirmation.getByText('يتحرر مقعدك فورًا', { exact: false }).waitFor();
+    await confirmation.getByRole('button', { name: 'تراجع' }).click();
+    await confirmation.waitFor({ state: 'hidden' });
+    assert.ok(await learner.getByRole('button', { name: 'الانسحاب من الدفعة' }).count() >= 1, 'enrollment untouched after cancelling');
   });
   // Package 11د: the staff home reads one workspace_metrics() call: nine number cards, a 12-week chart with a table behind it,
   // attention grouped by type, one schedule section; the two old stat cards and the recent-actions list are gone.
