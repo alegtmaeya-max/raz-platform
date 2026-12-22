@@ -125,35 +125,35 @@ end;$$;
 --       check runs only where a rule requires assessments or assignments. No grants: it runs only inside the functions below.
 create function private.attendance_meets(enrollment_ids uuid[]) returns table(enrollment_id uuid,meets boolean,settled boolean)
 language sql stable security definer set search_path='' as $$
-  -- Shaped for index lookups (sessions by offering, attendance by enrollment), so the plan stays linear whatever the array size.
-  with per_offering as materialized (
-    select f.offering_id,z.n,z.scheduled,private.certificate_rule_for(f.offering_id) as rule,o.ends_at<=statement_timestamp() as ended
-    from (select distinct e.offering_id from public.enrollments e where e.id=any(enrollment_ids)) f
-      join public.offerings o on o.id=f.offering_id
-      cross join lateral (
-        select count(*)::integer as n,coalesce(sum(w.len)::bigint,0) as scheduled
-        from private.training_sessions x left join private.session_deliveries d on d.session_id=x.id
-          cross join lateral (select greatest(0,floor(extract(epoch from (case when coalesce(d.ended_early,false) and d.ended_at is not null
-            and d.ended_at>x.starts_at and d.ended_at<x.ends_at then d.ended_at else x.ends_at end)))-ceil(extract(epoch from x.starts_at))) as len) w
-        where x.offering_id=f.offering_id and x.active) z)
+  -- Set-based: the sessions of the offerings involved are read once with their effective lengths; attendance is then read by enrollment
+  -- (index lookups) and aggregated in one grouped pass, so the cost grows with the rows read, not with enrollments × sessions.
+  with enr as materialized (
+    select e.id,e.offering_id,e.status,e.accepted_terms_version_id from public.enrollments e where e.id=any(enrollment_ids)),
+  sess as materialized (
+    select x.id,x.offering_id,x.version,greatest(0,floor(extract(epoch from (case when coalesce(d.ended_early,false) and d.ended_at is not null
+      and d.ended_at>x.starts_at and d.ended_at<x.ends_at then d.ended_at else x.ends_at end)))-ceil(extract(epoch from x.starts_at))) as len
+    from private.training_sessions x left join private.session_deliveries d on d.session_id=x.id
+    where x.active and x.offering_id in (select offering_id from enr)),
+  per_offering as materialized (
+    select o.id as offering_id,count(s.id)::integer as n,coalesce(sum(s.len)::bigint,0) as scheduled,
+      private.certificate_rule_for(o.id) as rule,o.ends_at<=statement_timestamp() as ended
+    from public.offerings o left join sess s on s.offering_id=o.id
+    where o.id in (select offering_id from enr) group by o.id,o.ends_at),
+  per_enrollment as (
+    select e.id,e.status,e.offering_id,e.accepted_terms_version_id,
+      count(s.id) filter(where a.session_version<>s.version)::integer as stale,
+      coalesce(sum(case when a.session_version=s.version then least(a.attended_seconds,s.len) else 0 end),0) as attended
+    from enr e left join private.learning_attendance a on a.enrollment_id=e.id
+      left join sess s on s.id=a.session_id and s.offering_id=e.offering_id
+    group by e.id,e.status,e.offering_id,e.accepted_terms_version_id)
   select e.id,
-    o.n>0 and p.stale=0 and t.threshold is not null
-      and public.meets_attendance(coalesce(p.attended,0)::bigint,o.scheduled,greatest(coalesce(t.threshold,0),(o.rule->>'min_attendance_bps')::integer)),
+    o.n>0 and e.stale=0 and t.threshold is not null
+      and public.meets_attendance(e.attended::bigint,o.scheduled,greatest(coalesce(t.threshold,0),(o.rule->>'min_attendance_bps')::integer)),
     -- settled: the rest of eligibility is already known, so eligible = meets (status, ended, and a rule that requires no assessment or assignment).
     e.status in ('active','completed') and o.ended and (o.rule->>'require_assessments')::boolean is false and (o.rule->>'require_assignments')::boolean is false
-  from public.enrollments e
+  from per_enrollment e
     join per_offering o on o.offering_id=e.offering_id
-    left join lateral (select (v.terms->>'attendance_threshold_bps')::integer as threshold from private.offering_terms_versions v where v.id=e.accepted_terms_version_id) t on true
-    cross join lateral (
-      select count(*) filter(where a.session_version<>x.version)::integer as stale,
-        sum(case when a.session_version=x.version then least(a.attended_seconds,w.len) else 0 end) as attended
-      from private.learning_attendance a
-        join private.training_sessions x on x.id=a.session_id and x.offering_id=e.offering_id and x.active
-        left join private.session_deliveries d on d.session_id=x.id
-        cross join lateral (select greatest(0,floor(extract(epoch from (case when coalesce(d.ended_early,false) and d.ended_at is not null
-          and d.ended_at>x.starts_at and d.ended_at<x.ends_at then d.ended_at else x.ends_at end)))-ceil(extract(epoch from x.starts_at))) as len) w
-      where a.enrollment_id=e.id) p
-  where e.id=any(enrollment_ids);
+    left join lateral (select (v.terms->>'attendance_threshold_bps')::integer as threshold from private.offering_terms_versions v where v.id=e.accepted_terms_version_id) t on true;
 $$;
 revoke all on function private.attendance_meets(uuid[]) from public,anon,authenticated,service_role;
 
@@ -187,6 +187,9 @@ CREATE OR REPLACE FUNCTION private.staff_attention()
  SET search_path TO ''
 AS $function$
 declare grading jsonb:='[]'; ready jsonb:='[]'; upcoming jsonb:='[]'; tickets jsonb:=null; undelivered jsonb:='[]';
+  -- Package 13: private.learning_editor(o) = has_permission('learning.manage') or is_assigned_trainer(o). The permission half is read once here
+  -- instead of once per row (each read checks the session: about 0.7 ms at launch scale).
+  manage boolean:=private.has_permission('learning.manage');
 begin
   if not (private.has_permission('training.manage') or private.has_permission('learning.manage') or private.has_permission('certificates.issue')
     or private.has_permission('trainer.portal') or private.has_permission('support.reply') or private.has_permission('finance.view')) then
@@ -199,7 +202,7 @@ begin
     from private.learning_submissions s
     join private.learning_assignments a on a.id=s.assignment_id
     join public.offerings o on o.id=a.offering_id join public.courses c on c.id=o.course_id
-    where private.learning_editor(a.offering_id)
+    where (manage or private.is_assigned_trainer(a.offering_id))
       and not exists(select 1 from private.learning_submission_reviews r where r.submission_id=s.id)
       and not exists(select 1 from private.learning_submissions n where n.assignment_id=s.assignment_id
         and n.enrollment_id=s.enrollment_id and n.attempt_number>s.attempt_number)
@@ -229,13 +232,15 @@ begin
     select s.id,s.title,s.starts_at,s.ends_at,s.offering_id,c.title as course_title,
       (select count(*)::integer from public.enrollments e where e.offering_id=s.offering_id and e.status in ('active','completed')) as learners,
       count(*) over ()::integer as total
-    from private.training_sessions s join public.offerings o on o.id=s.offering_id join public.courses c on c.id=o.course_id
-    where s.active and o.status in ('published','closed') and s.ends_at>=statement_timestamp()
-      and s.starts_at<statement_timestamp()+interval '7 days' and private.learning_editor(s.offering_id)
+    -- Package 13: the time window is applied first (materialized), so the per-offering access check runs only on this week's sessions.
+    from (select w.* from private.training_sessions w where w.active and w.ends_at>=statement_timestamp()
+        and w.starts_at<statement_timestamp()+interval '7 days' offset 0) s
+      join public.offerings o on o.id=s.offering_id join public.courses c on c.id=o.course_id
+    where o.status in ('published','closed') and (manage or private.is_assigned_trainer(s.offering_id))
     order by s.starts_at limit 8) x;
 
   -- Sessions whose time passed without a recorded start (or a start never ended), with the trainers' names. Administrators only.
-  if private.has_permission('learning.manage') then
+  if manage then
     select coalesce(jsonb_agg(to_jsonb(x) order by x.ends_at desc),'[]') into undelivered from (
       select s.id,s.title,s.starts_at,s.ends_at,s.offering_id,c.title as course_title,
         case when d.session_id is null then 'not_started' else 'not_ended' end as problem,
