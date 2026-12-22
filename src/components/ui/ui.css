@@ -170,3 +170,18 @@
 .ui-report-note summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:44px;display:inline-flex;align-items:center}
 .ui-report-note-body{display:grid;gap:.5rem;padding-block:.25rem .5rem}.ui-report-note-body p,.ui-report-note-body ul{margin:0}.ui-report-note-body ul{padding-inline-start:1.25rem;display:grid;gap:.35rem}
 .reports-detail{margin-block-start:2rem;display:grid;gap:.75rem}.reports-detail h2{margin:0;font-size:1.25rem;color:var(--ink)}
+
+/* Section tabs (reports) and the settings hub (package 15a). */
+.ui-section-tabs{display:flex;flex-wrap:wrap;gap:.25rem;border-block-end:1px solid var(--line);margin-block:var(--space-2) var(--space-3)}
+.ui-section-tabs a{display:inline-flex;align-items:center;min-height:44px;padding-inline:1rem;color:var(--text-2);text-decoration:none;font-weight:500;border-block-end:3px solid transparent;margin-block-end:-1px}
+.ui-section-tabs a:hover{color:var(--ink)}
+.ui-section-tabs a[aria-current=page]{color:var(--ink);font-weight:600;border-block-end-color:var(--teal)}
+.ui-section-tabs a:focus-visible,.ui-hub-grid a:focus-visible,.ui-back-link a:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.ui-back-link{margin:0 0 var(--space-1);font-size:.95rem}
+.ui-hub-group{margin-block-end:var(--space-4)}
+.ui-hub-group h2{margin:0 0 var(--space-2);font-size:1.1rem}
+.ui-hub-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:var(--space-2)}
+.ui-hub-grid a{display:grid;gap:.35rem;height:100%;padding:var(--space-2) var(--space-3);border:1px solid var(--line);border-radius:var(--radius-md);background:var(--paper);color:var(--ink);text-decoration:none;box-sizing:border-box}
+.ui-hub-grid a:hover{border-color:var(--teal);background:var(--soft)}
+.ui-hub-grid strong{font-size:1.05rem}
+.ui-hub-grid span{color:var(--text-2);font-size:.95rem;line-height:1.7}

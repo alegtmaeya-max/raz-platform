@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {availablePages,staffNavLinks,trainerNavLinks,learnerNavLinks,showLearnerSection,PROFILE_LINK} from '../src/lib/access/navigation';
+import {availablePages,staffNavLinks,reportLinks,settingsLinks,firstReportHref,SETTINGS_PAGES,trainerNavLinks,learnerNavLinks,showLearnerSection,PROFILE_LINK} from '../src/lib/access/navigation';
 import {PERMISSIONS} from '../src/lib/access/permissions';
 
 const ctx=(roles:string[],permissions:string[]=[])=>({roles,permissions});
@@ -36,7 +36,7 @@ test('pages follow the permissions: a support-only account has no training or us
   const support=hrefs(availablePages({...ctx(['support'],['support.reply']),staff_verified:true},true));
   assert.ok(support.includes('/admin/support'));assert.ok(!support.includes('/admin/training')&&!support.includes('/admin/users')&&!support.includes('/trainer'));
   const admin=hrefs(availablePages({...ctx(['system_admin']),staff_verified:true},true,1));
-  for(const href of ['/admin','/admin/training','/admin/certificates','/admin/support','/trainer','/admin/operations','/admin/learners','/admin/enrollments','/admin/organization','/admin/legal','/admin/users','/admin/roles','/admin/audit','/admin/security','/my-courses'])assert.ok(admin.includes(href),href);
+  for(const href of ['/admin','/admin/training','/admin/certificates','/admin/support','/trainer','/admin/learners','/admin/enrollments','/admin/reports','/admin/settings','/admin/security','/my-courses'])assert.ok(admin.includes(href),href);
   assert.ok(PERMISSIONS.length>0);
 });
 
@@ -61,25 +61,57 @@ test('the learner section follows one rule: an account with a staff role sees it
   assert.deepEqual(hrefs(availablePages({roles:[],permissions:[]},true,0)),['/my-courses','/my-courses/certificates','/help']);
 });
 
-test('the staff sidebar is grouped: operations, reports, settings; the renamed pages keep their routes',()=>{
+test('the staff sidebar is grouped: training, then the centre (reports and settings as one door each); every old route still opens',()=>{
   const admin=staffNavLinks(ctx(['system_admin']),true,1);
   const bySection=(key:string)=>admin.filter((item)=>item.section===key).map((item)=>item.label);
-  assert.deepEqual(bySection('operations'),['الدورات','التسجيل والدفعات','المتدربون','رسائل المتدربين','الشهادات']);
-  assert.deepEqual(bySection('reports'),['تقرير المدربين','تقرير المتدربين','سجل الإجراءات']);
-  assert.deepEqual(bySection('settings'),['بيانات الجهة','إعدادات التسجيل','النصوص القانونية','المستخدمون','الأدوار والصلاحيات']);
+  assert.deepEqual(bySection('operations'),['الدورات','التسجيل والدفعات','المتدربون','الشهادات','الدعم']);
+  assert.deepEqual(bySection('center'),['التقارير','الإعدادات']);
+  assert.equal(admin.find((item)=>item.href==='/admin/support')?.label,'الدعم');
+  assert.equal(admin.find((item)=>item.href==='/admin/reports')?.label,'التقارير');
+  assert.equal(admin.find((item)=>item.href==='/admin/settings')?.label,'الإعدادات');
+  // the old per-report and per-setting entries are not separate sidebar rows any more
+  const sidebar=hrefs(admin);
+  for(const href of ['/admin/reports/trainers','/admin/reports/learners','/admin/audit','/admin/organization','/admin/operations','/admin/legal','/admin/users','/admin/roles'])assert.ok(!sidebar.includes(href),href);
+  // …but the hubs keep them highlighted and reachable
+  const reportsEntry=admin.find((item)=>item.href==='/admin/reports');
+  assert.deepEqual(reportsEntry?.also?.map((page)=>page.href),['/admin/audit']);
+  assert.deepEqual(reportLinks(ctx(['system_admin']),true).map((link)=>link.href),['/admin/reports/trainers','/admin/reports/learners','/admin/audit']);
+  assert.deepEqual(settingsLinks(ctx(['system_admin']),true).map((link)=>link.href),['/admin/organization','/admin/operations','/admin/legal','/admin/users','/admin/roles']);
+  for(const link of settingsLinks(ctx(['system_admin']),true))assert.ok(SETTINGS_PAGES.some((page)=>page.href===link.href),`${link.href} is covered by the back link and the active state`);
   assert.equal(admin.find((item)=>item.href==='/admin/training')?.label,'الدورات');
   assert.equal(admin.find((item)=>item.href==='/admin/enrollments')?.label,'التسجيل والدفعات');
   // the trainer workspace link sits outside every group, right after home
   assert.deepEqual(admin.slice(0,2).map((item)=>item.href),['/admin','/trainer']);
   assert.equal(admin.find((item)=>item.href==='/trainer')?.section,undefined);
-  assert.ok(!admin.some((item)=>item.label==='الدورات والمواعيد'||item.label==='الدورات والتسجيل'));
+  assert.ok(!admin.some((item)=>item.label==='الدورات والمواعيد'||item.label==='الدورات والتسجيل'||item.label==='رسائل المتدربين'));
 });
 
-test('the two reports follow their own permissions; a trainer-only account sees neither',()=>{
-  const reports=(context:ReturnType<typeof ctx>,product=true)=>staffNavLinks(context,product).filter((item)=>item.section==='reports').map((item)=>item.href);
+test('the reports hub follows each report’s own permission; a trainer-only account sees none',()=>{
+  const reports=(context:ReturnType<typeof ctx>,product=true)=>reportLinks(context,product).map((link)=>link.href);
   assert.deepEqual(reports(ctx(['training_admin'],['training.manage','registrations.manage'])),['/admin/reports/trainers','/admin/reports/learners']);
   assert.deepEqual(reports(ctx(['custom'],['training.manage'])),['/admin/reports/trainers']);
   assert.deepEqual(reports(ctx(['custom'],['registrations.manage'])),['/admin/reports/learners']);
   assert.deepEqual(reports(ctx(['custom'],['registrations.manage']),false),[]);
+  assert.deepEqual(reports(ctx(['custom'],['audit.view'])),['/admin/audit']);
   assert.deepEqual(reports(ctx(['trainer'],['trainer.portal'])),[]);
+  // the single sidebar entry exists exactly when there is something behind it, and opens the first tab
+  const entry=(context:ReturnType<typeof ctx>,product=true)=>staffNavLinks(context,product).some((item)=>item.href==='/admin/reports');
+  assert.equal(entry(ctx(['custom'],['audit.view'])),true);
+  assert.equal(entry(ctx(['custom'],['registrations.manage']),false),false);
+  assert.equal(entry(ctx(['trainer'],['trainer.portal'])),false);
+  assert.equal(firstReportHref(ctx(['custom'],['audit.view']),true),'/admin/audit');
+  assert.equal(firstReportHref(ctx(['custom'],['training.manage','audit.view']),true),'/admin/reports/trainers');
+  assert.equal(firstReportHref(ctx(['trainer'],['trainer.portal']),true),null);
+});
+
+test('the settings hub lists only what the person may open, and the sidebar entry exists only when there is something behind it',()=>{
+  const pages=(context:ReturnType<typeof ctx>,product=true)=>settingsLinks(context,product).map((link)=>link.href);
+  assert.deepEqual(pages(ctx(['custom'],['users.view'])),['/admin/users']);
+  assert.deepEqual(pages(ctx(['custom'],['roles.manage','legal.manage'])),['/admin/legal','/admin/roles']);
+  assert.deepEqual(pages(ctx(['custom'],['registrations.manage']),false),[]);
+  assert.deepEqual(pages(ctx(['support'],['support.reply'])),[]);
+  const entry=(context:ReturnType<typeof ctx>,product=true)=>staffNavLinks(context,product).some((item)=>item.href==='/admin/settings');
+  assert.equal(entry(ctx(['custom'],['users.view'])),true);
+  assert.equal(entry(ctx(['support'],['support.reply'])),false);
+  assert.equal(entry(ctx(['trainer'],['trainer.portal'])),false);
 });

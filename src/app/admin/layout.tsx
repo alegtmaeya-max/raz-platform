@@ -5,6 +5,7 @@ import { readEnrollmentCount } from '@/lib/access/enrollment-count';
 import { productModulesEnabled } from '@/lib/product/config';
 import { signOut } from '@/lib/access/actions';
 import { WorkspaceSidebar } from '@/components/workspace-sidebar';
+import { SettingsBackLink } from '@/components/settings-back-link';
 import './workspace.css';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'مساحة فريق راز' };
@@ -14,6 +15,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return <main id="main" tabIndex={-1} className="workspace">
     <WorkspaceSidebar title="لوحة تحكم راز" eyebrow="مساحة العمل" description={context.roles.map((r) => roleLabel(context, r)).join('، ')} label="أقسام مساحة العمل" links={links}>
       <form action={signOut}><button className="button secondary">تسجيل الخروج</button></form>
-    </WorkspaceSidebar><div className="workspace-content">{children}</div>
+    </WorkspaceSidebar><div className="workspace-content"><SettingsBackLink />{children}</div>
   </main>;
 }
