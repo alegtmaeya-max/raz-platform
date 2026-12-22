@@ -4,6 +4,7 @@ import { createContext, useActionState, useContext, useEffect, useId, useReducer
 import { useRouter } from 'next/navigation';
 import type { TrainingActionResult } from '@/lib/training/types';
 import { validateTrainingInput, type TrainingInputContext, type TrainingInputValidation } from '@/lib/training/input-validation';
+import { leadFromMessage, useSubmitConfirmation } from '@/components/ui/confirm-dialog';
 import { useTrainingFeedback, useTrainingDrafts } from './frame';
 import { createTrainingDraft, isTrainingSubmitBlocked, TRAINING_DRAFT_DISCARDED_MESSAGE, trainingDraftReducer, trainingFieldsDiffer, type TrainingFields } from './form-controls';
 
@@ -46,6 +47,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
   const validationId = `${prefix}-validation`;
   const router = useRouter();
   const feedback = useTrainingFeedback();
+  const { guard, ask, dialog } = useSubmitConfirmation();
   const { hasUnsavedExcept, setDraftDirty } = useTrainingDrafts();
   const blockedByDraft = blockWhenDirty && hasUnsavedExcept(prefix);
   useEffect(() => {
@@ -111,18 +113,17 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
         return;
       }
       const confirmation = typeof confirmationMessage === 'function' ? confirmationMessage(new FormData(event.currentTarget)) : confirmationMessage;
-      if (confirmation && !window.confirm(confirmation)) event.preventDefault();
+      if (confirmation) guard(event, { title: `${submitLabel}؟`, lead: leadFromMessage(confirmation), confirmLabel: submitLabel, tone: submitTone === 'danger' ? 'danger' : 'primary' });
     }} onInvalidCapture={(event) => {
       const field = event.target;
       if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
       touch(field.name);
       if (event.currentTarget.querySelector(':invalid') === field) revealField(event.currentTarget, field.name);
     }}>
-      {draft.dirty && <div className="training-draft-status"><span>تعديلات غير محفوظة</span><button type="button" className="text-button" disabled={pending} onClick={() => {
-        if (!window.confirm('التراجع عن التعديلات غير المحفوظة في هذا النموذج؟')) return;
+      {draft.dirty && <div className="training-draft-status"><span>تعديلات غير محفوظة</span><button type="button" className="text-button" disabled={pending} onClick={() => ask({ title: 'التراجع عن التعديلات؟', lead: 'ستُفقد التعديلات غير المحفوظة في هذا النموذج ويعود إلى آخر نسخة محفوظة.', confirmLabel: 'تراجع عن التعديلات' }, () => {
         dispatch({ type: 'discard', defaults, version: recordVersion });
         setDraftDirty(prefix, false); setTouched({}); setAttempted(false); setSubmittedValues(null); feedback(TRAINING_DRAFT_DISCARDED_MESSAGE); router.refresh();
-      }}>التراجع عن التعديلات</button></div>}
+      })}>التراجع عن التعديلات</button></div>}
       <fieldset disabled={pending}>{requiredNote && <RequiredNote />}{children}</fieldset>
       {blockedByDraft && <p className="training-field-warning" id={`${prefix}-draft-blocker`}>احفظ التعديلات أو تراجع عنها لإتاحة هذا الإجراء.</p>}
       {errorEntries.length > 0 && <div className="training-validation-summary" id={validationId} tabIndex={validationPresentation === 'action' ? -1 : undefined}>
@@ -133,6 +134,7 @@ export function TrainingForm({ action, defaults, children, submitLabel = 'حفظ
       </div>}
       <div className="training-form-footer"><button className={`button${submitTone !== 'primary' ? ` training-button-${submitTone}` : ''}`} type="submit" disabled={submitBlocked} aria-describedby={[errorEntries.length ? validationId : '', blockedByDraft ? `${prefix}-draft-blocker` : ''].filter(Boolean).join(' ') || undefined}>{pending ? 'جارٍ التنفيذ…' : submitLabel}</button>
         <div role="status" aria-live="polite" aria-atomic="true">{submittedValues === valuesKey && state.error && <p className="form-error">{state.error}</p>}{submittedValues === valuesKey && state.message && <p className="training-success">{state.message}</p>}</div></div>
+      {dialog}
     </form>
   </FormContext.Provider>;
 }

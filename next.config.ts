@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import { assertSafeDeploymentTarget } from './src/lib/deployment-target';
 import { isPublishableSupabaseKey } from './src/lib/public-supabase-key';
+import { securityHeaders } from './src/lib/security-headers';
 
 assertSafeDeploymentTarget({
   commitRef: process.env.VERCEL_GIT_COMMIT_REF,
@@ -27,12 +28,7 @@ const config: NextConfig = {
     localPatterns: [{ pathname: '/raz-logo.png', search: '' }],
   },
   async headers() {
-    return [{ source: '/:path*', headers: [
-      { key: 'X-Content-Type-Options', value: 'nosniff' },
-      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-      { key: 'X-Frame-Options', value: 'DENY' },
-      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
-    ] }, ...['/admin/:path*', '/staff/:path*', '/trainer/:path*', '/my-courses/:path*', '/access-denied', '/enroll/:path*', '/help/:path*', '/verify'].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0' }] }))];
+    return [{ source: '/:path*', headers: securityHeaders({ supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL, production: process.env.NODE_ENV === 'production' }) }, ...['/admin/:path*', '/staff/:path*', '/trainer/:path*', '/my-courses/:path*', '/access-denied', '/enroll/:path*', '/help/:path*', '/verify'].map((source) => ({ source, headers: [{ key: 'Cache-Control', value: 'private, no-store, max-age=0' }] }))];
   },
 };
 export default config;

@@ -6,13 +6,18 @@ import { permissionsByGroup } from '@/lib/access/permissions';
 import type { RoleSummary } from '@/lib/access/roles';
 import type { ActionResult } from '@/lib/access/types';
 import './role-editor.css';
+import { useSubmitConfirmation } from '@/components/ui/confirm-dialog';
 
 export function RoleEditor({ role }: { role?: RoleSummary }) {
   const id = useId();
   const [state, formAction, pending] = useActionState<ActionResult, FormData>(saveRole, {});
   const fixed = role?.name === 'system_admin';
+  const { guard, dialog } = useSubmitConfirmation();
   const chosen = new Set(role?.permissions ?? []);
-  return <form action={formAction} className="form-stack role-form" aria-busy={pending}>
+  return <form action={formAction} className="form-stack role-form" aria-busy={pending} onSubmit={(event) => {
+    // Editing an existing role changes access for everyone who holds it, at once; creating a new one affects nobody yet.
+    if (role) guard(event, { title: `حفظ تغييرات الدور «${role.label}»؟`, lead: 'ستسري الصلاحيات المعدّلة فورًا على كل حساب يحمل هذا الدور.', confirmLabel: 'حفظ الدور', tone: 'primary' });
+  }}>
     {role && <><input type="hidden" name="name" value={role.name} /><input type="hidden" name="version" value={role.version} /></>}
     <label htmlFor={`${id}-label`}>اسم الدور <span className="training-required" aria-hidden="true">*</span></label>
     <input id={`${id}-label`} name="label" required minLength={2} maxLength={60} defaultValue={role?.label ?? ''} disabled={pending || fixed} />
@@ -29,6 +34,7 @@ export function RoleEditor({ role }: { role?: RoleSummary }) {
     {role && !role.is_system && <label className="role-permission"><input type="checkbox" name="active" value="on" defaultChecked={role.active} disabled={pending} /><span><strong>الدور مفعّل</strong><small>عند التعطيل يفقد حاملوه صلاحياته فورًا ويبقى الدور محفوظًا.</small></span></label>}
     {fixed ? <p className="hint">دور مدير النظام يملك كل الصلاحيات دائمًا ولا يمكن تعديله.</p>
       : <button className="button" disabled={pending}>{pending ? 'جارٍ الحفظ…' : role ? 'حفظ الدور' : 'إنشاء الدور'}</button>}
+    {dialog}
     <div role="status" aria-live="polite">{state.error && <><p className="form-error">{state.error}</p>{state.mfa && <Link href="/staff/access">تسجيل الدخول مجددًا</Link>}</>}{state.message && <p>{state.message}</p>}</div>
   </form>;
 }
