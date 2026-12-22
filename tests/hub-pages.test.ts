@@ -29,3 +29,15 @@ test('the training frame has no menu bar of its own; the batch list shows its st
   assert.match(read('src/app/admin/enrollments/page.tsx'),/<SectionTabs label="عروض الدفعات"/);
   assert.ok(!read('src/app/admin/enrollments/page.tsx').includes("name: 'status'"));
 });
+
+test('the batch page opens with one summary (status, dates, seats, trainers, next step) instead of a context bar and a journey strip',()=>{
+  const page=read('src/app/admin/training/offerings/[id]/page.tsx');
+  assert.match(page,/<BatchSummary /);
+  assert.ok(!page.includes('training-context-bar')&&!page.includes('<CourseJourney'));
+  // it only reads what the page already loaded, and the missing-requirement link comes from the publication checks
+  assert.match(page,/publication=\{canPublish \? \{ ready: readiness\.ready/);
+  const summary=read('src/components/training/batch-summary.tsx');
+  assert.match(summary,/aria-label="ملخص الدفعة"/);
+  assert.match(summary,/لم يُسند مدرب/);
+  assert.match(summary,/الخطوة التالية/);
+});

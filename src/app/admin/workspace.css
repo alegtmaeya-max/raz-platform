@@ -132,3 +132,19 @@ a.training-journey-item:hover{border-color:var(--teal);color:var(--ink)}
 
 .training-offering-create .training-form-footer{position:sticky;inset-block-end:0;background:#fff;padding-block:.75rem;border-block-start:1px solid #e8eff2;z-index:2}.training-choice{border:1px solid #d1e0e4;border-radius:12px;padding:.8rem 1rem;display:grid;gap:.5rem}.training-choice legend{font-weight:700;padding-inline:.4rem}.training-choice label{display:flex;gap:.5rem;align-items:center}
 .training-faq-pair{border:1px solid var(--line);border-radius:10px;padding:.75rem 1rem;display:grid;gap:.5rem;min-width:0}.training-faq-pair legend{font-weight:700;padding-inline:.4rem;color:var(--training-accent-dark)}
+
+/* Batch summary (package 15c): one summary at the top of a batch instead of a context bar plus a journey strip. */
+.batch-summary{background:#fff;border:1px solid var(--line);border-radius:12px;padding:1rem 1.15rem;margin-block-end:1.25rem;display:grid;gap:.8rem}
+.batch-summary-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.9rem 1.4rem;margin:0}
+.batch-summary-facts>div{display:grid;gap:.3rem;align-content:start;min-width:0}
+.batch-summary-facts dt{font-size:.875rem;color:var(--muted)}
+.batch-summary-facts dd{margin:0;display:grid;gap:.3rem;font-weight:600;overflow-wrap:anywhere}
+.batch-summary-quiet{font-weight:400;color:var(--muted);font-size:.9rem}
+.batch-summary-warning{color:var(--red,#ad2939)}
+.batch-summary-meter{display:block;block-size:8px;border-radius:99px;background:#e4ecf0;overflow:hidden}
+.batch-summary-meter>span{display:block;block-size:100%;background:var(--teal,#1a6a8e)}
+.batch-summary-next{margin:0;padding:.6rem .8rem;border-radius:10px;background:#eef5f8}
+.batch-summary-next.ready{background:#e8f3ee}
+.batch-summary-gaps{margin:0;padding:.6rem 1.8rem;border-radius:10px;background:#fbf0d9;color:#5e3d00}
+.batch-summary-links{display:flex;gap:.4rem 1.2rem;flex-wrap:wrap;margin:0}
+.batch-summary a:focus-visible{outline:3px solid var(--teal,#1a6a8e);outline-offset:2px}
