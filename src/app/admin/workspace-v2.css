@@ -1,6 +1,6 @@
 /* RAZ workspace design v2 (approved model, 2026-12-23).
    One scoped layer on top of workspace.css: it re-skins the staff and trainer workspace and leaves the public site alone.
-   Spacing 4/8/12/16/24/32/48 · radii 10 (controls), 14 (cards), 999 (chips) · heights 44 (controls), 36 (compact), 28 (chips).
+   Spacing 4/8/12/16/24/32/48, radii 10 (controls), 14 (cards), 999 (chips), heights 44 (controls), 36 (compact), 28 (chips).
    Every selector starts with `main.workspace`, so it wins over the older single-class rules whatever the load order. */
 
 main.workspace{
@@ -16,7 +16,7 @@ main.workspace{
 main.workspace :is(h1,h2,h3,h4){color:var(--ink);font-weight:600;line-height:1.4}
 main.workspace .num,main.workspace :is(td,dd,.home-stat-value){font-variant-numeric:tabular-nums}
 main.workspace p{color:var(--text-2)}
-main.workspace .hint{color:var(--muted);font-size:13.5px}
+main.workspace .hint{color:var(--muted);font-size:14px}
 
 /* ---------- shell: sidebar ---------- */
 main.workspace .workspace-sidebar.workspace-navigation{background:var(--nav);color:var(--nav-text);padding:20px 12px 24px}
@@ -24,14 +24,14 @@ main.workspace .workspace-navigation-desktop{gap:2px}
 main.workspace .workspace-brand{padding:4px 8px 16px;gap:12px}
 main.workspace .workspace-brand img{width:40px;height:40px;border-radius:12px;padding:3px}
 main.workspace .workspace-brand strong{font-size:17px;font-weight:600}
-main.workspace .workspace-brand small{font-size:13px;color:var(--nav-mute)}
+main.workspace .workspace-brand small{font-size:14px;color:var(--nav-mute)}
 main.workspace .workspace-navigation .workspace-navigation-description{margin:0 0 8px;padding:8px 12px;border-radius:10px;background:var(--nav-2);color:#fff;font-size:14px;line-height:1.6}
 main.workspace .workspace-navigation .workspace-navigation-menu{gap:2px}
 main.workspace .workspace-navigation .workspace-navigation-menu a{min-height:40px;padding:0 12px;border-radius:10px;font-size:15px;color:var(--nav-text);gap:12px}
 main.workspace .workspace-navigation .workspace-navigation-menu a:hover{background:#12354a;color:#fff}
 main.workspace .workspace-navigation .workspace-navigation-menu a[aria-current=page]{background:var(--nav-2);color:#fff;font-weight:500}
 main.workspace .workspace-navigation .workspace-navigation-group{margin-block-start:20px;gap:2px}
-main.workspace .workspace-navigation .workspace-navigation-heading{padding:0 12px 6px;color:var(--nav-mute);font-size:13px;font-weight:400}
+main.workspace .workspace-navigation .workspace-navigation-heading{padding:0 12px 6px;color:var(--nav-mute);font-size:14px;font-weight:400}
 main.workspace .workspace-navigation .workspace-navigation-children{margin-inline-start:0;padding-inline-start:0;border:0;gap:2px}
 main.workspace .workspace-navigation .workspace-navigation-menu .workspace-navigation-children a{min-height:36px;padding-inline:44px 12px;font-size:14px}
 main.workspace .workspace-navigation-account{border-block-start:1px solid #ffffff1a;padding-block-start:12px}
@@ -55,9 +55,9 @@ main.workspace .workspace-page>.ui-back-link+*{margin-block-start:0}
 main.workspace .workspace-content h1,main.workspace .ui-page-header h1,main.workspace .training-heading h1,main.workspace .home-heading h1{font-size:28px;line-height:1.35;font-weight:600}
 main.workspace .ui-page-header{align-items:flex-end;margin-block-end:0;gap:24px}
 main.workspace .ui-page-header p,main.workspace .training-heading p,main.workspace .home-heading p{font-size:15px;color:var(--muted);margin-block-start:4px;max-width:62ch;line-height:1.8}
-main.workspace .ui-count{font-size:13.5px;font-weight:500;background:var(--line2,#eaeff1);color:var(--text-2);padding:0 12px;line-height:28px}
+main.workspace .ui-count{font-size:14px;font-weight:500;background:var(--line2,#eaeff1);color:var(--text-2);padding:0 12px;line-height:28px}
 main.workspace .training-heading{margin-block-end:0}
-main.workspace .eyebrow{color:var(--teal-hover);font-size:13.5px;font-weight:500}
+main.workspace .eyebrow{color:var(--teal-hover);font-size:14px;font-weight:500}
 
 /* ---------- surfaces ---------- */
 main.workspace .panel,main.workspace .training-workspace .panel,main.workspace .ui-table-card,main.workspace .training-editor-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:none;padding:24px}
@@ -84,7 +84,7 @@ main.workspace .text-button{color:var(--teal-hover);font-weight:500}
 main.workspace :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 
 /* ---------- chips (status carries a dot, so colour is never the only signal) ---------- */
-main.workspace .badge,main.workspace .role-badge{gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:500;background:#eaeff1;color:var(--text-2);align-items:center}
+main.workspace .badge,main.workspace .role-badge{gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:500;background:#eaeff1;color:var(--text-2);align-items:center}
 main.workspace .badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
 main.workspace .badge.success{background:var(--success-bg);color:#155c40}
 main.workspace .badge.warning{background:var(--sand-bg);color:var(--sand-ink)}
@@ -115,12 +115,12 @@ main.workspace .training-breadcrumbs{font-size:14px;color:var(--muted);margin-bl
 
 /* ---------- tables ---------- */
 main.workspace .ui-table{font-size:14.5px}
-main.workspace .ui-table th{background:#f7f9fa;color:var(--muted);font-weight:500;font-size:13.5px;padding:12px 16px;border-block-end:1px solid var(--line)}
+main.workspace .ui-table th{background:#f7f9fa;color:var(--muted);font-weight:500;font-size:14px;padding:12px 16px;border-block-end:1px solid var(--line)}
 main.workspace .ui-table td{padding:14px 16px;height:auto;min-height:56px;border-block-end:1px solid #eaeff1}
 main.workspace .ui-table tbody tr:hover td{background:#fafcfc}
 main.workspace .ui-sort{color:var(--muted);font-weight:500}
 main.workspace .ui-name strong{font-weight:500;color:var(--ink)}
-main.workspace .ui-name span{color:var(--muted);font-size:13px}
+main.workspace .ui-name span{color:var(--muted);font-size:14px}
 main.workspace .ui-table-footer{padding:14px 24px;font-size:14px;color:var(--muted);border-block-start:1px solid #eaeff1}
 main.workspace .workspace-table th{background:#f7f9fa;color:var(--muted);font-weight:500}
 main.workspace .ui-row-more>summary:hover{background:var(--soft)}
@@ -132,7 +132,7 @@ main.workspace .home-stat{border:0;border-radius:0;padding:20px 24px;gap:0;backg
 main.workspace a.home-stat:hover{background:#fafcfc}
 main.workspace .home-stat-label{font-size:14px;color:var(--muted)}
 main.workspace .home-stat-value{font-size:36px;font-weight:500;line-height:1.2;margin-block-start:8px;color:var(--ink)}
-main.workspace .home-stat-sub,main.workspace .home-delta{font-size:13.5px;color:var(--muted);margin-block-start:6px}
+main.workspace .home-stat-sub,main.workspace .home-delta{font-size:14px;color:var(--muted);margin-block-start:6px}
 main.workspace .home-delta.up{color:var(--success)}main.workspace .home-delta.down{color:var(--red)}
 main.workspace .training-stats{gap:1px;background:#eaeff1;border:1px solid var(--line);border-radius:14px;overflow:clip;grid-template-columns:repeat(3,minmax(0,1fr))}
 main.workspace .training-stats>div{border:0;border-radius:0;padding:20px 24px;background:#fff}
@@ -164,8 +164,8 @@ main.workspace :is(.prose,.legal-text,.course-description,.training-prose,.polic
 main.workspace .panel textarea[name*=description],main.workspace .panel textarea[name*=body],main.workspace .panel textarea[name*=content]{font-family:var(--font-prose);font-size:17px;line-height:2.1}
 
 /* ---------- audit log: who did what, in words ---------- */
-main.workspace .ui-audit-role{display:inline-block;margin-inline-end:6px;color:var(--muted);font-size:13px;font-weight:400}
-main.workspace .audit-change-details{margin-block-start:8px;gap:4px;font-size:13.5px}
+main.workspace .ui-audit-role{display:inline-block;margin-inline-end:6px;color:var(--muted);font-size:14px;font-weight:400}
+main.workspace .audit-change-details{margin-block-start:8px;gap:4px;font-size:14px}
 main.workspace .audit-change-details dt{font-weight:500;color:var(--muted)}
 main.workspace .audit-change-details dd{margin:0;color:var(--ink)}
 
@@ -213,9 +213,9 @@ main.workspace .home-aside .home-group-toggle,main.workspace .home-aside .button
 /* ---------- offering summary, seats, trainer cards ---------- */
 main.workspace .batch-summary{border-radius:14px;padding:24px;margin:0;gap:16px}
 main.workspace .batch-summary-facts{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px 32px}
-main.workspace .batch-summary-facts dt{font-size:13.5px;color:var(--muted)}
+main.workspace .batch-summary-facts dt{font-size:14px;color:var(--muted)}
 main.workspace .batch-summary-facts dd{font-weight:500;font-size:15px}
-main.workspace .batch-summary-quiet{font-size:13.5px;color:var(--muted)}
+main.workspace .batch-summary-quiet{font-size:14px;color:var(--muted)}
 main.workspace .batch-summary-meter{block-size:6px;border-radius:3px;background:#eaeff1}
 main.workspace .batch-summary-meter>span{background:var(--teal);border-radius:3px}
 main.workspace .batch-summary-meter[data-hot=true]>span{background:var(--sand)}
@@ -232,7 +232,7 @@ main.workspace .training-journey{border-radius:14px}
 main.workspace .training-form-section{border-block-start:1px solid #eaeff1;padding-block:24px 0}
 main.workspace .training-form-section:first-of-type{padding-block-start:0}
 main.workspace .training-form-section h3{font-size:16px;font-weight:600}
-main.workspace .training-form-section header p{font-size:13.5px;color:var(--muted);line-height:1.7;margin-block-start:6px}
+main.workspace .training-form-section header p{font-size:14px;color:var(--muted);line-height:1.7;margin-block-start:6px}
 main.workspace .training-form-grid{gap:20px 24px}
 @media(min-width:1180px){
   main.workspace .training-form>.training-form-section,main.workspace .training-form>form>.training-form-section{display:grid;grid-template-columns:240px minmax(0,1fr);gap:32px;padding-block:28px}

@@ -16,8 +16,9 @@ test('audit_people is read-only, needs audit.view, returns names only and is cap
   assert.doesNotMatch(sql, /admin_list_audit/, 'the audit function and its rate limit stay untouched');
 });
 
-test('the audit page falls back to ids when the name lookup is unavailable', () => {
+test('the audit page never prints an id: an unknown account is said in words', () => {
   assert.match(page, /db\.rpc\('audit_people', \{ ids \}\)/);
   assert.match(page, /Array\.isArray\(people\)/);
-  assert.match(page, /names\.get\(id\) \?\? <bdi>\{id\}<\/bdi>/);
+  assert.match(page, /names\.get\(id\) \?\? 'حساب غير متاح'/);
+  assert.doesNotMatch(page, /<bdi>\{id\}<\/bdi>/);
 });
