@@ -1,9 +1,10 @@
+import { neutralizeFormula } from '../csv';
 export type LearningReportRow={enrollment_id:string;full_name:string;status:string;attendance_threshold_bps:number;session_count:number;recorded_sessions:number;stale_sessions:number;scheduled_seconds:number;attended_seconds:number;submitted_attempts:number;passed_attempts:number};
 export type LearningReport={offering_id:string;generated_at:string;rows:LearningReportRow[]};
-// Quote all fields, neutralize formula prefixes even after whitespace/control characters.
+// Quote all fields; formula prefixes are neutralized by the shared rule.
 export function csvCell(value:string|number):string {
   const source=String(value).replace(/\u0000/g,'');
-  const safe=/^[\s\u0001-\u001f]*[=+@-]/.test(source)?`'${source}`:source;
+  const safe=neutralizeFormula(source);
   return `"${safe.replace(/"/g,'""')}"`;
 }
 export function learningCsv(report:LearningReport):string {

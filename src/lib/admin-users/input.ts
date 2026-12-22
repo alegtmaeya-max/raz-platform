@@ -1,4 +1,5 @@
 import { ROLE_NAME_PATTERN } from '@/lib/access/types';
+import { neutralizeFormula } from '../csv';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -78,8 +79,7 @@ export function userSearchHref(search: Partial<UserSearch>, base = '/admin/users
 
 /** One CSV cell. Cells that a spreadsheet would run as a formula (= + - @, also after leading spaces or control characters) get a leading apostrophe. */
 export function csvCell(value: unknown): string {
-  let text = value === null || value === undefined ? '' : String(value).replace(/\u0000/g, '');
-  if (/^[\s\u0001-\u001f]*[=+\-@]|^[\t\r]/.test(text)) text = `'${text}`;
+  const text = neutralizeFormula(value === null || value === undefined ? '' : String(value).replace(/\u0000/g, ''));
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 export function traineesCsv(rows: Array<Record<string, unknown>>): string {
