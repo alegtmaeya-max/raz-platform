@@ -175,3 +175,16 @@ a.training-journey-item:hover{border-color:var(--teal);color:var(--ink)}
 .trainer-links .button{min-height:48px;display:inline-flex;align-items:center;justify-content:center}
 @media(min-width:760px){.trainer-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.trainer-actions{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
 @media(max-width:520px){.trainer-links .button,.trainer-card-action{flex:1 1 100%;width:100%}}
+
+/* Quick search: a compact field at the top of every admin page and the grouped results page. */
+.workspace-quick-search{margin:0 0 1rem;max-inline-size:28rem}
+.workspace-quick-search input{inline-size:100%;min-block-size:2.75rem}
+.quick-search-page{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;margin-block-end:1rem}
+.quick-search-page .ui-field{flex:1 1 16rem}
+.quick-search-group{margin-block-end:1rem}
+.quick-search-head{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;margin-block-end:.5rem}
+.quick-search-head h2{margin:0}
+.quick-search-list{list-style:none;margin:0;padding:0}
+.quick-search-list li+li{border-block-start:1px solid rgb(0 0 0 / 8%)}
+.quick-search-list a{min-block-size:2.75rem;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem .75rem;padding:.625rem 0}
+.quick-search-more{display:inline-flex;align-items:center;min-block-size:2.75rem;margin-block-start:.25rem}
