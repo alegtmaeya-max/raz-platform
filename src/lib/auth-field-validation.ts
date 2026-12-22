@@ -1,11 +1,4 @@
 // Local input checks improve feedback; authorization and verification remain server-owned.
-export function normalizeVerificationCode(value: string): string {
-  return value
-    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
-    .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
-    .replace(/\s/g, '');
-}
-
 export function staffEmailError(value: string, emptyMessage = 'أدخل البريد الإلكتروني للعمل.'): string | null {
   const email = value.trim();
   if (!email) return emptyMessage;
