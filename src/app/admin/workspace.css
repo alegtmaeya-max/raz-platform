@@ -148,3 +148,29 @@ a.training-journey-item:hover{border-color:var(--teal);color:var(--ink)}
 .batch-summary-gaps{margin:0;padding:.6rem 1.8rem;border-radius:10px;background:#fbf0d9;color:#5e3d00}
 .batch-summary-links{display:flex;gap:.4rem 1.2rem;flex-wrap:wrap;margin:0}
 .batch-summary a:focus-visible{outline:3px solid var(--teal,#1a6a8e);outline-offset:2px}
+
+/* Package 15d — trainer workspace, phone first: one column of large tap targets, desktop gets two columns. */
+.trainer-group{margin-block:0 1.75rem}
+.trainer-group>h2,.trainer-group>summary{font-size:1.15rem;margin:0 0 .75rem;display:flex;align-items:center;gap:.5rem}
+.trainer-past>summary{cursor:pointer;min-height:44px;font-weight:600;color:var(--muted)}
+.trainer-count{font-size:.875rem;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 .6rem;font-variant-numeric:tabular-nums}
+.trainer-cards{display:grid;gap:.75rem;grid-template-columns:1fr}
+.trainer-card{display:grid;gap:.5rem;padding:1.1rem 1.25rem;background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.trainer-card-live{border-inline-start:4px solid var(--teal)}
+.trainer-card-past{background:var(--soft)}
+.trainer-card-head{display:flex;align-items:start;justify-content:space-between;gap:.75rem}
+.trainer-card-head h3{margin:0;font-size:1.05rem;line-height:1.5}
+.trainer-card-status{flex:none;font-size:.875rem;color:var(--muted);white-space:nowrap}
+.trainer-card-live .trainer-card-status{color:var(--teal);font-weight:600}
+.trainer-card-dates{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
+.trainer-card-action{justify-self:start;min-height:48px}
+.trainer-actions{display:grid;gap:1rem;margin-block:1rem 1.5rem;padding:1.1rem 1.25rem;background:var(--paper);border:1px solid var(--line);border-radius:14px}
+.trainer-next{display:grid;gap:.2rem}
+.trainer-next-label{font-size:.875rem;color:var(--muted)}
+.trainer-next strong{font-size:1.15rem;line-height:1.5}
+.trainer-next-when{color:var(--muted);font-variant-numeric:tabular-nums}
+.trainer-next-when b{color:var(--teal);font-weight:600}
+.trainer-links{display:flex;flex-wrap:wrap;gap:.5rem}
+.trainer-links .button{min-height:48px;display:inline-flex;align-items:center;justify-content:center}
+@media(min-width:760px){.trainer-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.trainer-actions{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+@media(max-width:520px){.trainer-links .button,.trainer-card-action{flex:1 1 100%;width:100%}}
