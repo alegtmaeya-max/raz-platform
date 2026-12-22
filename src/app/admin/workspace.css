@@ -188,3 +188,40 @@ a.training-journey-item:hover{border-color:var(--teal);color:var(--ink)}
 .quick-search-list li+li{border-block-start:1px solid rgb(0 0 0 / 8%)}
 .quick-search-list a{min-block-size:2.75rem;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem .75rem;padding:.625rem 0}
 .quick-search-more{display:inline-flex;align-items:center;min-block-size:2.75rem;margin-block-start:.25rem}
+
+/* Package 16: one look for scrollbars, fields and sizes across the whole admin. */
+html:has(.workspace){scrollbar-width:thin;scrollbar-color:#7f98a6 transparent}
+.workspace,.workspace *{scrollbar-width:thin;scrollbar-color:#7f98a6 transparent}
+.workspace ::-webkit-scrollbar{inline-size:12px;block-size:12px}
+.workspace ::-webkit-scrollbar-track{background:transparent}
+.workspace ::-webkit-scrollbar-thumb{background:#7f98a6;border:3px solid transparent;border-radius:999px;background-clip:content-box;min-block-size:48px}
+.workspace ::-webkit-scrollbar-thumb:hover{background:#4f6674;background-clip:content-box}
+.workspace ::-webkit-scrollbar-corner{background:transparent}
+
+/* Fields: the same height, corner, border, focus ring and arrow wherever a field appears (forms, filters, search, dialogs). */
+.workspace :is(.training-field,.ui-field,.field,.bulk-field,.workspace-quick-search,.quick-search-page,.training-filters) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=color]),select,textarea){
+  min-height:48px;padding:.5rem .9rem;border:1px solid var(--control-border);border-radius:var(--radius-sm);background-color:var(--paper);color:var(--ink);font-size:1rem;line-height:1.6;max-inline-size:100%;
+  transition:border-color .15s ease,box-shadow .15s ease,background-color .15s ease}
+.workspace :is(.training-field,.ui-field,.field,.bulk-field,.workspace-quick-search,.quick-search-page,.training-filters) :is(input,select,textarea):hover:not(:disabled,[readonly]){border-color:var(--teal)}
+.workspace :is(.training-field,.ui-field,.field,.bulk-field,.workspace-quick-search,.quick-search-page,.training-filters) :is(input,select,textarea):focus-visible{border-color:var(--teal);outline:2px solid var(--teal);outline-offset:1px}
+.workspace :is(.training-field,.ui-field,.field,.bulk-field) :is(input,select,textarea)[aria-invalid=true]{border-color:#b42318;background-color:#fffafa}
+.workspace :is(.training-field,.ui-field,.field,.bulk-field,.training-filters) :is(input,select,textarea):is(:disabled,[readonly]){background-color:#f1f5f7;color:var(--muted);cursor:not-allowed}
+.workspace :is(.training-field,.ui-field,.field,.bulk-field,.training-filters) select{appearance:none;padding-inline-end:.9rem;padding-inline-start:2.4rem;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%234f6674' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:left .85rem center}
+.workspace :is(.training-field,.ui-field,.field,.bulk-field) textarea{min-height:7rem;resize:vertical}
+.workspace :is(.training-field,.ui-field,.field,.bulk-field) :is(input,select,textarea){inline-size:100%}
+.workspace :is(.training-field,.ui-field,.field,.bulk-field) label{font-weight:600;color:var(--ink)}
+.training-publish-required{font-size:.875rem;font-weight:600;color:var(--warning)}
+.training-field .hint,.training-field-error,.training-field-warning{margin-block-start:.15rem}
+
+/* Sizes: one scale for headings, panels and spacing between blocks. */
+.workspace-content .panel{padding:1.5rem}
+.workspace-content :is(.panel,.training-editor-card) h2{font-size:1.25rem}
+.workspace-content :is(.panel,.training-editor-card) h3{font-size:1.05rem}
+.workspace-content .panel+.panel,.workspace-content .training-section{margin-block-start:1.25rem}
+.training-section-actions{margin-block-start:1.5rem;display:flex;flex-wrap:wrap;gap:.75rem}
+.training-empty{display:grid;justify-items:center;gap:.75rem;padding:2.5rem 1.5rem}
+.training-empty h2{font-size:1.25rem}.training-empty p{max-inline-size:34rem;font-size:.9375rem;line-height:1.9}
+.training-empty .button{margin-block-start:.5rem}
+@media(max-width:640px){.workspace-content .panel{padding:1.1rem}.training-empty{padding:2rem 1rem}}

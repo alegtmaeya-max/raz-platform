@@ -26,7 +26,7 @@ function dateFields(source: TrainingOffering | TrainingSession) {
 }
 function offeringFields(item = offering): Record<string, string> {
   return { entity: 'offering', id: item.id, expected_version: String(item.version), course_id: item.course_id,
-    ...dateFields(item), delivery_mode: item.delivery_mode, location: item.location, price_sar: '100.00',
+    ...dateFields(item), delivery_mode: item.delivery_mode, location: item.location, meeting_url: 'https://zoom.us/j/123456789', price_sar: '100.00',
     capacity: '22', attendance_percent: '80', completion_requirements: item.completion_requirements };
 }
 function sessionFields(item = session): Record<string, string> {

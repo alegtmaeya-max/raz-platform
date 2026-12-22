@@ -16,7 +16,7 @@ const parent: TrainingOffering = {
 function offeringValues(overrides: Record<string, string> = {}) {
   return {
     starts_at: '2060-10-01T09:00', ends_at: '2060-10-01T13:00', registration_opens_at: '2060-09-01T03:00',
-    registration_closes_at: '2060-10-01T09:00', delivery_mode: 'online', location: '', price_sar: '100.00', capacity: '20',
+    registration_closes_at: '2060-10-01T09:00', delivery_mode: 'online', location: '', meeting_url: 'https://zoom.us/j/123456789', price_sar: '100.00', capacity: '20',
     attendance_percent: '80', completion_requirements: 'حضور الدورة التدريبية', ...overrides,
   };
 }
@@ -141,8 +141,9 @@ test('draft publication prerequisites warn immediately while already published r
   const publishedCourse = validateTrainingInput(courseValues, { entity: 'course', creating: false, courseStatus: 'published', categories: [] }, now);
   assert.ok(publishedCourse.errors.audience && publishedCourse.errors.category_id && publishedCourse.errors.outcomes);
   const draftOffering = validateTrainingInput(offeringValues({ delivery_mode: 'in_person', location: '', completion_requirements: '' }), offeringContext, now);
-  assert.deepEqual(draftOffering.errors, {});
-  assert.ok(draftOffering.warnings.location);
+  // An in-person offering needs its place from the first save, draft or not; completion requirements stay optional.
+  assert.deepEqual(Object.keys(draftOffering.errors), ['location']);
+  assert.equal(draftOffering.bounds.location.required, true);
   assert.equal(draftOffering.warnings.completion_requirements, undefined);
   const publishedOffering = validateTrainingInput(offeringValues({ delivery_mode: 'in_person', location: '', completion_requirements: '' }), { ...offeringContext, offering: { ...parent, status: 'closed' } }, now);
   assert.ok(publishedOffering.errors.location);
@@ -292,4 +293,21 @@ test('inactive trainer with a revoked-role account has matching live and databas
     assert.ok(validateTrainingInput({ ...values, active: 'true' }, { entity: 'trainer', creating: false, recordId: initial.id, trainerAccounts: [] }, now).errors.user_id);
     await assert.rejects(db.query('select public.training_save($1,$2,$3)', ['trainer', JSON.stringify({ ...inactive, active: true }), saved.version]), /Linked account requires active verified trainer role/);
   } finally { await db.close(); }
+});
+
+test('an online offering needs one allowed meeting link and an in-person one needs a place, from the first save', () => {
+  const noLink = validateTrainingInput(offeringValues({ delivery_mode: 'online', meeting_url: '' }), offeringContext, now);
+  assert.match(noLink.errors.meeting_url ?? '', /رابط اجتماع/);
+  assert.equal(noLink.bounds.meeting_url.required, true);
+  const wrongHost = validateTrainingInput(offeringValues({ delivery_mode: 'online', meeting_url: 'https://example.com/room' }), offeringContext, now);
+  assert.match(wrongHost.errors.meeting_url ?? '', /غير مقبول/);
+  const plainHttp = validateTrainingInput(offeringValues({ delivery_mode: 'online', meeting_url: 'http://zoom.us/j/123456789' }), offeringContext, now);
+  assert.ok(plainHttp.errors.meeting_url);
+  const good = validateTrainingInput(offeringValues({ delivery_mode: 'online', meeting_url: 'https://zoom.us/j/123456789' }), offeringContext, now);
+  assert.equal(good.errors.meeting_url, undefined);
+  // The field that does not apply is never required: an in-person offering does not ask for a link, an online one does not ask for a place.
+  const inPerson = validateTrainingInput(offeringValues({ delivery_mode: 'in_person', location: 'مكة المكرمة', meeting_url: '' }), offeringContext, now);
+  assert.deepEqual(inPerson.errors, {});
+  assert.equal(inPerson.bounds.meeting_url.required, false);
+  assert.equal(good.bounds.location.required, false);
 });

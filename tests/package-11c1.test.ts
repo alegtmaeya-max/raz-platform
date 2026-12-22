@@ -39,7 +39,7 @@ const TRAINING_FK: Record<string, Record<string, Handling>> = {
     'enrollments(offering_id)': 'blocks', 'private.certificate_rule_versions(offering_id)': 'blocks', 'private.learning_files(offering_id)': 'blocks',
     'private.learning_materials(offering_id)': 'blocks', 'private.learning_assessments(offering_id)': 'removed with it',
     'private.learning_assignments(offering_id)': 'removed with it', 'private.learning_feedback_forms(offering_id)': 'removed with it',
-    'private.offering_terms_versions(offering_id)': 'removed with it', 'private.offering_trainers(offering_id)': 'removed with it',
+    'private.offering_terms_versions(offering_id)': 'removed with it', 'private.offering_trainers(offering_id)': 'removed with it', 'private.offering_meeting_links(offering_id)': 'removed with it',
     'private.training_assignments(offering_id)': 'removed with it', 'private.training_sessions(offering_id)': 'removed with it',
   },
   'private.training_sessions': {

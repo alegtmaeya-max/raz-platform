@@ -11,8 +11,8 @@ export function ActiveBadge({ active }: { active: boolean }) {
 export function TrainingHeading({ title, description, back, action }: { title: string; description: string; back?: { href: string; label: string }; action?: { href: string; label: string } }) {
   return <header className="training-heading">{back && <nav className="training-breadcrumbs" aria-label="مسار الصفحة"><Link href="/admin/training/courses">الدورات</Link>{back.href !== '/admin/training/courses' && <><span aria-hidden="true">/</span><Link href={back.href}>{back.label}</Link></>}</nav>}<div className="training-heading-row"><div><span className="eyebrow">مساحة التدريب</span><h1>{title}</h1><p>{description}</p></div>{action && <Link className="button" href={action.href}><span aria-hidden="true">＋</span>{action.label}</Link>}</div></header>;
 }
-export function EmptyTraining({ title, description, href, linkLabel }: { title: string; description: string; href?: string; linkLabel?: string }) {
-  return <div className="empty training-empty"><h2>{title}</h2><p>{description}</p>{href && <Link href={href} className="button secondary">{linkLabel}</Link>}</div>;
+export function EmptyTraining({ title, description, href, linkLabel, primary = false }: { title: string; description: string; href?: string; linkLabel?: string; primary?: boolean }) {
+  return <div className="empty training-empty"><h2>{title}</h2><p>{description}</p>{href && <Link href={href} className={primary ? 'button' : 'button secondary'}>{linkLabel}</Link>}</div>;
 }
 export function makkahDate(value: string) {
   return formatDateTime(value);

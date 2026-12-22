@@ -116,10 +116,10 @@ export function CourseForm({ item, categories, onSuccess, redirectOnCreate = tru
     <EntityIdentity entity="course" item={item} />
     <div className="training-form-grid">
       <TextField name="title" label="اسم الدورة" required minLength={3} maxLength={180} wide placeholder="اكتب اسمًا واضحًا يعرّف بالدورة" />
-      <SelectField name="category_id" label="التصنيف" wide><option value="">اختر التصنيف — يمكنك استكماله قبل النشر</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}{category.active ? '' : ' (غير مفعّل)'}</option>)}</SelectField>
+      <SelectField name="category_id" label="التصنيف" wide publishRequired><option value="">اختر التصنيف — يمكنك استكماله قبل النشر</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}{category.active ? '' : ' (غير مفعّل)'}</option>)}</SelectField>
       <TextField name="summary" label="عن الدورة" required minLength={10} maxLength={2000} multiline wide placeholder="ماذا تقدّم هذه الدورة، وما فائدتها للمتدرب؟" />
-      <TextField name="audience" label="لمن هذه الدورة؟" maxLength={2000} multiline placeholder="مثل: مسؤولي الفرق والمشرفين الجدد" hint="الفئة المستهدفة مطلوبة عند النشر." />
-      <TextField name="outcomes" label="ماذا سيتعلّم المتدرب؟" maxLength={10000} multiline placeholder={'مهارة أو معرفة يكتسبها المتدرب\nمهارة أخرى'} hint="كل مخرج تعلّم في سطر. يلزم مخرج واحد على الأقل عند النشر." />
+      <TextField name="audience" label="لمن هذه الدورة؟" publishRequired maxLength={2000} multiline placeholder="مثل: مسؤولي الفرق والمشرفين الجدد" hint="يمكنك حفظ المسودة بدونها، لكن لا تُنشر الدورة قبل تحديد الفئة." />
+      <TextField name="outcomes" label="ماذا سيتعلّم المتدرب؟" publishRequired maxLength={10000} multiline placeholder={'مهارة أو معرفة يكتسبها المتدرب\nمهارة أخرى'} hint="اكتب كل مخرج تعلّم في سطر. يلزم مخرج واحد على الأقل قبل النشر." />
     </div>
     <FormSection title="متطلبات الالتحاق والرابط">
       <TextField name="prerequisites" label="متطلبات الالتحاق" maxLength={2000} multiline wide hint="معرفة أو خبرة سابقة يحتاجها المتدرب، إن وجدت." />
@@ -128,20 +128,30 @@ export function CourseForm({ item, categories, onSuccess, redirectOnCreate = tru
   </TrainingForm>;
 }
 
-export function OfferingForm({ item, courseId, sessions, onSuccess, redirectOnCreate = true, nowDefault = '' }: { item?: TrainingOffering; courseId: string; sessions?: TrainingSession[]; redirectOnCreate?: boolean; nowDefault?: string } & SuccessHandler) {
+/** Where the course is held: a city or hall for in-person offerings, one meeting link for online ones. Only the field that applies is shown, and it is required. */
+function PlaceOrLink({ locked }: { locked: boolean }) {
+  const { values } = useTrainingFormApi();
+  if (values.delivery_mode === 'in_person') return <TextField name="location" label="مقر التدريب" required maxLength={500} wide readOnly={locked} placeholder="مثل: مكة المكرمة، قاعة التدريب الرئيسية" hint="اسم المدينة والقاعة أو العنوان الذي سيحضر إليه المتدرب." />;
+  return <TextField name="meeting_url" label="رابط الاجتماع" required type="url" dir="ltr" maxLength={500} wide placeholder="https://zoom.us/j/..." hint="رابط واحد تستخدمه جميع جلسات الدفعة، من Zoom أو Microsoft Teams أو Google Meet. يمكنك لاحقًا تخصيص رابط مختلف لجلسة بعينها." />;
+}
+
+export function OfferingForm({ item, courseId, sessions, onSuccess, redirectOnCreate = true, nowDefault = '', meetingUrl = '', trainers }: { item?: TrainingOffering; courseId: string; sessions?: TrainingSession[]; redirectOnCreate?: boolean; nowDefault?: string; meetingUrl?: string; trainers?: TrainingTrainer[] } & SuccessHandler) {
   if (item?.status === 'archived') return <p className="notice">الدفعة مؤرشفة ومحفوظة للقراءة. لا يمكن تعديل موعدها أو إعداداتها وهي مؤرشفة.</p>;
-  return <TrainingForm key={item?.id ?? 'new-offering'} action={saveTraining} validationContext={{ entity: 'offering', creating: !item, offering: item, sessions }} recordVersion={item?.version ?? 0} defaults={{ session_mode: 'shift', starts_at: toMakkahInput(item?.starts_at ?? ''), ends_at: toMakkahInput(item?.ends_at ?? ''), registration_opens_at: item ? toMakkahInput(item.registration_opens_at) : nowDefault, registration_closes_at: toMakkahInput(item?.registration_closes_at ?? ''), open_now: item ? 'false' : 'true', close_at_start: !item || Date.parse(item.registration_closes_at) === Date.parse(item.starts_at) ? 'true' : 'false', delivery_mode: item?.delivery_mode ?? 'online', location: item?.location ?? '', price_sar: item ? (item.price_halalas / 100).toFixed(2) : '0', capacity: String(item?.capacity ?? 20), attendance_percent: String((item?.attendance_threshold_bps ?? 8000) / 100), completion_requirements: item?.completion_requirements ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/offerings' : undefined} submitLabel={item ? 'حفظ موعد الدورة وإعداداتها' : 'حفظ الموعد والمتابعة للجلسات والمدربين'} requiredNote confirmationMessage={item?.status === 'published' ? 'ستظهر التغييرات المحفوظة فورًا للمتدربين في هذه الدفعة المنشورة. هل تريد حفظها الآن؟' : item?.status === 'closed' ? 'ستتغير بيانات الدفعة التي يطّلع عليها المسجلون الحاليون رغم إغلاق التسجيل. هل تريد حفظها الآن؟' : undefined}>
+  return <TrainingForm key={item?.id ?? 'new-offering'} action={saveTraining} validationContext={{ entity: 'offering', creating: !item, offering: item, sessions }} recordVersion={item?.version ?? 0} defaults={{ session_mode: 'shift', starts_at: toMakkahInput(item?.starts_at ?? ''), ends_at: toMakkahInput(item?.ends_at ?? ''), registration_opens_at: item ? toMakkahInput(item.registration_opens_at) : nowDefault, registration_closes_at: toMakkahInput(item?.registration_closes_at ?? ''), open_now: item ? 'false' : 'true', close_at_start: !item || Date.parse(item.registration_closes_at) === Date.parse(item.starts_at) ? 'true' : 'false', delivery_mode: item?.delivery_mode ?? 'online', location: item?.location ?? '', meeting_url: meetingUrl, trainer_id: '', price_sar: item ? (item.price_halalas / 100).toFixed(2) : '0', capacity: String(item?.capacity ?? 20), attendance_percent: String((item?.attendance_threshold_bps ?? 8000) / 100), completion_requirements: item?.completion_requirements ?? '' }} resetOnSuccess={!item} onSuccess={onSuccess} createHref={!item && redirectOnCreate ? '/admin/training/offerings' : undefined} submitLabel={item ? 'حفظ موعد الدورة وإعداداتها' : 'حفظ الموعد والمتابعة للجلسات والمدربين'} requiredNote confirmationMessage={item?.status === 'published' ? 'ستظهر التغييرات المحفوظة فورًا للمتدربين في هذه الدفعة المنشورة. هل تريد حفظها الآن؟' : item?.status === 'closed' ? 'ستتغير بيانات الدفعة التي يطّلع عليها المسجلون الحاليون رغم إغلاق التسجيل. هل تريد حفظها الآن؟' : undefined}>
     <EntityIdentity entity="offering" item={item} /><DateSources item={item} /><HiddenField name="course_id" value={courseId} />
     <FormSection title="متى وأين تُقام الدورة؟" hint="جميع المواعيد بتوقيت مكة المكرمة.">
       <OfferingDates item={item} locked={Boolean(item?.occupied_seats)} activeSessions={(sessions ?? []).filter((session) => session.active).length} />
       <SelectField name="delivery_mode" label="طريقة التدريب" required disabled={Boolean(item?.occupied_seats)}><option value="online">عن بُعد</option><option value="in_person">حضوري</option></SelectField>
-      <TextField name="location" label="مقر التدريب" maxLength={500} readOnly={Boolean(item?.occupied_seats)} hint="مطلوب للحضوري: اسم المدينة أو المقر. لا تضف رابط الاجتماع هنا." />
+      <PlaceOrLink locked={Boolean(item?.occupied_seats)} />
     </FormSection>
     <FormSection title="التسجيل والمقاعد" hint={item ? undefined : 'يفتح التسجيل فور الحفظ ويُغلق عند بداية الدورة، ويمكنك تخصيص الموعدين. لا يرى المتدرب الدفعة قبل نشرها.'}>
       <TextField name="price_sar" label="رسوم التسجيل (ر.س)" required inputMode="decimal" dir="ltr" readOnly={Boolean(item?.occupied_seats)} hint="اترك السعر صفرًا إذا كانت الدورة مجانية." />
       <TextField name="capacity" label="عدد المقاعد" type="number" required min={Math.max(1, item?.occupied_seats ?? 0)} step={1} dir="ltr" hint={item ? `المقاعد المشغولة حاليًا: ${item.occupied_seats}` : undefined} />
       <RegistrationWindow item={item} />
     </FormSection>
+    {!item && trainers && <FormSection title="المدرب" hint="اختياره هنا يُسند المدرب إلى الدفعة عند الحفظ. يمكنك تركه الآن وإضافة مدرب أو أكثر من صفحة الدفعة، لكن لا تُنشر الدفعة بدون مدرب.">
+      <SelectField name="trainer_id" label="مدرب الدفعة" publishRequired wide><option value="">{trainers.length ? 'اختر المدرب، أو أضفه لاحقًا' : 'لا يوجد مدربون بعد'}</option>{trainers.map((trainer) => <option value={trainer.id} key={trainer.id}>{trainer.display_name}{trainer.specialty ? ` — ${trainer.specialty}` : ''}</option>)}</SelectField>
+    </FormSection>}
     <FormSection title="شروط إكمال الدورة" hint={`الحد الأدنى للحضور الافتراضي ${new Intl.NumberFormat('ar-SA-u-nu-latn').format((item?.attendance_threshold_bps ?? 8000) / 100)}%. اختياري: إن تركت الوصف فارغًا يظهر للمتدرب نص تلقائي بنسبة الحضور.`}>
       <TextField name="attendance_percent" label="الحد الأدنى للحضور (%)" type="number" min={0} max={100} step="0.01" required dir="ltr" readOnly={Boolean(item?.occupied_seats)} />
       <TextField name="completion_requirements" label="شروط إكمال الدورة (اختياري)" multiline maxLength={4000} wide readOnly={Boolean(item?.occupied_seats)} hint="اتركه فارغًا ليُكتب تلقائيًا من نسبة الحضور، أو اكتب شروطًا إضافية يطّلع عليها المتدرب." />

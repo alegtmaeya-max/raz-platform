@@ -56,7 +56,7 @@ test('overlapping sessions are named; adjacency is allowed',()=>{
 
 const parent={id:'o1',version:1,course_id:'c1',starts_at:'2060-10-01T06:00:00Z',ends_at:'2060-10-01T12:00:00Z',registration_opens_at:'2060-09-01T06:00:00Z',registration_closes_at:'2060-10-01T06:00:00Z',delivery_mode:'online',location:'',price_halalas:0,capacity:10,attendance_threshold_bps:8000,completion_requirements:'x',currency:'SAR',status:'draft',occupied_seats:0,terms_version_id:null} as never;
 const offeringContext:TrainingInputContext={entity:'offering',creating:false,offering:parent,sessions:[{id:'s1',version:1,offering_id:'o1',title:'جلسة اليوم الأول',starts_at:'2060-10-01T06:00:00Z',ends_at:'2060-10-01T08:00:00Z',active:true} as never]};
-const offeringValues=(over:Record<string,string>={})=>({starts_at:'2060-10-01T09:00',ends_at:'2060-10-01T15:00',registration_opens_at:'2060-09-01T09:00',registration_closes_at:'2060-10-01T09:00',delivery_mode:'online',location:'',price_sar:'0',capacity:'10',attendance_percent:'80',completion_requirements:'x',...over});
+const offeringValues=(over:Record<string,string>={})=>({starts_at:'2060-10-01T09:00',ends_at:'2060-10-01T15:00',registration_opens_at:'2060-09-01T09:00',registration_closes_at:'2060-10-01T09:00',delivery_mode:'online',location:'',meeting_url:'https://zoom.us/j/123456789',price_sar:'0',capacity:'10',attendance_percent:'80',completion_requirements:'x',...over});
 test('client validation names the stranded session; choosing to move the sessions with the offering removes the conflict',()=>{
   const moved=offeringValues({starts_at:'2060-10-05T09:00',ends_at:'2060-10-05T15:00',registration_closes_at:'2060-10-05T09:00'});
   const manual=validateTrainingInput({...moved,session_mode:'manual'},offeringContext,Date.UTC(2060,0,1));

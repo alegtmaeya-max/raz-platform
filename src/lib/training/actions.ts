@@ -2,7 +2,7 @@
 import { revalidatePath } from 'next/cache';
 import { revalidateCatalog } from '@/lib/catalog-revalidate';
 import { readAccess } from '@/lib/access/server';
-import { staffAccessDecision } from '@/lib/access/types';
+import { hasPermission, staffAccessDecision } from '@/lib/access/types';
 import { parseTrainingChange } from './validation';
 import { formatIsoArabic } from './schedule-rules';
 import type { TrainingActionResult } from './types';
@@ -19,6 +19,9 @@ const validationMessages: Record<string, string> = {
   'Offering requires published course': 'انشر الدورة أولًا، ثم انشر الدفعة التابعة لها.',
   'Offering requires an active assigned trainer': 'أسند مدربًا مفعّلًا إلى هذه الدفعة قبل النشر. لا يمكن إزالة آخر مدرب من دفعة منشورة.',
   'Offering requires an active session': 'أضف جلسة قائمة قبل النشر. يجب أن تحتفظ الدفعة المنشورة بجلسة واحدة على الأقل.',
+  'Online offering requires a meeting link': 'أضف رابط اجتماع للدفعة (أو رابطًا لكل جلسة قائمة) قبل نشرها.',
+  'Only an online offering has a meeting link': 'رابط الاجتماع للدفعات عن بُعد فقط. غيّر طريقة التدريب أو أزل الرابط.',
+  'Meeting link not allowed': 'رابط الاجتماع غير مقبول. استخدم رابط https من Zoom أو Microsoft Teams أو Google Meet.',
   'Offering requires location and future registration deadline': 'راجع موقع التدريب الحضوري، وتأكد أن موعد إغلاق التسجيل لم يمضِ.',
   'Registration close must be in the future': 'موعد إغلاق التسجيل مضى. اختر وقتًا قادمًا، أو فعّل «إغلاق التسجيل عند بداية الدفعة» بعد تعديل بداية الدفعة إلى وقت قادم.',
   'Sessions must be within offering dates': 'توجد جلسة خارج مواعيد الدفعة الجديدة. اختر «انقل الجلسات بنفس الفارق» أو عدّل موعد الجلسة أولًا.',
@@ -66,8 +69,17 @@ async function changeTraining(form: FormData, kind: 'save' | 'transition' | 'ass
     const rpc = kind === 'save' ? 'training_save' : kind === 'transition' ? 'training_transition' : kind === 'publish' ? 'training_publish_offering' : 'training_assign_trainer';
     // Moving an offering's start with «انقل الجلسات»: one RPC saves the offering and moves its sessions in one transaction; a failure changes nothing.
     const shifted = kind === 'save' && input.shiftParams;
-    const { data, error } = shifted ? await access.db.rpc('training_save_offering', input.shiftParams) : await access.db.rpc(rpc, input.params);
+    // A new offering goes through one function that saves it, its meeting link and its trainer together.
+    const creating = kind === 'save' ? input.createParams : undefined;
+    if (creating?.target_trainer && !hasPermission(access.context, 'trainers.assign')) return { error: 'اختيار المدرب يحتاج صلاحية إسناد المدربين. اترك الحقل فارغًا واحفظ الدفعة.' };
+    const { data, error } = creating ? await access.db.rpc('training_create_offering', creating)
+      : shifted ? await access.db.rpc('training_save_offering', input.shiftParams) : await access.db.rpc(rpc, input.params);
     if (error) return { error: databaseMessage(error.code, error.message, error.details) };
+    // Editing an offering: its saved link is updated right after the offering itself.
+    if (kind === 'save' && typeof input.meetingLink === 'string' && data && typeof data.id === 'string') {
+      const saved = await access.db.rpc('offering_meeting_save', { target_offering: data.id, link: input.meetingLink });
+      if (saved.error) { revalidatePath('/admin/training', 'layout'); return { error: `حُفظت الدفعة لكن تعذر حفظ رابط الاجتماع. ${databaseMessage(saved.error.code, saved.error.message)}` }; }
+    }
     if (!data || typeof data.id !== 'string' || !Number.isInteger(data.version)) return { error: 'تعذر تأكيد نتيجة الحفظ. حدّث الصفحة للتحقق من السجل.' };
     revalidatePath('/admin/training', 'layout'); revalidatePath('/admin/audit');
     revalidatePath('/courses', 'layout'); revalidatePath('/'); revalidatePath('/trainer', 'layout'); revalidatePath('/my-courses', 'layout');

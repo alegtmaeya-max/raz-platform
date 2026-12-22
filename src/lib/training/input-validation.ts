@@ -1,4 +1,5 @@
 import type { TrainingAssignment, TrainingCategory, TrainingCourse, TrainingEntity, TrainingOffering, TrainingSession, TrainingStatus, TrainingTrainer, TrainerAccount } from './types';
+import { meetingLinkAllowed } from '@/lib/product/meeting-links';
 import { offeringDateErrors, formatInstantArabic, instantToLocal, pastTimeNote } from './schedule-rules';
 import { decimalHundredths, resolveMakkahInput, normalizeDigits, toMakkahInput, UUID_PATTERN } from './validation';
 
@@ -248,9 +249,17 @@ export function validateTrainingInput(values: Record<string, string>, context: T
       if (!['online', 'in_person'].includes(value('delivery_mode'))) error('delivery_mode', 'اختر التدريب عن بُعد أو الحضوري.');
       text('location', 'مقر التدريب', 0, 500);
       text('completion_requirements', 'شروط إكمال الدورة', 0, 4000);
-      const published = offering?.status === 'published' || offering?.status === 'closed';
-      if (value('delivery_mode') === 'in_person' && !value('location')) publishRequirement('location', 'أدخل مقر التدريب الحضوري.', published);
-      required('location', published && value('delivery_mode') === 'in_person');
+      // In person needs a place and online needs a meeting link, from the first save: a draft without them cannot be published later by accident.
+      const inPerson = value('delivery_mode') === 'in_person', online = value('delivery_mode') === 'online';
+      required('location', inPerson);
+      if (inPerson && !value('location')) error('location', 'أدخل مقر التدريب الحضوري: اسم المدينة أو القاعة.');
+      required('meeting_url', online);
+      if (online) {
+        const link = value('meeting_url');
+        if (!link) error('meeting_url', 'أدخل رابط اجتماع الدفعة. تُستخدم الروابط من Zoom أو Teams أو Google Meet.');
+        else if (!meetingLinkAllowed(link)) error('meeting_url', 'الرابط غير مقبول. استخدم رابط https من Zoom أو Microsoft Teams أو Google Meet.');
+      }
+      uuid('trainer_id', 'المدرب');
     } else {
       text('title', 'عنوان الجلسة', 2, 180);
       boolean('active');

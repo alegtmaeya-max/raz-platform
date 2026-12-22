@@ -9,6 +9,7 @@ import { readTrainingOfferingWorkspace } from '@/lib/training/server';
 import { courseAdvice, offeringPublicationChecks, publicationSummary } from '@/lib/training/publication';
 import { offeringSeatSummary } from '@/lib/training/capacity';
 import { PublicationPanel } from '@/components/training/publication-panel';
+import { readOfferingMeetingLink } from '@/lib/training/offering-meeting';
 import { OfferingForm, SessionForm, TrainerAssignmentForm, UnassignTrainerForm, PublishOfferingForm, TransitionForm } from '@/components/training/entity-forms';
 import { EditorTabs } from '@/components/training/editor-tabs';
 import { ReadinessList, StatusBadge, TrainingHeading, makkahDate, trainingMoney } from '@/components/training/display';
@@ -72,9 +73,10 @@ export default async function TrainingOfferingDetail({ params, searchParams }: T
   const seatSummary = offeringSeatSummary(offering.capacity, offering.occupied_seats);
   const { context, db } = await requireStaff('training.manage');
   const descriptions = await readSessionDescriptions(db, offering.id);
+  const meetingUrl = await readOfferingMeetingLink(db, offering.id);
   const can = (key: Parameters<typeof hasPermission>[1]) => hasPermission(context, key);
   const learning = productModulesEnabled() && can('learning.manage') ? await readLearning(id, 'staff') : null;
-  const details = <section className="panel training-editor-card"><div className="training-section-heading"><div><h2>المواعيد والتسجيل</h2><p className="hint">اضبط الموعد والسعر والمقاعد. تبقى جلسات التدريب والمدربون في القسم المجاور.</p></div><span className="training-timezone">توقيت مكة</span></div><OfferingForm key={offering.id} item={offering} courseId={course.id} sessions={sessions} /></section>;
+  const details = <section className="panel training-editor-card"><div className="training-section-heading"><div><h2>المواعيد والتسجيل</h2><p className="hint">اضبط الموعد والسعر والمقاعد. تبقى جلسات التدريب والمدربون في القسم المجاور.</p></div><span className="training-timezone">توقيت مكة</span></div><OfferingForm key={offering.id} item={offering} courseId={course.id} sessions={sessions} meetingUrl={meetingUrl} /></section>;
   const schedule = <div className="training-schedule-grid"><section className="panel training-editor-card"><div className="training-section-heading"><div><h2>جدول الجلسات</h2><p className="hint">{activeSessions.length.toLocaleString('ar-SA-u-nu-latn')} جلسة قائمة، توقيت مكة</p></div></div>
     {archived && <p className="notice">الجدول محفوظ للقراءة لأن الدفعة مؤرشفة.</p>}
     {sessions.length ? <div className="training-session-list">{sessions.map((session, index) => <article className="training-session-row" key={session.id}><div className="training-session-number" aria-hidden="true">{(index + 1).toLocaleString('ar-SA-u-nu-latn')}</div><div className="training-session-body"><div className="training-section-heading"><h3>{session.title}</h3>{!session.active && <span className="training-status training-status-archived">ملغاة</span>}</div><p>{makkahDate(session.starts_at)}</p><p className="hint">إلى {makkahDate(session.ends_at)}</p>{!archived && <div className="ui-card-actions">{!session.active && <RestoreButton entity="session" id={session.id} version={session.version} size="sm" />}<RemovalButton entity="session" id={session.id} variant="ghost" size="sm" /></div>}{!archived && <details className="training-edit"><summary>تعديل الجلسة</summary><SessionForm item={session} offering={offering} sessions={sessions} crossTrainerSessions={crossTrainerSessions} /></details>}{descriptions[session.id] && <p className="training-preserve">{descriptions[session.id]}</p>}{!archived && <SessionDescription sessionId={session.id} offeringId={offering.id} value={descriptions[session.id] ?? ''} />}</div></article>)}</div> : <div className="training-quiet-empty"><h3>أضف أول جلسة</h3><p>اكتب عنوانها وحدّد موعدها داخل فترة الدفعة.</p></div>}

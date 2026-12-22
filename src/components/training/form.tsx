@@ -165,8 +165,10 @@ export function describedBy(field: ReturnType<typeof useField>, hint?: string) {
 }
 
 /** One labelling rule for every form: required = red *, optional = «(اختياري)», nothing on read-only fields. */
-export function FieldMark({ required, readOnly = false }: { required: boolean; readOnly?: boolean }) {
+export function FieldMark({ required, readOnly = false, publishRequired = false }: { required: boolean; readOnly?: boolean; publishRequired?: boolean }) {
   if (readOnly) return null;
+  // A field a draft may leave empty but the published page needs is neither «optional» nor a plain required field: say exactly that.
+  if (!required && publishRequired) return <span className="training-publish-required"> (مطلوب قبل النشر)</span>;
   return required
     ? <><span className="training-required" aria-hidden="true"> *</span><span className="training-sr-only"> (إلزامي)</span></>
     : <span className="training-optional"> (اختياري)</span>;
@@ -180,20 +182,20 @@ export function HiddenField({ name, value }: { name: string; value: string | num
   return <input type="hidden" name={name} value={name === 'expected_version' && form?.version !== undefined ? form.version : value} />;
 }
 
-export function TextField({ name, label, hint, multiline = false, wide = false, ...inputProps }: {
-  name: string; label: string; hint?: string; multiline?: boolean; wide?: boolean; required?: boolean; minLength?: number; maxLength?: number; type?: string;
+export function TextField({ name, label, hint, multiline = false, wide = false, publishRequired = false, ...inputProps }: {
+  name: string; label: string; hint?: string; multiline?: boolean; wide?: boolean; publishRequired?: boolean; required?: boolean; minLength?: number; maxLength?: number; type?: string;
   min?: string | number; max?: string | number; step?: string | number; placeholder?: string; dir?: 'ltr' | 'rtl' | 'auto'; pattern?: string; inputMode?: 'text' | 'decimal' | 'numeric' | 'url'; readOnly?: boolean; autoFocus?: boolean;
 }) {
   const field = useField(name);
   const common = { id: field.id, name, value: field.value, onBlur: field.blur, 'aria-invalid': field.error ? true : undefined, 'aria-describedby': describedBy(field, hint) };
-  return <div className={`training-field${wide ? ' training-field-wide' : ''}`}><label htmlFor={field.id}>{label}<FieldMark required={Boolean(field.bounds.required ?? inputProps.required)} readOnly={inputProps.readOnly} /></label>
+  return <div className={`training-field${wide ? ' training-field-wide' : ''}`}><label htmlFor={field.id}>{label}<FieldMark required={Boolean(field.bounds.required ?? inputProps.required)} readOnly={inputProps.readOnly} publishRequired={publishRequired} /></label>
     {multiline ? <textarea {...common} required={field.bounds.required ?? inputProps.required} minLength={inputProps.minLength} maxLength={inputProps.maxLength} placeholder={inputProps.placeholder} dir={inputProps.dir} readOnly={inputProps.readOnly} autoFocus={inputProps.autoFocus} onChange={(event) => field.set(event.target.value)} rows={4} />
       : <input {...common} {...inputProps} {...field.bounds} onChange={(event) => field.set(event.target.value)} />}
     <FieldMessages field={field} hint={hint} />
   </div>;
 }
 
-export function SelectField({ name, label, children, hint, required = false, wide = false, disabled = false }: { name: string; label: string; children: React.ReactNode; hint?: string; required?: boolean; wide?: boolean; disabled?: boolean }) {
+export function SelectField({ name, label, children, hint, required = false, wide = false, disabled = false, publishRequired = false }: { name: string; label: string; children: React.ReactNode; hint?: string; required?: boolean; wide?: boolean; disabled?: boolean; publishRequired?: boolean }) {
   const field = useField(name);
-  return <div className={`training-field${wide ? ' training-field-wide' : ''}`}><label htmlFor={field.id}>{label}<FieldMark required={Boolean(field.bounds.required ?? required)} readOnly={disabled} /></label><select id={field.id} name={name} value={field.value} onChange={(event) => field.set(event.target.value)} onBlur={field.blur} required={field.bounds.required ?? required} disabled={disabled} aria-invalid={field.error ? true : undefined} aria-describedby={describedBy(field, hint)}>{children}</select>{disabled && <input type="hidden" name={name} value={field.value} />}<FieldMessages field={field} hint={hint} /></div>;
+  return <div className={`training-field${wide ? ' training-field-wide' : ''}`}><label htmlFor={field.id}>{label}<FieldMark required={Boolean(field.bounds.required ?? required)} readOnly={disabled} publishRequired={publishRequired} /></label><select id={field.id} name={name} value={field.value} onChange={(event) => field.set(event.target.value)} onBlur={field.blur} required={field.bounds.required ?? required} disabled={disabled} aria-invalid={field.error ? true : undefined} aria-describedby={describedBy(field, hint)}>{children}</select>{disabled && <input type="hidden" name={name} value={field.value} />}<FieldMessages field={field} hint={hint} /></div>;
 }
