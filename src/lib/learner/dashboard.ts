@@ -58,7 +58,7 @@ export function dayAndTime(value: string) {
 export function continueHref(card: CardData): { href: string; label: string } | null {
   const task = card.continue;
   if (task?.kind === 'assignment') return { href: `/my-courses/${card.offering_id}/assignments/${task.id}`, label: task.title };
-  if (task?.kind === 'assessment') return { href: `/my-courses/${card.offering_id}/learn`, label: task.title };
+  if (task?.kind === 'assessment') return { href: `/my-courses/${card.offering_id}?tab=activities`, label: task.title };
   if (card.next_session) return { href: `/my-courses/${card.offering_id}`, label: card.next_session.title };
   return null;
 }
