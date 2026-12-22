@@ -1,0 +1,40 @@
+# Availability check for the live site. A failed run emails the account that last changed the schedule.
+# The pages answer 200 even when the database is unreachable, so the catalog is also checked for its two failure messages.
+# Skipped while the repository is private: scheduled runs would use up the monthly Actions minutes.
+name: Uptime check
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Live site answers
+    if: ${{ github.event.repository.private != true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Public pages and course catalog
+        env:
+          # Set the SITE_URL repository variable when the site moves to its own domain.
+          SITE_URL: ${{ vars.SITE_URL || 'https://raz-platform-dev.vercel.app' }}
+        run: |
+          set -u
+          page=$(mktemp)
+          failed=0
+          for path in / /courses /verify; do
+            code=$(curl -sS -L -o "$page" -w '%{http_code}' --max-time 30 --retry 2 --retry-delay 20 --retry-all-errors "$SITE_URL$path") || code=000
+            if [ "$code" != "200" ]; then
+              echo "::error::$path returned $code"
+              failed=1
+            elif grep -q -e 'تعذر تحميل الدورات' -e 'خدمة عرض الدورات لم تُفعّل بعد' "$page"; then
+              echo "::error::$path loaded, but the course catalog could not be read from the database"
+              failed=1
+            else
+              echo "$path 200"
+            fi
+          done
+          exit $failed
