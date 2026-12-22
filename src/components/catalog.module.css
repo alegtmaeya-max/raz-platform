@@ -39,3 +39,7 @@
 .chips a{display:inline-flex;align-items:center;min-height:32px;padding-inline:.6rem;border-radius:2rem;color:var(--teal);font-weight:600}
 .soon{margin-block-start:2.5rem}.soon>h2{margin-block-end:.4rem}.soon>p{margin-block-end:1.25rem}
 @media(max-width:600px){.chips{padding:0 1rem 1rem}}
+.sessionNote{margin-block-start:.25rem;color:var(--text-2);font-size:.9375rem}
+.faq{display:grid;gap:.5rem}.faqItem{border:1px solid var(--line);border-radius:12px;padding:.25rem 1rem}
+.faqItem summary{cursor:pointer;font-weight:600;color:var(--deep);padding-block:.6rem;min-height:44px;display:flex;align-items:center}
+.faqItem[open]{background:#f8fbfc}.faqItem p{padding-block:.25rem .85rem}

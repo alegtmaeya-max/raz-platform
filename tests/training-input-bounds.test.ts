@@ -23,7 +23,7 @@ async function save(db: PGlite, entity: string, payload: Record<string, unknown>
 
 async function snapshot(db: PGlite) {
   return (await db.query<{ value: unknown }>(`select jsonb_build_object(
-    'courses',(select jsonb_agg((to_jsonb(c) - 'cover_path') order by id) from public.courses c),
+    'courses',(select jsonb_agg((to_jsonb(c) - 'cover_path' - 'faq') order by id) from public.courses c),
     'offerings',(select jsonb_agg(to_jsonb(o) order by id) from public.offerings o),
     'sessions',(select jsonb_agg(to_jsonb(s) order by id) from private.training_sessions s),
     'terms',(select jsonb_agg(to_jsonb(t) order by id) from private.offering_terms_versions t)
