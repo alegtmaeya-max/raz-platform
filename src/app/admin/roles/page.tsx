@@ -8,6 +8,8 @@ import { DataTable, NameCell, RowLink, type Column } from '@/components/ui/data-
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageHeader } from '@/components/ui/page-header';
 import { RowActions } from '@/components/ui/row-actions';
+import { SectionTabs } from '@/components/ui/section-tabs';
+import { teamLinks } from '@/lib/access/navigation';
 export const metadata = { title: 'الأدوار والصلاحيات' };
 type Role = Awaited<ReturnType<typeof readRoles>>['roles'][number];
 
@@ -24,6 +26,7 @@ export default async function RolesPage() {
   return <>
     <PageHeader title="الأدوار والصلاحيات" total={roles.length} action={<ButtonLink href="/admin/roles/new">دور جديد</ButtonLink>}
       description={<>تُمنح الأدوار للأشخاص من صفحة <Link href="/admin/accounts">الفريق والصلاحيات</Link>.</>} />
+    <SectionTabs label="الفريق والأدوار" tabs={teamLinks(context)} current="/admin/roles" />
     {!context.mfa_recent && <div className="notice workspace-note"><p>سجّل الدخول مجددًا قبل تعديل دور.</p><Link href="/staff/access">تسجيل الدخول</Link></div>}
     <DataTable caption="الأدوار وعدد أعضاء كل دور" columns={columns} rows={roles} rowKey={r => r.name}
       empty={<EmptyState text="لا توجد أدوار بعد." action={<ButtonLink href="/admin/roles/new">دور جديد</ButtonLink>} />} />

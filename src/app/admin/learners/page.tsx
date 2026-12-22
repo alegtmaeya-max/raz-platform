@@ -1,4 +1,7 @@
 import { requireStaff } from '@/lib/access/server';
+import { learnerViewLinks } from '@/lib/access/navigation';
+import { productModulesEnabled } from '@/lib/product/config';
+import { SectionTabs } from '@/components/ui/section-tabs';
 import { makkahDate } from '@/components/training/display';
 import { ENROLLMENT_STATUS_OPTIONS, LEARNER_EXPORT_CAP, LEARNER_PAGE_SIZE, learnerHref, parseLearnerSearch, staffRolesLabel } from '@/lib/learners/input';
 import { formatNumber } from '@/lib/format/plural';
@@ -15,7 +18,7 @@ type Row = { staff_roles: string[]; user_id: string; sort_name: string; full_nam
 type Result = { learners: Row[]; total: number; has_more: boolean; next: { name: string; id: string } | null; options: { courses: Array<{ id: string; title: string }>; offerings: Array<{ id: string; course_id: string; title: string; starts_at: string }> } };
 
 export default async function LearnersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { db } = await requireStaff('registrations.manage');
+  const { db, context } = await requireStaff('registrations.manage');
   const search = parseLearnerSearch(await searchParams);
   const { data, error } = await db.rpc('learners_list', { search_text: search.q, course_filter: search.course || null, offering_filter: search.offering || null,
     status_filter: search.status, cursor_name: search.cursor?.name ?? null, cursor_id: search.cursor?.id ?? null, page_size: LEARNER_PAGE_SIZE });
@@ -41,6 +44,7 @@ export default async function LearnersPage({ searchParams }: { searchParams: Pro
   return <>
     <PageHeader title="المتدربون" total={result.total} description="كل حسابات المتدربين، ومعهم أي عضو في الفريق مسجَّل في دورة. افتح المتدرب لترى كل ما يخصه."
       action={<ButtonLink variant="secondary" href={learnerHref(reset, '/admin/learners/export')}>تصدير CSV</ButtonLink>} />
+    <SectionTabs label="المتدربون" tabs={learnerViewLinks(context, productModulesEnabled())} current="/admin/learners" />
     {result.total > LEARNER_EXPORT_CAP && <p className="hint" role="note">القائمة تضم {formatNumber(result.total)} حسابًا، والتصدير يتوقف عند {formatNumber(LEARNER_EXPORT_CAP)} صف؛ ضيّق التصفية ليشمل التصدير كل ما تحتاجه.</p>}
     <FilterBar action="/admin/learners"
       search={{ name: 'q', label: 'الاسم أو البريد أو الجوال', value: search.q, placeholder: 'ابحث عن متدرب' }}

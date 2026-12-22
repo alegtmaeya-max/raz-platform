@@ -11,6 +11,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { FilterBar } from '@/components/ui/filter-bar';
 import { PageHeader } from '@/components/ui/page-header';
 import { RowActions } from '@/components/ui/row-actions';
+import { SectionTabs } from '@/components/ui/section-tabs';
+import { teamLinks } from '@/lib/access/navigation';
 import '@/components/users/user-admin.css';
 export const metadata = { title: 'المستخدمون' };
 export const dynamic = 'force-dynamic';
@@ -48,6 +50,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
       action={<>{search.kind === 'trainee' && <ButtonLink variant="secondary" href={userSearchHref({ q: search.q, status: search.status }, '/admin/users/export')}>تصدير المتدربين CSV</ButtonLink>}
         {canManage && <ButtonLink href="/admin/users/new">إنشاء حساب</ButtonLink>}</>} />
     <nav className="user-tabs" aria-label="نوع الحساب">{KINDS.map(([kind, label]) => <Link key={kind} prefetch={false} href={link({ kind })} aria-current={search.kind === kind ? 'page' : undefined}>{label}</Link>)}</nav>
+    <SectionTabs label="الفريق والأدوار" tabs={teamLinks(context)} current="/admin/users" />
     <FilterBar action="/admin/users" clearHref={link({ q: '', role: '', status: 'all' })} hidden={{ kind: search.kind === 'all' ? undefined : search.kind }}
       search={{ name: 'q', label: 'الاسم أو البريد أو الجوال', value: search.q, placeholder: 'ابحث عن مستخدم' }}
       primary={[

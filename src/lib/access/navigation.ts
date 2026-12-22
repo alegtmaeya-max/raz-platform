@@ -46,6 +46,22 @@ export function settingsLinks(context: NavContext, product: boolean): SettingsHu
   ];
 }
 
+/** The two pages of «الفريق والأدوار»: who has an account and what each role may do. Tabs on both pages; each keeps its own permission. */
+export function teamLinks(context: NavContext): HubLink[] {
+  const can = (key: Permission) => hasPermission(context, key);
+  return [
+    ...(can('users.view') ? [{ href: '/admin/users', label: 'الفريق والحسابات' }] : []),
+    ...(can('roles.manage') ? [{ href: '/admin/roles', label: 'الأدوار والصلاحيات' }] : []),
+  ];
+}
+
+/** The learners list and its progress report are two views of the same people: tabs on the list link to both. Same permission as the list. */
+export function learnerViewLinks(context: NavContext, product: boolean): HubLink[] {
+  return hasPermission(context, 'registrations.manage') && product
+    ? [{ href: '/admin/learners', label: 'قائمة المتدربين' }, { href: '/admin/reports/learners', label: 'تقرير التقدّم' }]
+    : [];
+}
+
 /** Where /admin/reports goes: the first tab this person may open, or null when they may open none. */
 export function firstReportHref(context: NavContext, product: boolean): string | null {
   return reportLinks(context, product)[0]?.href ?? null;
