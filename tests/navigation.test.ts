@@ -115,3 +115,13 @@ test('the settings hub lists only what the person may open, and the sidebar entr
   assert.equal(entry(ctx(['support'],['support.reply'])),false);
   assert.equal(entry(ctx(['trainer'],['trainer.portal'])),false);
 });
+
+test('«اليوم» is the first entry and «الدورات» lists its own pages, so training pages need no second menu bar',()=>{
+  const admin=staffNavLinks(ctx(['system_admin']),true,1);
+  assert.deepEqual(admin[0],{href:'/admin',label:'اليوم',icon:'home'});
+  const training=admin.find((item)=>item.href==='/admin/training');
+  assert.deepEqual(training?.children?.map((child)=>child.href),['/admin/training','/admin/training/courses','/admin/training/trainers','/admin/training/categories']);
+  assert.ok(training?.children?.find((child)=>child.href==='/admin/training/courses')?.also?.some((page)=>page.href==='/admin/training/offerings'));
+  // the pages list and the profile page list stay equal: children are not separate entries
+  assert.ok(!hrefs(availablePages({...ctx(['system_admin']),staff_verified:true},true,1)).includes('/admin/training/trainers'));
+});
