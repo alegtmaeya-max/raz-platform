@@ -47,7 +47,7 @@ const card = (patch: Partial<CardData> = {}, cert: Partial<CardData['certificate
 
 test('«تابع» leads to the first undone activity, else the next session, else nowhere', () => {
   assert.equal(continueHref(card({ continue: { kind: 'assignment', id: 'a1', title: 'واجب', due_at: '2026-12-25T00:00:00Z' } }))!.href, '/my-courses/o/assignments/a1');
-  assert.equal(continueHref(card({ continue: { kind: 'assessment', id: 'q1', title: 'اختبار', due_at: '2026-12-25T00:00:00Z' } }))!.href, '/my-courses/o/learn');
+  assert.equal(continueHref(card({ continue: { kind: 'assessment', id: 'q1', title: 'اختبار', due_at: '2026-12-25T00:00:00Z' } }))!.href, '/my-courses/o?tab=activities');
   assert.equal(continueHref(card({ next_session: { id: 's', title: 'جلسة', starts_at: '2026-12-21T00:00:00Z', ends_at: '2026-12-21T01:00:00Z' } }))!.href, '/my-courses/o');
   assert.equal(continueHref(card()), null);
 });

@@ -8,7 +8,7 @@ import type { ProductResult } from './types';
 const text = (form: FormData, name: string) => typeof form.get(name)==='string'?String(form.get(name)).trim():'';
 const unavailable = (): ProductResult => ({error:'تعذر تنفيذ الطلب. تحقق من الصلاحية والبيانات وفترة الإتاحة وحد المحاولات.'});
 function refresh(offering: string) {
-  revalidatePath(`/my-courses/${offering}/learn`);
+  revalidatePath(`/my-courses/${offering}`);
   revalidatePath(`/admin/operations/${offering}`);revalidatePath(`/admin/training/offerings/${offering}`);
   revalidatePath(`/trainer/learning/${offering}`);
 }
