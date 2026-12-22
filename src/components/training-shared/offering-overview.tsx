@@ -1,10 +1,12 @@
+import type { ReactNode } from 'react';
 import type { OfferingContext } from '@/lib/training/types';
 import { STATUS_LABELS } from '@/lib/training/types';
 import { formatDateTime, westernDigits } from '@/lib/format/locale';
 const dates = { format: formatDateTime };
-export function OfferingOverview({ value }: { value: OfferingContext }) {
+export function OfferingOverview({ value, tabs }: { value: OfferingContext; tabs?: ReactNode }) {
   const { course, offering, sessions, trainers, enrollment, terms } = value;
   return <><div className="page-heading"><span className="eyebrow">{enrollment ? 'دورتي التدريبية' : 'الدفعة المسندة إليك'}</span><h1>{course.title}</h1><p>{course.summary}</p></div>
+    {tabs}
     <div className="detail-grid"><section className="panel"><h2>تفاصيل الدفعة</h2><p>{STATUS_LABELS[offering.status]}</p><p>البداية: {dates.format(new Date(offering.starts_at))}</p><p>النهاية: {dates.format(new Date(offering.ends_at))}</p><p className="hint">جميع المواعيد بتوقيت مكة المكرمة</p><p>{offering.delivery_mode === 'online' ? 'تدريب عن بُعد' : 'تدريب حضوري'}{offering.delivery_mode === 'in_person' && offering.location && ` — ${offering.location}`}</p>
       {trainers.length > 0 && <><h3>فريق التدريب</h3><ul>{trainers.map(t => <li key={t.id}>{t.display_name}{t.specialty ? ` — ${t.specialty}` : ''}</li>)}</ul></>}
       {offering.status === 'archived' && enrollment && <p className="notice">هذه الدفعة مؤرشفة. يبقى سجل تسجيلك وتفاصيله متاحًا لك.</p>}

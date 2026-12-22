@@ -47,7 +47,7 @@ export async function AssignmentPage({offering,assignment,portal,before,submissi
   const submissionFiles=new Map<string,Awaited<ReturnType<typeof listFiles>>>();
   if(portal==='learner')for(const s of detail.submissions)submissionFiles.set(s.id,await listFiles(db,'submission',s.id));
   const selectedFiles=selected?await listFiles(db,'submission',selected.id):[];
-  return <div className="product-shell"><Link href={portal==='learner'?`${root}/learn`:root}>العودة إلى مساحة التعلم</Link><h1>{a.title}</h1>
+  return <div className="product-shell"><Link href={portal==='learner'?`${root}?tab=activities`:root}>العودة إلى مساحة التعلم</Link><h1>{a.title}</h1>
     <section className="panel"><h2>تعليمات الواجب</h2><p className="product-text">{a.instructions}</p>
       {portal==='learner'&&a.instructions_edited_at&&<p className="product-edited" role="note">عُدّلت التعليمات في {formatMakkahDate(a.instructions_edited_at,true)}. اقرأها مجددًا قبل التسليم.</p>}
       <dl className="product-facts"><div><dt>بداية الإتاحة</dt><dd>{formatMakkahDate(a.available_from,true)}</dd></div><div><dt>آخر موعد للتسليم</dt><dd>{formatMakkahDate(a.due_at,true)}</dd></div><div><dt>الدرجة الكاملة</dt><dd>{numberAr(a.max_score)}</dd></div><div><dt>درجة الاجتياز</dt><dd>{numberAr(a.pass_score)}</dd></div><div><dt>الحد الأقصى لنسخ التسليم</dt><dd>{numberAr(a.max_submissions)}</dd></div></dl><p className="hint">جميع المواعيد بتوقيت مكة. النتيجة تخص هذا الواجب ولا تعني إصدار شهادة.</p>{!a.is_open&&<p role="status">استقبال التسليمات مغلق.</p>}{detail.can_edit&&a.is_open&&<ActivityClose kind="assignment" id={assignment} offering={offering}/>}

@@ -55,7 +55,7 @@ export async function captureScreenshots({ appOrigin, pageFor, course, offering,
     ['lifecycle', '06-my-courses', '/my-courses'],
     ['lifecycle', '06b-account', '/account'],
     ['lifecycle', '07-enroll-done', `/enroll/${offering.id}`],
-    ['lifecycle', '08-learn', `/my-courses/${offering.id}/learn`],
+    ['lifecycle', '08-learn', `/my-courses/${offering.id}?tab=content`],
     ['lifecycle', '09-help', '/help'],
     ['training', '10-admin-home', '/admin'],
     // Package 11د: the home with every block (administrator) and with only the trainer's own blocks.

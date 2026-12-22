@@ -42,7 +42,7 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     await reviewer.getByText('أنت مدرب هذه الدفعة ولا يمكنك التسجيل فيها كمتدرب.', { exact: false }).first().waitFor();
     assert.equal(await reviewer.getByRole('button', { name: 'تأكيد التسجيل المجاني', exact: true }).count(), 0);
   });
-  const learn = `/my-courses/${offering.id}/learn`;
+  const learn = `/my-courses/${offering.id}?tab=activities`;
   const operations = `/admin/operations/${offering.id}`;
   const answer = 'إجابة تجريبية محفوظة ثم مقدمة للمراجعة.';
   let assignment;
@@ -277,6 +277,23 @@ export async function checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eve
     assert.match(body, /BEGIN:VEVENT/); assert.equal(/zoom\.us|meet\.google|teams\./i.test(body), false);
     const denied = await pageFor('unassigned');
     try { assert.ok([401, 403, 404].includes((await denied.request.get(`${appOrigin}/my-courses/${offering.id}/calendar`)).status())); } finally { await denied.close(); }
+  });
+  // Package 12a-2: the course page is one page with four sections; the old «مساحة التعلم» address lands on the content section.
+  await caseOf('product-learner-course-page-tabs', async () => {
+    await learner.goto(`${appOrigin}/my-courses/${offering.id}`);
+    const tabs = learner.getByRole('navigation', { name: 'أقسام الدورة' });
+    await tabs.waitFor();
+    assert.deepEqual(await tabs.getByRole('link').allInnerTexts(), ['الجلسات', 'المحتوى', 'الأنشطة', 'الشهادة']);
+    assert.equal(await tabs.getByRole('link', { name: 'الجلسات', exact: true }).getAttribute('aria-current'), 'page');
+    await tabs.getByRole('link', { name: 'الشهادة', exact: true }).click();
+    await learner.getByRole('heading', { level: 3, name: /ما تبقّى لشهادتك/ }).waitFor();
+    assert.equal(await learner.getByRole('navigation', { name: 'أقسام الدورة' }).getByRole('link', { name: 'الشهادة', exact: true }).getAttribute('aria-current'), 'page');
+    await learner.getByRole('navigation', { name: 'أقسام الدورة' }).getByRole('link', { name: 'الأنشطة', exact: true }).click();
+    await learner.getByRole('heading', { name: 'الواجبات', exact: true }).waitFor();
+    await learner.goto(`${appOrigin}/my-courses/${offering.id}/learn`);
+    await learner.waitForURL(`**/my-courses/${offering.id}?tab=content`);
+    await learner.goto(`${appOrigin}/my-courses/${offering.id}?tab=nonsense`);
+    assert.equal(await learner.getByRole('navigation', { name: 'أقسام الدورة' }).getByRole('link', { name: 'الجلسات', exact: true }).getAttribute('aria-current'), 'page', 'unknown tab falls back to sessions');
   });
   // Package 11د: the staff home reads one workspace_metrics() call: nine number cards, a 12-week chart with a table behind it,
   // attention grouped by type, one schedule section; the two old stat cards and the recent-actions list are gone.
