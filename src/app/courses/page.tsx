@@ -4,7 +4,13 @@ import { readMyInterests } from '@/lib/learner/interest';
 import { CatalogResults } from '@/components/catalog-results';
 import { CourseFilters } from '@/components/catalog-filters';
 import { readBrowseQuery } from '@/lib/catalog-browse';
-export const metadata = { title: 'الدورات' };
+import { loadOrganization } from '@/lib/organization';
+import { shareMetadata } from '@/lib/seo';
+// Filters and pages of the catalog share one canonical address.
+export async function generateMetadata() {
+  const { name } = await loadOrganization();
+  return { title: 'الدورات', ...shareMetadata({ title: 'الدورات', description: `تصفّح دورات ${name} ومواعيدها وسجّل في ما يناسبك.`, path: '/courses', siteName: name }) };
+}
 export const dynamic = 'force-dynamic';
 export default async function Courses({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
