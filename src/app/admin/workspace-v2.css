@@ -239,3 +239,12 @@ main.workspace .training-form-grid{gap:20px 24px}
   main.workspace .training-form>.training-form-section>header{margin:0}
   main.workspace .training-form>.training-form-section:first-of-type{padding-block-start:0}
 }
+
+/* Touch: every control is at least 44px on phones and touch screens (kept after the desktop sizes above so it wins). */
+@media(max-width:900px),(pointer:coarse){
+  main.workspace .button.compact,main.workspace .ui-sort,main.workspace .home-group-toggle,main.workspace .workspace-quick-search input,main.workspace .workspace-navigation-account .button{min-height:44px}
+  main.workspace .home-group-toggle{display:inline-flex;align-items:center}
+  main.workspace .workspace-quick-search input{block-size:44px}
+  main.workspace .workspace-navigation .workspace-navigation-menu a,main.workspace .workspace-navigation .workspace-navigation-menu .workspace-navigation-children a{min-height:44px}
+  main.workspace .ui-row-more>summary{width:44px;height:44px}
+}
