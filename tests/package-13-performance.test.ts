@@ -31,7 +31,7 @@ async function snapshot(db: PGlite) {
 test('launch-scale rewrites keep their results: attendance_rows, certificate_eligibility, completion_window, staff_attention', async () => {
   let before: Awaited<ReturnType<typeof snapshot>> | null = null;
   const db = await createDatabase({ beforeMigration: async (d, file) => {
-    if (!file.startsWith('20261222100000')) return;
+    if (!file.startsWith('20261222090000')) return;
     await d.query("insert into auth.users(id,email,email_confirmed_at) values($1,'admin@example.test',now())", [ADMIN]);
     await d.query("insert into auth.sessions(id,user_id,aal) values('30000000-0000-4000-8000-000000000001',$1,'aal2')", [ADMIN]);
     await d.query('select private.bootstrap_first_admin($1,$2)', [ADMIN, 'Scale fixture admin']);

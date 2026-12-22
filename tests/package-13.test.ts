@@ -12,7 +12,7 @@ const EASTERN = /[\u0660-\u0669\u066A\u066B\u06F0-\u06F9]/;
 test('completion_terms_text: the replaced body is the one live on dev (md5 proof), and the migration rewrites no stored terms', async () => {
   let before: { md5: string; text: string; terms: string } | null = null;
   const db = await createDatabase({ beforeMigration: async (d, file) => {
-    if (!file.startsWith('20261222100000')) return;
+    if (!file.startsWith('20261222090000')) return;
     const row = (await d.query<{ md5: string; text: string }>(
       "select md5(prosrc) as md5, private.completion_terms_text(8000) as text from pg_proc where oid='private.completion_terms_text(integer)'::regprocedure")).rows[0];
     const terms = (await d.query<{ h: string | null }>('select md5(coalesce(string_agg(id::text||terms::text, \'|\' order by id), \'\')) as h from private.offering_terms_versions')).rows[0].h ?? '';
