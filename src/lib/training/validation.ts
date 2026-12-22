@@ -1,4 +1,5 @@
 import type { TrainingEntity } from './types';
+import { meetingLinkAllowed } from '@/lib/product/meeting-links';
 import { offeringDateErrors, formatInstantArabic, instantToLocal, pastTimeNote } from './schedule-rules';
 
 export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -89,10 +90,14 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
     const id = uuid(form, 'id', true);
     if ((id && expected_version === 0) || (!id && expected_version !== 0)) throw new Error('حدّث الصفحة لتحميل إصدار السجل الحالي.');
     const payload: Record<string, unknown> = id ? { id } : {};
+    let meetingLink: string | null = null, newTrainer: string | null = null;
     if (entity === 'category') Object.assign(payload, { name: bounded(form, 'name', 2, 120), slug: slug(form, 'category', !id), description: bounded(form, 'description', 0, 2000), active: boolean(form, 'active') });
     if (entity === 'trainer') Object.assign(payload, { display_name: bounded(form, 'display_name', 2, 160), bio: bounded(form, 'bio', 0, 4000), specialty: bounded(form, 'specialty', 0, 300), user_id: uuid(form, 'user_id', true), active: boolean(form, 'active') });
     if (entity === 'course') {
       const outcomes = bounded(form, 'outcomes', 0, 10000).split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      if (!outcomes.length) throw new Error('أضف مخرج تعلّم واحدًا على الأقل.');
+      if (!stringValue(form, 'audience')) throw new Error('حدد الفئة المستهدفة للدورة.');
+      if (!uuid(form, 'category_id', true)) throw new Error('اختر تصنيفًا للدورة.');
       if (outcomes.length > 30 || outcomes.some(x => x.length > 500)) throw new Error('أدخل حتى 30 مخرجًا، بحد أقصى 500 حرف لكل مخرج.');
       Object.assign(payload, { slug: slug(form, 'course', !id), title: bounded(form, 'title', 3, 180), summary: bounded(form, 'summary', 10, 2000), outcomes, audience: bounded(form, 'audience', 0, 2000), prerequisites: bounded(form, 'prerequisites', 0, 2000), category_id: uuid(form, 'category_id', true) });
     }
@@ -107,6 +112,13 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
       if (price_halalas === null || attendance_threshold_bps === null) throw new Error('أدخل سعرًا غير سالب ونسبة حضور من 0 إلى 100، بمنزلتين عشريتين كحد أقصى.');
       const delivery_mode = stringValue(form, 'delivery_mode');
       if (!['online', 'in_person'].includes(delivery_mode)) throw new Error('اختر طريقة تقديم الدورة.');
+      // In person needs a place, online needs one meeting link; the field that does not apply is dropped, never kept as stale data.
+      const location = delivery_mode === 'in_person' ? bounded(form, 'location', 0, 500) : '';
+      if (delivery_mode === 'in_person' && !location) throw new Error('أدخل مقر التدريب الحضوري: اسم المدينة أو القاعة.');
+      meetingLink = delivery_mode === 'online' ? bounded(form, 'meeting_url', 0, 500) : '';
+      if (delivery_mode === 'online' && !meetingLink) throw new Error('أدخل رابط اجتماع الدفعة. تُستخدم الروابط من Zoom أو Teams أو Google Meet.');
+      if (meetingLink && !meetingLinkAllowed(meetingLink)) throw new Error('رابط الاجتماع غير مقبول. استخدم رابط https من Zoom أو Microsoft Teams أو Google Meet.');
+      if (!id) newTrainer = uuid(form, 'trainer_id', true) || null;
       // «Open when saved» (new offerings only) and «close when the batch starts» are decided here, on the server, so a stale or hand-built form cannot leave the closing date behind the start.
       const openNow = !id && stringValue(form, 'open_now') === 'true', closeAtStart = stringValue(form, 'close_at_start') === 'true';
       const registration_opens_at = openNow || (!id && !stringValue(form, 'registration_opens_at')) ? new Date(Math.floor(now.getTime() / 60000) * 60000).toISOString() : date(form, 'registration_opens_at', Boolean(id));
@@ -117,12 +129,14 @@ export function parseTrainingChange(form: FormData, kind: 'save' | 'transition' 
       const windowErrors = offeringDateErrors({ starts: Date.parse(String(payload.starts_at)), opens: Date.parse(registration_opens_at), closes: Date.parse(registration_closes_at) });
       const windowMessage = windowErrors.registration_opens_at ?? windowErrors.registration_closes_at;
       if (windowMessage) throw new Error(windowMessage);
-      Object.assign(payload, { course_id: uuid(form, 'course_id'), registration_opens_at, registration_closes_at, delivery_mode, location: bounded(form, 'location', 0, 500), price_halalas, capacity: integer(form, 'capacity', 1, 2147483647), attendance_threshold_bps, completion_requirements: bounded(form, 'completion_requirements', 0, 4000) });
+      Object.assign(payload, { course_id: uuid(form, 'course_id'), registration_opens_at, registration_closes_at, delivery_mode, location, price_halalas, capacity: integer(form, 'capacity', 1, 2147483647), attendance_threshold_bps, completion_requirements: bounded(form, 'completion_requirements', 0, 4000) });
     }
     if (entity === 'session') Object.assign(payload, { offering_id: uuid(form, 'offering_id'), title: bounded(form, 'title', 2, 180), active: boolean(form, 'active') });
     // An offering whose start moved while the user chose «انقل الجلسات بنفس الفارق»: one call saves the offering and moves its sessions (one transaction).
     const shift = entity === 'offering' && id && stringValue(form, 'session_mode') === 'shift'
       && Date.parse(String(payload.starts_at)) !== Date.parse(stringValue(form, 'original_starts_at'));
-    return { params: { entity, payload, expected_version }, shiftParams: shift ? { payload, expected_version, shift_sessions: true } : undefined };
+    // A new offering is created in one call together with its link and trainer, so a failure leaves nothing half made.
+    const createParams = entity === 'offering' && !id ? { payload, link: meetingLink || null, target_trainer: newTrainer } : undefined;
+    return { params: { entity, payload, expected_version }, shiftParams: shift ? { payload, expected_version, shift_sessions: true } : undefined, createParams, meetingLink: entity === 'offering' && id ? meetingLink : null };
   } catch (error) { return { error: error instanceof Error ? error.message : 'راجع البيانات المدخلة.' }; }
 }

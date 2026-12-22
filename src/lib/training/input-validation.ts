@@ -1,4 +1,5 @@
 import type { TrainingAssignment, TrainingCategory, TrainingCourse, TrainingEntity, TrainingOffering, TrainingSession, TrainingStatus, TrainingTrainer, TrainerAccount } from './types';
+import { meetingLinkAllowed } from '@/lib/product/meeting-links';
 import { offeringDateErrors, formatInstantArabic, instantToLocal, pastTimeNote } from './schedule-rules';
 import { decimalHundredths, resolveMakkahInput, normalizeDigits, toMakkahInput, UUID_PATTERN } from './validation';
 
@@ -153,7 +154,6 @@ export function validateTrainingInput(values: Record<string, string>, context: T
     }
   }
   if (context.entity === 'course') {
-    const published = context.courseStatus === 'published';
     text('title', 'اسم الدورة', 3, 180);
     text('summary', 'وصف الدورة', 10, 2000);
     text('audience', 'الفئة المستهدفة', 0, 2000);
@@ -163,13 +163,13 @@ export function validateTrainingInput(values: Record<string, string>, context: T
     uuid('category_id', 'التصنيف');
     const category = context.categories?.find(item => item.id === value('category_id'));
     if (value('category_id') && context.categories && !category) error('category_id', 'التصنيف المحدد لم يعد متاحًا. اختر تصنيفًا من القائمة.');
-    if (!value('category_id') || category?.active === false) publishRequirement('category_id', 'اختر تصنيفًا مفعّلًا للدورة.', published);
-    if (!value('audience')) publishRequirement('audience', 'حدد الفئة المستهدفة.', published);
+    if (!value('category_id') || category?.active === false) error('category_id', 'اختر تصنيفًا مفعّلًا للدورة.');
+    if (!value('audience')) error('audience', 'حدد الفئة المستهدفة.');
     const outcomes = value('outcomes').split(/\r?\n/).map(item => item.trim()).filter(Boolean);
     if (outcomes.length > 30) error('outcomes', 'الحد الأقصى 30 مخرجًا؛ اكتب كل مخرج في سطر مستقل.');
     if (outcomes.some(item => item.length > 500)) error('outcomes', 'اختصر كل مخرج تعلّم إلى 500 حرف أو أقل.');
-    if (!outcomes.length) publishRequirement('outcomes', 'أضف مخرج تعلّم واحدًا على الأقل.', published);
-    for (const key of ['category_id', 'audience', 'outcomes']) required(key, published);
+    if (!outcomes.length) error('outcomes', 'أضف مخرج تعلّم واحدًا على الأقل.');
+    for (const key of ['category_id', 'audience', 'outcomes']) required(key);
   }
   if (context.entity === 'offering' || context.entity === 'session') {
     const starts = date('starts_at', 'تاريخ ووقت البداية');
@@ -248,9 +248,17 @@ export function validateTrainingInput(values: Record<string, string>, context: T
       if (!['online', 'in_person'].includes(value('delivery_mode'))) error('delivery_mode', 'اختر التدريب عن بُعد أو الحضوري.');
       text('location', 'مقر التدريب', 0, 500);
       text('completion_requirements', 'شروط إكمال الدورة', 0, 4000);
-      const published = offering?.status === 'published' || offering?.status === 'closed';
-      if (value('delivery_mode') === 'in_person' && !value('location')) publishRequirement('location', 'أدخل مقر التدريب الحضوري.', published);
-      required('location', published && value('delivery_mode') === 'in_person');
+      // In person needs a place and online needs a meeting link, from the first save: a draft without them cannot be published later by accident.
+      const inPerson = value('delivery_mode') === 'in_person', online = value('delivery_mode') === 'online';
+      required('location', inPerson);
+      if (inPerson && !value('location')) error('location', 'أدخل مقر التدريب الحضوري: اسم المدينة أو القاعة.');
+      required('meeting_url', online);
+      if (online) {
+        const link = value('meeting_url');
+        if (!link) error('meeting_url', 'أدخل رابط اجتماع الدفعة. تُستخدم الروابط من Zoom أو Teams أو Google Meet.');
+        else if (!meetingLinkAllowed(link)) error('meeting_url', 'الرابط غير مقبول. استخدم رابط https من Zoom أو Microsoft Teams أو Google Meet.');
+      }
+      uuid('trainer_id', 'المدرب');
     } else {
       text('title', 'عنوان الجلسة', 2, 180);
       boolean('active');

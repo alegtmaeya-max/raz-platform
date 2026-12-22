@@ -34,7 +34,7 @@ function offeringForm(overrides: Record<string, string> = {}) {
   const form = new FormData();
   Object.entries({
     entity: 'offering', expected_version: '0', course_id: '81817b32-4ebe-4a86-be94-c83980682337', starts_at: '2026-12-10T09:00', ends_at: '2026-12-10T13:00',
-    delivery_mode: 'online', location: '', price_sar: '0', capacity: '20', attendance_percent: '80', completion_requirements: '', ...overrides,
+    delivery_mode: 'online', location: '', meeting_url: 'https://zoom.us/j/123456789', price_sar: '0', capacity: '20', attendance_percent: '80', completion_requirements: '', ...overrides,
   }).forEach(([key, value]) => form.set(key, value));
   return form;
 }
@@ -57,7 +57,7 @@ test('a closing that has already passed is refused for a new offering, with the 
 });
 
 test('the form validation shows the same refusal and warning while typing, and derives the two dates when the boxes are on', () => {
-  const values = { starts_at: '2026-12-09T09:00', ends_at: '2026-12-09T12:00', registration_opens_at: '', registration_closes_at: '', open_now: 'true', close_at_start: 'true', delivery_mode: 'online', location: '', price_sar: '0', capacity: '20', attendance_percent: '80', completion_requirements: '' };
+  const values = { starts_at: '2026-12-09T09:00', ends_at: '2026-12-09T12:00', registration_opens_at: '', registration_closes_at: '', open_now: 'true', close_at_start: 'true', delivery_mode: 'online', location: '', meeting_url: 'https://zoom.us/j/123456789', price_sar: '0', capacity: '20', attendance_percent: '80', completion_requirements: '' };
   const result = validateTrainingInput(values, { entity: 'offering', creating: true }, now);
   assert.match(result.errors.starts_at ?? '', /هذا الوقت مضى \(اليوم 9:00 ص، قبل 5 ساعات\)\. التسجيل يُغلق عند بداية الدفعة/);
   const future = validateTrainingInput({ ...values, starts_at: '2026-12-10T09:00', ends_at: '2026-12-10T12:00' }, { entity: 'offering', creating: true }, now);

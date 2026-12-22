@@ -32,7 +32,7 @@ function trainingForm(fields: Record<string, string>) {
   return form;
 }
 test('Arabic course creation needs no manual URL or reason; editing never silently replaces a URL', () => {
-  const form = trainingForm({ entity: 'course', expected_version: '0', title: 'مهارات التدريب', summary: 'برنامج تطوير مهارات التدريب والتواصل', outcomes: '', audience: '', prerequisites: '', category_id: '' });
+  const form = trainingForm({ entity: 'course', expected_version: '0', title: 'مهارات التدريب', summary: 'برنامج تطوير مهارات التدريب والتواصل', outcomes: 'مهارة التدريب', audience: 'المدربون الجدد', prerequisites: '', category_id: '00000000-0000-4000-8000-0000000000c1' });
   const result = parseTrainingChange(form, 'save');
   assert.ok(result.params?.payload, result.error ?? 'Course parsing failed');
   assert.match(String(result.params.payload.slug), /^course-[a-f0-9]{16}$/);
@@ -45,7 +45,7 @@ test('Arabic course creation needs no manual URL or reason; editing never silent
   assert.equal(edit.params.payload.slug, 'existing-course');
 });
 test('registration defaults apply only on creation and never erase existing edited windows', () => {
-  const form = trainingForm({ entity: 'offering', expected_version: '0', course_id: '00000000-0000-4000-8000-000000000001', starts_at: '2060-10-01T09:00', ends_at: '2060-10-01T13:00', delivery_mode: 'online', location: '', price_sar: '0', capacity: '20', attendance_percent: '80', completion_requirements: '' });
+  const form = trainingForm({ entity: 'offering', expected_version: '0', course_id: '00000000-0000-4000-8000-000000000001', starts_at: '2060-10-01T09:00', ends_at: '2060-10-01T13:00', delivery_mode: 'online', location: '', meeting_url: 'https://zoom.us/j/123456789', price_sar: '0', capacity: '20', attendance_percent: '80', completion_requirements: '' });
   const now = new Date('2060-09-01T10:15:47Z');
   const created = parseTrainingChange(form, 'save', now);
   assert.ok(created.params?.payload, created.error ?? 'Offering creation failed');
@@ -66,4 +66,28 @@ test('one-step publication and routine assignments need no reason and retain con
   form.set('trainer_id', '00000000-0000-4000-8000-000000000002'); form.set('enabled', 'true');
   const assignment = parseTrainingChange(form, 'assign');
   assert.ok(assignment.params); assert.equal('reason' in assignment.params, false);
+});
+
+const offeringFormWith = (extra: Record<string, string>) => trainingForm({ entity: 'offering', expected_version: '0', course_id: '00000000-0000-4000-8000-000000000001', starts_at: '2060-10-01T09:00', ends_at: '2060-10-01T13:00', delivery_mode: 'online', location: '', meeting_url: 'https://zoom.us/j/123456789', price_sar: '0', capacity: '20', attendance_percent: '80', completion_requirements: '', ...extra });
+test('the server parser asks for a meeting link when online and a place when in person, and builds one create call', () => {
+  const now = new Date('2060-09-01T10:15:47Z');
+  assert.match(parseTrainingChange(offeringFormWith({ meeting_url: '' }), 'save', now).error ?? '', /رابط اجتماع/);
+  assert.match(parseTrainingChange(offeringFormWith({ meeting_url: 'https://example.com/room' }), 'save', now).error ?? '', /غير مقبول/);
+  assert.match(parseTrainingChange(offeringFormWith({ delivery_mode: 'in_person', location: '  ' }), 'save', now).error ?? '', /مقر التدريب/);
+  const trainer = '00000000-0000-4000-8000-0000000000aa';
+  const online = parseTrainingChange(offeringFormWith({ location: 'stale place', trainer_id: trainer }), 'save', now);
+  assert.equal(online.error, undefined);
+  assert.deepEqual(online.createParams && { link: online.createParams.link, trainer: online.createParams.target_trainer, location: (online.createParams.payload as { location: string }).location }, { link: 'https://zoom.us/j/123456789', trainer, location: '' });
+  const inPerson = parseTrainingChange(offeringFormWith({ delivery_mode: 'in_person', location: 'مكة المكرمة', meeting_url: 'https://zoom.us/j/123456789' }), 'save', now);
+  assert.equal(inPerson.createParams?.link, null);
+  assert.equal((inPerson.createParams?.payload as { location: string }).location, 'مكة المكرمة');
+  assert.equal(inPerson.createParams?.target_trainer, null);
+});
+test('editing an offering keeps the link for a separate save and never makes a create call', () => {
+  const now = new Date('2060-09-01T10:15:47Z');
+  const id = '00000000-0000-4000-8000-0000000000bb';
+  const edited = parseTrainingChange(offeringFormWith({ id, expected_version: '3', starts_at: '2060-10-01T09:00', original_starts_at: '2060-10-01T09:00', original_ends_at: '2060-10-01T13:00', registration_opens_at: '2060-09-01T09:00', original_registration_opens_at: '2060-09-01T09:00', registration_closes_at: '2060-10-01T09:00', original_registration_closes_at: '2060-10-01T09:00', open_now: 'false', close_at_start: 'false' }), 'save', now);
+  assert.equal(edited.error, undefined);
+  assert.equal(edited.createParams, undefined);
+  assert.equal(edited.meetingLink, 'https://zoom.us/j/123456789');
 });

@@ -36,7 +36,7 @@ const courseData = (categoryId: string) => ({ slug: 'professional-training', tit
 const offeringData = (courseId: string) => ({
   course_id: courseId, starts_at: '2099-03-10T09:00:00Z', ends_at: '2099-03-10T13:00:00Z',
   registration_opens_at: '2099-03-01T00:00:00Z', registration_closes_at: '2099-03-09T23:00:00Z',
-  delivery_mode: 'online', location: '', price_halalas: 12500, capacity: 20,
+  delivery_mode: 'in_person', location: 'Makkah training hall', price_halalas: 12500, capacity: 20,
   attendance_threshold_bps: 8000, completion_requirements: 'Attend at least 80 percent.',
 });
 async function drafts(db: PGlite, complete = true) {
