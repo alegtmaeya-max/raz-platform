@@ -9,9 +9,12 @@ export function measureLayout() {
   const root = document.documentElement;
   const overflow = Math.max(root.scrollWidth, document.body.scrollWidth) - root.clientWidth;
   if (overflow > 1) {
+    // Name the elements that make the page scroll: an element clipped by a scrolling ancestor (a table in its wrapper) does not.
+    const clipped = el => { for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
+      if (getComputedStyle(node).overflowX !== 'visible') return true; } return false; };
     const wide = [...document.body.querySelectorAll('*')].filter(el => {
       const r = el.getBoundingClientRect();
-      return r.width > 0 && (r.right > root.clientWidth + 1 || r.left < -1) && getComputedStyle(el).position !== 'fixed';
+      return r.width > 0 && (r.right > root.clientWidth + 1 || r.left < -1) && getComputedStyle(el).position !== 'fixed' && !clipped(el);
     }).slice(0, 3).map(el => describe(el));
     problems.push(`horizontal-scroll:${overflow}px:${wide.join('|')}`);
   }

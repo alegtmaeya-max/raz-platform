@@ -51,7 +51,7 @@ export function AttendancePanel({offering,workspace}:{offering:string;workspace:
   if(workspace.can_edit) return <div className="product-shell"><section className="panel"><div className="product-panel-heading"><div><h2>كشف الحضور</h2><p className="hint">اختر الجلسة ثم حدّد حالة كل متدرب. حضور الجلسة وحده لا يعني إصدار الشهادة.</p></div><a className="button secondary" href={`/admin/operations/${offering}/report`}>تنزيل تقرير الحضور والتعلم (CSV)</a></div>
     <AttendanceSheet offering={offering} workspace={workspace}/></section></div>;
   return <section className="panel"><h2>سجل الحضور</h2><p className="hint">استيفاء حضور الجلسة لا يعني إصدار شهادة؛ متطلبات الإتمام الأخرى تُراجع بشكل مستقل.</p>
-    {workspace.attendance.length?<div className="product-table-wrap"><table className="product-table"><thead><tr><th scope="col">الجلسة</th><th scope="col">الحضور (دقيقة)</th><th scope="col">الحالة</th></tr></thead><tbody>{workspace.attendance.map(row=><tr key={`${row.enrollment_id}:${row.session_id}`}>
+    {workspace.attendance.length?<div className="product-table-wrap" tabIndex={0} role="region" aria-label="جدول، مرّر أفقيًا لرؤية بقية الأعمدة"><table className="product-table"><thead><tr><th scope="col">الجلسة</th><th scope="col">الحضور (دقيقة)</th><th scope="col">الحالة</th></tr></thead><tbody>{workspace.attendance.map(row=><tr key={`${row.enrollment_id}:${row.session_id}`}>
       <td>{workspace.sessions.find(s=>s.id===row.session_id)?.title??'جلسة سابقة'}</td><td>{minutes(row.attended_seconds)} من {minutes(row.scheduled_seconds)}</td><td>{row.needs_review?'تغيرت الجلسة — يلزم إعادة المراجعة':row.meets_threshold?'استوفى حد الحضور':'لم يستوفِ حد الحضور'}</td></tr>)}</tbody></table></div>:<p>لم يُسجل حضور بعد.</p>}
   </section>;
 }

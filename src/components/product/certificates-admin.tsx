@@ -4,6 +4,7 @@ import { formatMakkahDate } from '@/lib/catalog-data';
 import { issueCertificate, revokeCertificate } from '@/lib/product/certificate-actions';
 import { attendancePercent, formatCertificateCode, isCandidateList, type CertificateCandidate } from '@/lib/product/certificates';
 import { ActionForm } from './action-form';
+import './product.css';
 
 function blockers(row: CertificateCandidate): string[] {
   const e = row.eligibility, out: string[] = [];
@@ -33,7 +34,7 @@ export async function CertificatesAdmin({ offering }: { offering: string }) {
   return <section className="panel" aria-labelledby="certificates-heading">
     <h2 id="certificates-heading">الشهادات</h2>
     <p className="hint">الأهلية تُحسب في الخادم من مدد الحضور الخام والقاعدة السارية على الدفعة. راجع بقية متطلبات الإتمام النصية قبل الإصدار، واكتب سببًا يُحفظ في سجل التدقيق.</p>
-    {data.length ? <div className="product-table-wrap"><table className="product-table">
+    {data.length ? <div className="product-table-wrap" tabIndex={0} role="region" aria-label="جدول، مرّر أفقيًا لرؤية بقية الأعمدة"><table className="product-table">
       <thead><tr><th scope="col">المتدرب</th><th scope="col">الحضور</th><th scope="col">الاختبارات والتكاليف</th><th scope="col">الأهلية</th><th scope="col">الشهادة</th></tr></thead>
       <tbody>{data.map(row => {
         const issued = row.certificates.find(c => c.status === 'issued');
