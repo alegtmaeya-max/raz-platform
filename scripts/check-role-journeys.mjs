@@ -197,6 +197,7 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     await learner.goto(appOrigin + activities(), { waitUntil: 'networkidle' });
     await learner.getByLabel('تقييمك').selectOption('5');
     await learner.getByRole('button', { name: 'إرسال التقييم نهائيًا', exact: true }).click();
+    await learner.getByRole('alertdialog', { name: 'إرسال التقييم نهائيًا؟' }).getByRole('button', { name: 'إرسال التقييم', exact: true }).click();
     await learner.getByText('تقييمك المحفوظ: 5 من 5.', { exact: true }).waitFor();
     await guard(learner, 'learner-learn-after');
   });
@@ -257,6 +258,7 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     await visit(staff, `/admin/certificates/offerings/${journey.id}`, 'certificates-offering');
     const row = staff.locator('tbody tr').filter({ hasText: learnerName });
     await row.getByRole('button', { name: 'إصدار الشهادة', exact: true }).click();
+    await staff.getByRole('alertdialog', { name: 'إصدار الشهادة؟' }).getByRole('button', { name: 'إصدار الشهادة', exact: true }).click();
     // The issue form is replaced by the issued certificate, so wait for its code rather than the form's message.
     await eventually(async () => {
       if (await row.getByRole('alert').count()) throw new Error(`issue refused: ${(await row.getByRole('alert').first().innerText()).slice(0, 120)}`);
@@ -275,8 +277,9 @@ export async function checkRoleJourneys({ appOrigin, pageFor, rpc, caseOf, event
     await visit(visitor, `/verify?code=${code}`, 'verify-issued');
     await visitor.getByRole('heading', { name: 'شهادة صحيحة وسارية', exact: true }).waitFor();
     await row.locator('summary').filter({ hasText: 'إلغاء الشهادة' }).click();
-    await row.getByLabel('أفهم أن الشهادة ستظهر ملغاة لكل من يتحقق منها').check();
+    // The acknowledgement checkbox became a confirmation pop-up (confirmation pop-ups for sensitive operations).
     await row.locator('form').getByRole('button', { name: 'إلغاء الشهادة', exact: true }).click();
+    await staff.getByRole('alertdialog', { name: 'إلغاء الشهادة؟' }).getByRole('button', { name: 'إلغاء الشهادة', exact: true }).click();
     // The confirmation box itself says «ملغاة»; wait for the record line that only a revoked certificate shows.
     await row.getByText(/^يوجد في السجل .* ملغاة\.$/).waitFor();
     await eventually(async () => {
