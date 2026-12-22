@@ -4,9 +4,11 @@ import { useRouter } from 'next/navigation';
 import { runBulkOfferings } from '@/lib/enrollments/bulk-actions';
 import { BULK_LABELS, BULK_MAX, bulkEligible, type BulkAction } from '@/lib/enrollments/bulk';
 import { Button } from '@/components/ui/button';
+import { formatRange } from '@/lib/format/range';
 
 export const BULK_FORM_ID = 'bulk-offerings';
-type Row = { id: string; course_title: string; status: string };
+type Row = { id: string; course_title: string; status: string; starts_at: string; ends_at: string };
+const label = (r: Row) => `${r.course_title}، ${formatRange(r.starts_at, r.ends_at)}`;
 
 /**
  * Bulk actions over the ticked rows of the offerings table (package 15هـ-4ب). The ticks are plain checkboxes tied to a form by id, so the
@@ -71,6 +73,7 @@ export function BulkBar({ rows, trainers, canAssign, canClose }: { rows: Row[]; 
       <div className="ui-dialog-body" aria-busy={pending}>
         <h2 id="bulk-title">إجراء جماعي على {picked.length.toLocaleString('ar-SA-u-nu-latn')} من الدفعات</h2>
         <p>يُنفَّذ الإجراء على كل الدفعات المختارة أو لا يُنفَّذ على أيٍّ منها، ويُسجَّل في سجل التدقيق.</p>
+        <ul className="bulk-picked" aria-label="الدفعات المختارة">{picked.slice(0, 5).map(r => <li key={r.id}>{label(r)}</li>)}{picked.length > 5 && <li>وغيرها ({(picked.length - 5).toLocaleString('ar-SA-u-nu-latn')})</li>}</ul>
         <label className="bulk-field">الإجراء
           <select value={action} onChange={event => { setAction(event.target.value as BulkAction); setFailure(''); }}>
             {canAssign && <option value="assign_trainer">{BULK_LABELS.assign_trainer}</option>}
@@ -89,7 +92,7 @@ export function BulkBar({ rows, trainers, canAssign, canClose }: { rows: Row[]; 
         {tooMany && <p className="form-error" role="alert">الحد الأقصى {BULK_MAX.toLocaleString('ar-SA-u-nu-latn')} دفعة في المرة الواحدة. ألغِ تحديد بعضها.</p>}
         {blocked.length > 0 && <div className="form-error" role="alert">
           <p>{action === 'close_registration' ? 'إغلاق التسجيل متاح للدفعات المنشورة فقط. ألغِ تحديد:' : 'لا يمكن إسناد مدرب لدفعة مؤرشفة. ألغِ تحديد:'}</p>
-          <ul>{blocked.slice(0, 5).map(r => <li key={r.id}>{r.course_title}</li>)}</ul>
+          <ul>{blocked.slice(0, 5).map(r => <li key={r.id}>{label(r)}</li>)}</ul>
           {blocked.length > 5 && <p>وغيرها ({(blocked.length - 5).toLocaleString('ar-SA-u-nu-latn')}).</p>}
         </div>}
         {failure && <p className="form-error" role="alert">{failure}</p>}
