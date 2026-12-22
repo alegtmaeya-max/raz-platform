@@ -138,7 +138,8 @@ a.training-journey-item:hover{border-color:var(--teal);color:var(--ink)}
 .batch-summary-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(13rem,1fr));gap:.9rem 1.4rem;margin:0}
 .batch-summary-facts>div{display:grid;gap:.3rem;align-content:start;min-width:0}
 .batch-summary-facts dt{font-size:.875rem;color:var(--muted)}
-.batch-summary-facts dd{margin:0;display:grid;gap:.3rem;font-weight:600;overflow-wrap:anywhere}
+.batch-summary-facts dd{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .6rem;font-weight:600;overflow-wrap:anywhere}
+.batch-summary-facts dd>.batch-summary-meter{flex:1 1 100%}
 .batch-summary-quiet{font-weight:400;color:var(--muted);font-size:.9rem}
 .batch-summary-warning{color:var(--red,#ad2939)}
 .batch-summary-meter{display:block;block-size:8px;border-radius:99px;background:#e4ecf0;overflow:hidden}
