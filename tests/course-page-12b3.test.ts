@@ -48,3 +48,13 @@ test('the editors: FAQ and session description actions require the training perm
   assert.match(read('src/app/admin/training/offerings/[id]/page.tsx'), /<SessionDescription /);
   assert.match(read('src/app/admin/training/offerings/[id]/page.tsx'), /advice=\{courseAdvice\(course\)\}/);
 });
+
+test('polish guards: RTL-safe chips, no glyph icons, new spacing stays on the 4px grid', () => {
+  const css = read('src/components/catalog.module.css'), cover = read('src/components/course-cover.css');
+  assert.doesNotMatch(css.match(/\.chips li\{[^}]*\}/)![0], /padding:[^;]*\d/, 'chip padding is logical (padding-inline), never a physical four-value shorthand');
+  assert.match(css, /\.chips li\{[^}]*padding-inline:\.75rem \.5rem/);
+  assert.doesNotMatch(read('src/components/course-cover.tsx'), /★/, 'the rating mark is an SVG, not a text glyph');
+  assert.doesNotMatch(css + cover, /transition:\s*all|transition:all/);
+  assert.match(read('src/components/catalog-filters.tsx'), /<bdi>\{chip\.label\}<\/bdi>/, 'typed search text is direction-isolated');
+  for (const odd of ['.35rem', '.9rem', '.85rem', '.6rem']) assert.ok(!cover.includes(odd), `cover css keeps ${odd} off the grid`);
+});

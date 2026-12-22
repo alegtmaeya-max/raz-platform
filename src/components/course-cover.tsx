@@ -23,5 +23,5 @@ export function CourseFacts({ extras }: { extras?: CourseExtras }) {
   if (extras.rating) items.push({ key: 'rating', text: `${formatNumber(extras.rating.average)} من 5 (${count(extras.rating.count, 'rating')})` });
   if (!items.length) return null;
   return <ul className="course-facts" aria-label="معلومات الدورة">{items.map(item => <li key={item.key} className={item.scarce ? 'fact-scarce' : undefined}>
-    {item.key === 'rating' && <span aria-hidden="true">★</span>}{item.text}</li>)}</ul>;
+    {item.key === 'rating' && <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M8 1.5l1.9 4.1 4.5.5-3.3 3.1.9 4.4L8 11.3 4 13.6l.9-4.4L1.6 6.1l4.5-.5z" fill="currentColor" /></svg>}{item.text}</li>)}</ul>;
 }

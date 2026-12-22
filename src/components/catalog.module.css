@@ -35,11 +35,11 @@
 @media(max-width:600px){.filters{padding:1rem}.categoryPages{padding:0 1rem 1rem}.filters button{width:100%}.facts>div{grid-template-columns:5.5rem minmax(0,1fr)}.pagination>a{flex:1 1 12rem}.selectionNotice{padding:1rem}.twoCol{grid-template-columns:1fr}.booking{padding:1.15rem}}
 .smallField{flex:1 1 9rem;min-width:0}
 .chips{list-style:none;margin:0;padding:0 1.5rem 1.25rem;display:flex;flex-wrap:wrap;gap:.5rem}
-.chips li{display:inline-flex;align-items:center;gap:.5rem;padding:.25rem .5rem .25rem .85rem;background:var(--soft);border-radius:2rem;font-size:.9375rem;color:var(--deep)}
-.chips a{display:inline-flex;align-items:center;min-height:32px;padding-inline:.6rem;border-radius:2rem;color:var(--teal);font-weight:600}
-.soon{margin-block-start:2.5rem}.soon>h2{margin-block-end:.4rem}.soon>p{margin-block-end:1.25rem}
+.chips li{display:inline-flex;align-items:center;gap:.5rem;padding-block:.25rem;padding-inline:.75rem .5rem;background:var(--soft);border-radius:2rem;font-size:.9375rem;color:var(--deep)}
+.chips a{display:inline-flex;align-items:center;min-height:32px;padding-inline:.5rem;border-radius:2rem;color:var(--teal);font-weight:600;transition:color .15s ease-out,background-color .15s ease-out}.chips a:hover{background:#ffffffb3;color:var(--deep)}
+.soon{margin-block-start:2.5rem}.soon>h2{margin-block-end:.5rem}.soon>p{margin-block-end:1.25rem}
 @media(max-width:600px){.chips{padding:0 1rem 1rem}}
 .sessionNote{margin-block-start:.25rem;color:var(--text-2);font-size:.9375rem}
-.faq{display:grid;gap:.5rem}.faqItem{border:1px solid var(--line);border-radius:12px;padding:.25rem 1rem}
-.faqItem summary{cursor:pointer;font-weight:600;color:var(--deep);padding-block:.6rem;min-height:44px;display:flex;align-items:center}
-.faqItem[open]{background:#f8fbfc}.faqItem p{padding-block:.25rem .85rem}
+.faq{display:grid;gap:.5rem}.faqItem{border:1px solid var(--line);border-radius:12px;padding:.25rem 1rem;transition:background-color .15s ease-out}
+.faqItem summary{cursor:pointer;font-weight:600;color:var(--deep);padding-block:.5rem;min-height:44px;display:flex;align-items:center;transition:color .15s ease-out}.faqItem summary:hover{color:var(--teal)}
+.faqItem[open]{background:var(--soft)}.faqItem p{padding-block:.25rem .75rem}

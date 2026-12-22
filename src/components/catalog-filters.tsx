@@ -66,7 +66,7 @@ export function CourseFilters({ query, categories, selectedCategory, hasMore, ne
     {hasActiveFilters(query) && <Link className={styles.clear} href="/courses">مسح البحث</Link>}
   </form>
     {chips.length > 0 && <ul className={styles.chips} aria-label="عوامل التصفية المطبقة">{chips.map((chip) => <li key={chip.key}>
-      <span>{chip.label}</span><Link href={chip.remove} aria-label={`إزالة: ${chip.label}`}>إزالة</Link></li>)}</ul>}
+      <span><bdi>{chip.label}</bdi></span><Link href={chip.remove} aria-label={`إزالة: ${chip.label}`}>إزالة</Link></li>)}</ul>}
     {(hasMore || query.categoryCursor) && <div className={styles.categoryPages}>
       <p id="category-pages-help" className="hint">خيارات التصنيف معروضة على صفحات. يمكنك استعراض المزيد مع الاحتفاظ بالتصنيف المحدد.</p>
       <nav className={styles.pagination} aria-label="صفحات خيارات التصنيف">
