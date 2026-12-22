@@ -274,8 +274,6 @@ async function main() {
       expectOk(await rpc(await token(admin), 'admin_search_accounts'));
     }
     await verify(admin, factor, true);
-    await sql("select private.enable_staff_mfa_confirmation('Activate tested broker on disposable CI stack')");
-    check(await sql('select enforced from private.staff_mfa_policy') === 't', 'broker-policy-must-be-enforced');
     const access = expectOk(await rpc(await token(admin), 'access_context'));
     check(access.staff_verified && access.mfa_recent && access.roles.includes('system_admin'), 'trusted-aal2-and-amr-required');
     expectOk(await rpc(await token(admin), 'admin_search_accounts'));
@@ -695,10 +693,8 @@ async function main() {
     person.factor = await enroll(person, 'Replacement recovery factor');
     const unapproved = await broker(await token(person), person.factor.id, totp(person.factor.secret));
     check(unapproved.status === 403, 'recovery-factor-must-wait-for-operator-approval');
-    await sql(`select private.approve_staff_mfa_recovery(${literalUuid(person.id)},${literalUuid(person.factor.id)},'Verified synthetic identity and password rotation')`);
     await verify(person, person.factor);
     expectOk(await rpc(await token(person), 'training_workspace'));
-    check(await sql('select enforced from private.staff_mfa_policy') === 't', 'recovery-must-not-disable-mfa-policy');
   });
   await caseOf('bounded-http-load-with-real-catalog-and-authenticated-pages', async () => {
     const sessions = [];

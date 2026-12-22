@@ -31,6 +31,8 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
   let passed = 0;
   const contexts = [];
   const roleContexts = new Map();
+  // The page must work under the real Content-Security-Policy; Chrome reports every blocked load as a console error.
+  const cspViolations = [];
   let browser;
   // Trust only the one-day fixture CA in this disposable runner. Never disable
   // TLS validation, use ignoreHTTPSErrors, or change application URL guards.
@@ -104,6 +106,12 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       if (!context) {
         context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'ar-SA' });
         contexts.push(context);
+        context.on('console', message => {
+          if (message.type() === 'error' && /Content[- ]Security[- ]Policy|Refused to (load|connect|frame|apply|execute)/i.test(message.text())) {
+            // Directive name and blocked origin only: no page content.
+            cspViolations.push(`${message.text().match(/directive "([a-z-]+)/i)?.[1] ?? 'unknown'} ${new URL(message.location().url || appOrigin).pathname}`);
+          }
+        });
         // All browser traffic is confined to the application and local TLS gateway.
         await context.route('**/*', route => {
           const url = new URL(route.request().url());
@@ -135,8 +143,8 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     const courseForm = page.locator('form').filter({ has: title });
     const saved = async form => eventually(async () => await form.getAttribute('data-training-dirty') !== 'true');
     const discard = async form => {
-      page.once('dialog', dialog => dialog.accept());
       await form.getByRole('button', { name: 'التراجع عن التعديلات', exact: true }).click();
+      await page.getByRole('alertdialog', { name: 'التراجع عن التعديلات؟' }).getByRole('button', { name: 'تراجع عن التعديلات', exact: true }).click();
       await saved(form);
     };
     await caseOf('save-edit-discard-baseline', async () => {
@@ -297,8 +305,8 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
     await caseOf('publish-visible-to-anonymous-catalog', async () => {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto(appOrigin + coursePath);
-      page.once('dialog', dialog => dialog.accept());
       await page.getByRole('button', { name: 'نشر صفحة الدورة الآن', exact: true }).click();
+      await page.getByRole('alertdialog', { name: 'نشر صفحة الدورة الآن؟' }).getByRole('button', { name: 'نشر صفحة الدورة الآن', exact: true }).click();
       await page.locator('.training-feedback').getByText('تم نشر صفحة الدورة بنجاح.', { exact: true }).waitFor();
       const visitor = await pageFor(null);
       await visitor.goto(appOrigin + '/courses/browser-qa-course');
@@ -425,6 +433,7 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
         await reviewer.getByText('مدرب الاختبار المعتمد').first().waitFor();
         stage = 'approve';
         await reviewer.getByRole('button', { name: 'اعتماد', exact: true }).first().click();
+        await reviewer.getByRole('alertdialog', { name: 'اعتماد تعديل الملف؟' }).getByRole('button', { name: 'اعتماد التعديل', exact: true }).click();
         // Approving removes the request from the list, so the empty state is the visible result.
         await reviewer.getByText('لا توجد طلبات بانتظار الاعتماد', { exact: false }).waitFor();
         await reviewer.close();
@@ -449,6 +458,7 @@ export async function checkTrainingBrowser({ appOrigin, apiOrigin, publicKey, se
       const { checkProductBrowser } = await import('./check-product-browser.mjs');
       await checkProductBrowser({ appOrigin, pageFor, rpc, caseOf, eventually, course, trainer });
     }
+    assert.deepEqual(cspViolations, [], `Content-Security-Policy violations: ${[...new Set(cspViolations)].slice(0, 5).join(', ')}`);
     console.log(`BROWSER_QA ${JSON.stringify({ scope: 'disposable local Auth; not hosted QA or Arabic screen-reader acceptance',
       cases: passed, viewport_widths: [320, 360], failures: 0 })}`);
   } catch (error) {

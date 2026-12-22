@@ -23,7 +23,7 @@ test('trainers are managed as users: the training forms no longer create or link
 test('dynamic confirmation is resolved only after validation passes', () => {
   const validation = form.indexOf("if (first) {");
   const resolution = form.indexOf("typeof confirmationMessage === 'function'");
-  const prompt = form.indexOf('window.confirm(confirmation)');
+  const prompt = form.indexOf('guard(event, { title:');
   assert.ok(validation >= 0 && resolution > validation && prompt > resolution);
   assert.match(form, /confirmationMessage\?: string \| \(\(form: FormData\) => string \| undefined\)/);
 });
