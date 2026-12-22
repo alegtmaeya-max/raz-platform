@@ -1,6 +1,8 @@
 import { STATUS_LABELS, type TrainingStatus } from '../training/types';
 
 type AuditDetail = { label: string; value: string; href?: string };
+/** Readable names for the records an event points at. When given, an unknown record reads «غير متاح» and a raw ID is never shown. */
+export type AuditNames = Partial<Record<'course' | 'offering' | 'trainer' | 'category', ReadonlyMap<string, string>>>;
 const entityLabels = { category: 'التصنيف', trainer: 'المدرب', course: 'الدورة', offering: 'الدفعة', session: 'الجلسة' } as const;
 type Entity = keyof typeof entityLabels;
 const changedFieldLabels: Record<Entity, Record<string, string>> = {
@@ -14,11 +16,28 @@ const recordId = (value: unknown): value is string => typeof value === 'string' 
 const version = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 const status = (value: unknown): value is TrainingStatus => typeof value === 'string' && Object.hasOwn(STATUS_LABELS, value);
 
+/** A deleted course or offering keeps a snapshot in its event: show what it was called, never its ID. */
+function removedRecordDetails(entity: 'course' | 'offering', details: Record<string, unknown>, names: AuditNames): AuditDetail[] {
+  const snapshot = details.snapshot && typeof details.snapshot === 'object' && !Array.isArray(details.snapshot) ? details.snapshot as Record<string, unknown> : {};
+  const fields: AuditDetail[] = [];
+  if (entity === 'course') {
+    if (typeof snapshot.title === 'string' && snapshot.title.trim()) fields.push({ label: 'الدورة المحذوفة', value: snapshot.title.trim().slice(0, 160) });
+    if (typeof details.offerings_deleted === 'number' && Number.isSafeInteger(details.offerings_deleted) && details.offerings_deleted > 0) fields.push({ label: 'دفعات حُذفت معها', value: details.offerings_deleted.toLocaleString('ar-SA-u-nu-latn') });
+    return fields;
+  }
+  const course = recordId(details.course_id) ? names.course?.get(details.course_id) : undefined;
+  fields.push({ label: 'الدورة', value: course ?? 'غير متاح (محذوفة أو خارج صلاحيتك)' });
+  if (typeof snapshot.starts_at === 'string' && !Number.isNaN(Date.parse(snapshot.starts_at))) fields.push({ label: 'بداية الدفعة المحذوفة', value: new Date(snapshot.starts_at).toLocaleDateString('ar-SA-u-nu-latn-ca-gregory', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Riyadh' }) });
+  return fields;
+}
+
 /** Render only recognized audit fields. Never forward payloads or arbitrary URLs. */
-export function trainingAuditDetails(action: string, rawDetails: unknown, canManageTraining: boolean): AuditDetail[] {
+export function trainingAuditDetails(action: string, rawDetails: unknown, canManageTraining: boolean, names?: AuditNames): AuditDetail[] {
   if (!rawDetails || typeof rawDetails !== 'object' || Array.isArray(rawDetails)) return [];
   const details = rawDetails as Record<string, unknown>;
   const fields: AuditDetail[] = [];
+  const removed = /^training\.(course|offering)\.deleted$/.exec(action);
+  if (removed && names) return removedRecordDetails(removed[1] as 'course' | 'offering', details, names);
   const entityMatch = /^training\.(category|trainer|course|offering|session)\.(create|update|transition)$/.exec(action);
   const assignment = action === 'training.trainer.assign' || action === 'training.trainer.unassign';
   if (!entityMatch && !assignment) return fields;
@@ -26,7 +45,14 @@ export function trainingAuditDetails(action: string, rawDetails: unknown, canMan
   function addRecord(entity: Entity, id: unknown) {
     if (!recordId(id)) return;
     const path = entity === 'course' ? 'courses' : entity === 'offering' ? 'offerings' : null;
-    fields.push({ label: `معرف ${entityLabels[entity]}`, value: id, ...(canManageTraining && path ? { href: `/admin/training/${path}/${id}` } : {}) });
+    const link = canManageTraining && path ? { href: `/admin/training/${path}/${id}` } : {};
+    if (names) {
+      const known = (entity === 'course' || entity === 'offering' || entity === 'trainer' || entity === 'category') ? names[entity]?.get(id) : undefined;
+      // A record that no longer exists (or one this person may not read) has no name: say so instead of printing its ID.
+      fields.push({ label: entityLabels[entity], value: known ?? 'غير متاح (محذوف أو خارج صلاحيتك)', ...(known ? link : {}) });
+      return;
+    }
+    fields.push({ label: `معرف ${entityLabels[entity]}`, value: id, ...link });
   }
 
   if (entityMatch) {

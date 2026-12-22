@@ -38,7 +38,7 @@ export function BatchSummary(props: BatchSummaryProps) {
       <div><dt>الحالة</dt><dd><StatusBadge status={props.offeringStatus} /><span className="batch-summary-quiet">الدورة: </span><StatusBadge status={props.courseStatus} /></dd></div>
       <div><dt>الموعد</dt><dd>{formatRange(props.startsAt, props.endsAt)}<span className="batch-summary-quiet">{props.online ? 'عن بُعد' : 'حضوري'}، {trainingMoney(props.priceHalalas)}</span></dd></div>
       <div><dt>المقاعد</dt><dd><span>{n(occupied)} مشغول من {n(capacity)}{capacity > 0 && ` (بقي ${n(left)})`}</span>
-        {capacity > 0 && <span className="batch-summary-meter" role="img" aria-label={`الإشغال ${n(percent)}%`}><span style={{ inlineSize: `${percent}%` }} /></span>}</dd></div>
+        {capacity > 0 && <span className="batch-summary-meter" role="img" aria-label={`الإشغال ${n(percent)}%`} data-hot={percent >= 85 ? 'true' : undefined}><span style={{ inlineSize: `${percent}%` }} /></span>}</dd></div>
       <div><dt>المدربون</dt><dd>{props.trainerNames.length ? props.trainerNames.join('، ') : <span className="batch-summary-warning">لم يُسند مدرب</span>}<span className="batch-summary-quiet">{props.sessionCount ? `${n(props.sessionCount)} جلسة` : 'بلا جلسات بعد'}</span></dd></div>
     </dl>
     {props.publication && <p className={`batch-summary-next${props.publication.ready ? ' ready' : ''}`}>

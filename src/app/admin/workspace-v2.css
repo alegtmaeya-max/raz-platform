@@ -1,0 +1,250 @@
+/* RAZ workspace design v2 (approved model, 2026-12-23).
+   One scoped layer on top of workspace.css: it re-skins the staff and trainer workspace and leaves the public site alone.
+   Spacing 4/8/12/16/24/32/48, radii 10 (controls), 14 (cards), 999 (chips), heights 44 (controls), 36 (compact), 28 (chips).
+   Every selector starts with `main.workspace`, so it wins over the older single-class rules whatever the load order. */
+
+main.workspace{
+  --ink:#0f2f3c;--text-2:#38505b;--muted:#586b73;--line:#d9e1e4;--line-strong:#c3ced3;--control-border:#8aa0a9;
+  --teal:#17708c;--teal-hover:#0f5469;--soft:#e2f0f4;--canvas:#f2f5f6;--deep:#0c2b38;--lime:#bfe0ea;--lime-ink:#bbcfd8;
+  --sand:#b8841f;--sand-bg:#fbf1da;--sand-ink:#7a5410;--success:#1f7a55;--success-bg:#e1f2e9;--red:#b23a2b;--red-bg:#fbe6e2;--warning:#7a5410;--warning-bg:#fbf1da;
+  --nav:#0c2b38;--nav-2:#173b4c;--nav-text:#bbcfd8;--nav-mute:#8fb0bf;
+  --radius:14px;--radius-sm:10px;--shadow:none;--shadow-lg:0 12px 32px #0f2f3c24;
+  --font:'Readex Pro','IBM Plex Sans Arabic',system-ui,sans-serif;--font-prose:'Noto Naskh Arabic','Readex Pro',serif;
+  font-family:var(--font);font-size:15px;line-height:1.6;color:var(--ink);
+  grid-template-columns:248px minmax(0,1fr);gap:0;background:var(--canvas);
+}
+main.workspace :is(h1,h2,h3,h4){color:var(--ink);font-weight:600;line-height:1.4}
+main.workspace .num,main.workspace :is(td,dd,.home-stat-value){font-variant-numeric:tabular-nums}
+main.workspace p{color:var(--text-2)}
+main.workspace .hint{color:var(--muted);font-size:14px}
+
+/* ---------- shell: sidebar ---------- */
+main.workspace .workspace-sidebar.workspace-navigation{background:var(--nav);color:var(--nav-text);padding:20px 12px 24px}
+main.workspace .workspace-navigation-desktop{gap:2px}
+main.workspace .workspace-brand{padding:4px 8px 16px;gap:12px}
+main.workspace .workspace-brand img{width:40px;height:40px;border-radius:12px;padding:3px}
+main.workspace .workspace-brand strong{font-size:17px;font-weight:600}
+main.workspace .workspace-brand small{font-size:14px;color:var(--nav-mute)}
+main.workspace .workspace-navigation .workspace-navigation-description{margin:0 0 8px;padding:8px 12px;border-radius:10px;background:var(--nav-2);color:#fff;font-size:14px;line-height:1.6}
+main.workspace .workspace-navigation .workspace-navigation-menu{gap:2px}
+main.workspace .workspace-navigation .workspace-navigation-menu a{min-height:40px;padding:0 12px;border-radius:10px;font-size:15px;color:var(--nav-text);gap:12px}
+main.workspace .workspace-navigation .workspace-navigation-menu a:hover{background:#12354a;color:#fff}
+main.workspace .workspace-navigation .workspace-navigation-menu a[aria-current=page]{background:var(--nav-2);color:#fff;font-weight:500}
+main.workspace .workspace-navigation .workspace-navigation-group{margin-block-start:20px;gap:2px}
+main.workspace .workspace-navigation .workspace-navigation-heading{padding:0 12px 6px;color:var(--nav-mute);font-size:14px;font-weight:400}
+main.workspace .workspace-navigation .workspace-navigation-children{margin-inline-start:0;padding-inline-start:0;border:0;gap:2px}
+main.workspace .workspace-navigation .workspace-navigation-menu .workspace-navigation-children a{min-height:36px;padding-inline:44px 12px;font-size:14px}
+main.workspace .workspace-navigation-account{border-block-start:1px solid #ffffff1a;padding-block-start:12px}
+main.workspace .workspace-navigation-account .button{height:40px;min-height:40px;background:transparent;border-color:#ffffff33;color:#fff;font-weight:500}
+main.workspace .workspace-nav-icon{width:20px;height:20px}
+main.workspace .workspace-navigation :is(a,button,summary):focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* ---------- shell: top bar and page ---------- */
+main.workspace .workspace-content{padding:0 0 48px;max-width:none;min-width:0;display:flex;flex-direction:column}
+main.workspace .workspace-top{position:sticky;inset-block-start:0;z-index:6;height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 32px;background:#fff;border-block-end:1px solid var(--line)}
+main.workspace .workspace-top-date{margin:0;color:var(--muted);font-size:14px;white-space:nowrap}
+main.workspace .workspace-quick-search{margin:0;inline-size:340px;max-inline-size:100%}
+main.workspace .workspace-quick-search input{block-size:40px;min-block-size:40px;border:1px solid var(--line);border-radius:10px;background:#f7f9fa;padding:0 14px;font-size:14px;color:var(--ink)}
+main.workspace .workspace-quick-search input:focus-visible{background:#fff;border-color:var(--teal);outline:2px solid var(--teal);outline-offset:1px}
+main.workspace .workspace-page{padding:32px;max-width:1440px;width:100%;min-width:0}
+main.workspace .workspace-page>*+*{margin-block-start:24px}
+main.workspace .workspace-page>.ui-back-link{margin:0 0 12px}
+main.workspace .workspace-page>.ui-back-link+*{margin-block-start:0}
+
+/* ---------- headings ---------- */
+main.workspace .workspace-content h1,main.workspace .ui-page-header h1,main.workspace .training-heading h1,main.workspace .home-heading h1{font-size:28px;line-height:1.35;font-weight:600}
+main.workspace .ui-page-header{align-items:flex-end;margin-block-end:0;gap:24px}
+main.workspace .ui-page-header p,main.workspace .training-heading p,main.workspace .home-heading p{font-size:15px;color:var(--muted);margin-block-start:4px;max-width:62ch;line-height:1.8}
+main.workspace .ui-count{font-size:14px;font-weight:500;background:var(--line2,#eaeff1);color:var(--text-2);padding:0 12px;line-height:28px}
+main.workspace .training-heading{margin-block-end:0}
+main.workspace .eyebrow{color:var(--teal-hover);font-size:14px;font-weight:500}
+
+/* ---------- surfaces ---------- */
+main.workspace .panel,main.workspace .training-workspace .panel,main.workspace .ui-table-card,main.workspace .training-editor-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:none;padding:24px}
+main.workspace .ui-table-card{padding:0}
+main.workspace .workspace-content .panel{padding:24px}
+main.workspace .workspace-content .panel+.panel,main.workspace .workspace-content .training-section{margin-block-start:24px}
+main.workspace :is(.panel,.training-editor-card) h2{font-size:18px;font-weight:600;margin-block-end:12px}
+main.workspace :is(.panel,.training-editor-card) h3{font-size:16px;font-weight:600}
+main.workspace .notice{background:var(--soft);border-radius:10px;padding:16px 20px}
+main.workspace .empty,main.workspace .ui-empty,main.workspace .training-empty{border:1.5px dashed #b9c7cd;border-radius:14px;background:#fff;padding:40px 24px}
+
+/* ---------- buttons ---------- */
+main.workspace .button,main.workspace .training-workspace .button{min-height:44px;height:auto;padding:0 20px;border-radius:10px;font-size:15px;font-weight:500;gap:8px;background:var(--teal);border-color:var(--teal);color:#fff}
+main.workspace .button:hover,main.workspace .training-workspace .button:hover{background:var(--teal-hover);border-color:var(--teal-hover);color:#fff}
+main.workspace .button.secondary,main.workspace .training-workspace .button.secondary,main.workspace .training-workspace .training-button-secondary{background:#fff;border-color:var(--line);color:var(--ink)}
+main.workspace .button.secondary:hover,main.workspace .training-workspace .button.secondary:hover{background:#f7f9fa;border-color:#b9c7cd;color:var(--ink)}
+main.workspace .button.compact{min-height:36px;padding:0 14px;font-size:14px}
+main.workspace .button.ghost,main.workspace .training-workspace .button.ghost{background:transparent;border-color:transparent;color:var(--teal-hover)}
+main.workspace .button.ghost:hover,main.workspace .training-workspace .button.ghost:hover{background:var(--soft);color:var(--teal-hover)}
+main.workspace .button.danger,main.workspace .training-workspace .button.danger{background:#fff;border-color:#e8c3bc;color:var(--red)}
+main.workspace .button.danger:hover,main.workspace .training-workspace .button.danger:hover{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+main.workspace .button:disabled,main.workspace .button[aria-disabled=true]{background:#e4eaed;border-color:#e4eaed;color:#6a7c84;opacity:1}
+main.workspace .text-button{color:var(--teal-hover);font-weight:500}
+main.workspace :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+/* ---------- chips (status carries a dot, so colour is never the only signal) ---------- */
+main.workspace .badge,main.workspace .role-badge{gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:500;background:#eaeff1;color:var(--text-2);align-items:center}
+main.workspace .badge::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+main.workspace .badge.success{background:var(--success-bg);color:#155c40}
+main.workspace .badge.warning{background:var(--sand-bg);color:var(--sand-ink)}
+main.workspace .badge.danger{background:var(--red-bg);color:#8e2b1f}
+main.workspace .badge.info{background:var(--soft);color:var(--teal-hover)}
+main.workspace .badge.neutral{background:#eaeff1;color:var(--text-2)}
+
+/* ---------- fields ---------- */
+main.workspace :is(.training-field,.ui-field,.field,.bulk-field,.workspace-quick-search,.quick-search-page,.training-filters) :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden],[type=color]),select,textarea){
+  min-height:44px;border:1px solid #c3ced3;border-radius:10px;background-color:#fff;color:var(--ink);font-size:15px;padding-inline:14px}
+main.workspace :is(.training-field,.ui-field,.field,.bulk-field) textarea{padding:12px 14px;line-height:1.9;min-height:128px}
+main.workspace :is(.training-field,.ui-field,.field,.bulk-field) label,main.workspace .ui-field{font-size:14px;font-weight:500;color:var(--ink)}
+main.workspace :is(.training-field,.ui-field,.field,.bulk-field,.training-filters) :is(input,select,textarea):focus-visible{border-color:var(--teal);outline:2px solid var(--teal);outline-offset:1px}
+main.workspace :is(.training-field,.ui-field,.field,.bulk-field) :is(input,select,textarea)[aria-invalid=true]{border-color:var(--red);background-color:#fff}
+main.workspace .ui-field-search{flex:1 1 240px}
+main.workspace .ui-filter-row{gap:12px}
+main.workspace .ui-field{flex:0 1 200px}
+main.workspace .ui-chips li{background:var(--soft);color:var(--teal-hover);min-height:32px;font-size:14px}
+
+/* ---------- tabs and section navigation ---------- */
+main.workspace .training-nav{gap:28px;padding:0;background:transparent;border:0;border-block-end:1px solid var(--line);border-radius:0;margin-block-end:0}
+main.workspace .training-nav a{padding:12px 2px;min-height:48px;font-size:15px;color:var(--muted);border-radius:0;border-block-end:2px solid transparent;margin-block-end:-1px;display:inline-flex;align-items:center}
+main.workspace .training-nav a:hover{color:var(--teal-hover)}
+main.workspace .training-nav a[aria-current=page]{background:transparent;box-shadow:none;color:var(--teal-hover);font-weight:500;border-block-end-color:var(--teal)}
+main.workspace .training-editor-tabs{gap:28px;border-block-end:1px solid var(--line);margin-block-end:24px}
+main.workspace .training-editor-tabs button{font-size:15px;min-height:48px;padding:12px 2px;color:var(--muted)}
+main.workspace .training-breadcrumbs{font-size:14px;color:var(--muted);margin-block-end:12px}
+
+/* ---------- tables ---------- */
+main.workspace .ui-table{font-size:14.5px}
+main.workspace .ui-table th{background:#f7f9fa;color:var(--muted);font-weight:500;font-size:14px;padding:12px 16px;border-block-end:1px solid var(--line)}
+main.workspace .ui-table td{padding:14px 16px;height:auto;min-height:56px;border-block-end:1px solid #eaeff1}
+main.workspace .ui-table tbody tr:hover td{background:#fafcfc}
+main.workspace .ui-sort{color:var(--muted);font-weight:500}
+main.workspace .ui-name strong{font-weight:500;color:var(--ink)}
+main.workspace .ui-name span{color:var(--muted);font-size:14px}
+main.workspace .ui-table-footer{padding:14px 24px;font-size:14px;color:var(--muted);border-block-start:1px solid #eaeff1}
+main.workspace .workspace-table th{background:#f7f9fa;color:var(--muted);font-weight:500}
+main.workspace .ui-row-more>summary:hover{background:var(--soft)}
+
+/* ---------- stat strip: one card, divided cells ---------- */
+main.workspace .home-stats-grid,main.workspace .home-stats-grid.compact{gap:1px;background:#eaeff1;border:1px solid var(--line);border-radius:14px;overflow:clip;grid-template-columns:repeat(4,minmax(0,1fr))}
+main.workspace .home-stats-grid>li{background:#fff}
+main.workspace .home-stat{border:0;border-radius:0;padding:20px 24px;gap:0;background:transparent}
+main.workspace a.home-stat:hover{background:#fafcfc}
+main.workspace .home-stat-label{font-size:14px;color:var(--muted)}
+main.workspace .home-stat-value{font-size:36px;font-weight:500;line-height:1.2;margin-block-start:8px;color:var(--ink)}
+main.workspace .home-stat-sub,main.workspace .home-delta{font-size:14px;color:var(--muted);margin-block-start:6px}
+main.workspace .home-delta.up{color:var(--success)}main.workspace .home-delta.down{color:var(--red)}
+main.workspace .training-stats{gap:1px;background:#eaeff1;border:1px solid var(--line);border-radius:14px;overflow:clip;grid-template-columns:repeat(3,minmax(0,1fr))}
+main.workspace .training-stats>div{border:0;border-radius:0;padding:20px 24px;background:#fff}
+main.workspace .training-stats dt{font-size:14px;color:var(--muted)}
+main.workspace .training-stats dd{font-size:36px;font-weight:500;color:var(--ink);line-height:1.2;margin:8px 0 4px}
+
+/* ---------- Today page ---------- */
+main.workspace .home{gap:24px}
+main.workspace .home .panel{padding:24px}
+main.workspace .home h2{font-size:18px;margin-block-end:12px}
+main.workspace .home-actions{gap:16px}
+main.workspace .home-actions a{border-radius:14px;box-shadow:none;padding:16px 20px;border-color:var(--line)}
+main.workspace .home-actions a:hover{border-color:var(--teal)}
+main.workspace .home-action-icon{width:40px;height:40px;border-radius:12px;background:var(--soft);color:var(--teal-hover)}
+main.workspace .home-count{min-width:40px;height:40px;border-radius:12px;font-size:17px;font-weight:600}
+main.workspace .tone-urgent,main.workspace .tone-warning{background:var(--sand-bg);color:var(--sand-ink)}
+main.workspace .tone-info{background:var(--soft);color:var(--teal-hover)}
+main.workspace .tone-success{background:var(--success-bg);color:#155c40}
+main.workspace .home-group{border-block-start-color:#eaeff1}
+main.workspace .home-group-row{padding-block:14px;gap:16px}
+main.workspace .home-group-toggle{border-radius:10px;font-size:14px;font-weight:500;padding:6px 14px;color:var(--teal-hover)}
+main.workspace .home-day-block ol li{border-radius:12px;border-color:var(--line)}
+main.workspace .home-chart-bar{fill:var(--teal);opacity:.35}main.workspace .home-chart-bar.latest{fill:var(--teal);opacity:1}
+main.workspace .home-chart-base{stroke:var(--line)}
+
+/* ---------- long text: documents read like documents ---------- */
+main.workspace :is(.prose,.legal-text,.course-description,.training-prose,.policy-text){font-family:var(--font-prose);font-size:18px;line-height:2.1;color:var(--text-2);max-width:62ch}
+main.workspace :is(.prose,.legal-text,.course-description,.training-prose,.policy-text) p+p{margin-block-start:12px}
+main.workspace .panel textarea[name*=description],main.workspace .panel textarea[name*=body],main.workspace .panel textarea[name*=content]{font-family:var(--font-prose);font-size:17px;line-height:2.1}
+
+/* ---------- audit log: who did what, in words ---------- */
+main.workspace .ui-audit-role{display:inline-block;margin-inline-end:6px;color:var(--muted);font-size:14px;font-weight:400}
+main.workspace .audit-change-details{margin-block-start:8px;gap:4px;font-size:14px}
+main.workspace .audit-change-details dt{font-weight:500;color:var(--muted)}
+main.workspace .audit-change-details dd{margin:0;color:var(--ink)}
+
+/* ---------- mobile ---------- */
+@media(max-width:900px){
+  main.workspace{grid-template-columns:1fr}
+  main.workspace .workspace-sidebar.workspace-navigation{background:var(--nav)}
+  main.workspace .workspace-navigation-mobile-content{background:var(--nav)}
+  main.workspace .workspace-top{height:56px;padding:0 16px;position:static}
+  main.workspace .workspace-top-date{display:none}
+  main.workspace .workspace-quick-search{inline-size:100%}
+  main.workspace .workspace-page{padding:16px}
+  main.workspace .workspace-page>*+*{margin-block-start:16px}
+  main.workspace .workspace-content h1,main.workspace .ui-page-header h1,main.workspace .training-heading h1,main.workspace .home-heading h1{font-size:24px}
+  main.workspace .home-stats-grid,main.workspace .home-stats-grid.compact{grid-template-columns:repeat(2,minmax(0,1fr))}
+  main.workspace .home-stat{padding:16px}main.workspace .home-stat-value{font-size:28px}
+  main.workspace .training-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  main.workspace .training-stats>div{padding:16px 12px}main.workspace .training-stats dd{font-size:28px}
+  main.workspace .training-nav,main.workspace .training-editor-tabs{gap:20px;overflow-x:auto}
+  main.workspace :is(.panel,.workspace-content .panel){padding:16px}
+  main.workspace :is(.prose,.legal-text,.course-description){font-size:17px}
+}
+@media(max-width:520px){
+  main.workspace .home-stats-grid,main.workspace .home-stats-grid.compact{grid-template-columns:1fr}
+  main.workspace .training-stats{grid-template-columns:1fr}
+}
+@media print{main.workspace .workspace-top{display:none}main.workspace .workspace-page{padding:0;max-width:none}}
+@media(prefers-reduced-motion:reduce){main.workspace *{transition:none!important;animation:none!important}}
+
+/* ---------- Today: strip first, then schedule beside what needs attention ---------- */
+main.workspace .home-heading{align-items:flex-end;gap:24px}
+main.workspace .home-heading p{margin-block-start:4px}
+main.workspace .home-head-actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+main.workspace .home-actions{display:none}
+main.workspace .home-cols{display:flex;gap:24px;align-items:flex-start}
+main.workspace .home-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:24px}
+main.workspace .home-aside{width:360px;flex:none;display:flex;flex-direction:column;gap:24px;position:sticky;inset-block-start:88px}
+main.workspace .home-aside .panel{padding:20px 24px}
+main.workspace .home-aside .home-group-row{flex-wrap:wrap;gap:12px}
+main.workspace .home-aside .home-group-text{flex-basis:calc(100% - 56px)}
+main.workspace .home-aside .home-group-toggle,main.workspace .home-aside .button{margin-inline-start:52px}
+@media(max-width:1180px){main.workspace .home-cols{flex-direction:column}main.workspace .home-aside{width:100%;position:static;order:-1}main.workspace .home-main{width:100%}}
+@media(max-width:900px){main.workspace .home-head-actions{width:100%}main.workspace .home-head-actions .button{flex:1}}
+
+/* ---------- offering summary, seats, trainer cards ---------- */
+main.workspace .batch-summary{border-radius:14px;padding:24px;margin:0;gap:16px}
+main.workspace .batch-summary-facts{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px 32px}
+main.workspace .batch-summary-facts dt{font-size:14px;color:var(--muted)}
+main.workspace .batch-summary-facts dd{font-weight:500;font-size:15px}
+main.workspace .batch-summary-quiet{font-size:14px;color:var(--muted)}
+main.workspace .batch-summary-meter{block-size:6px;border-radius:3px;background:#eaeff1}
+main.workspace .batch-summary-meter>span{background:var(--teal);border-radius:3px}
+main.workspace .batch-summary-meter[data-hot=true]>span{background:var(--sand)}
+main.workspace .batch-summary-next{background:var(--soft);border-radius:10px;padding:12px 16px}
+main.workspace .batch-summary-next.ready{background:var(--success-bg)}
+main.workspace .batch-summary-warning{color:var(--red)}
+main.workspace .trainer-card,main.workspace .training-publication{border-radius:14px;border-color:var(--line);box-shadow:none}
+main.workspace .training-publication{border-inline-start-width:3px;border-inline-start-color:var(--sand)}
+main.workspace .training-publication[data-ready=true]{border-inline-start-color:var(--teal)}
+main.workspace .training-publication-missing li{background:var(--sand-bg);border-color:#ecd9a8;border-radius:10px}
+main.workspace .training-journey{border-radius:14px}
+
+/* ---------- forms read like documents: the section's name and hint on one side, its fields on the other ---------- */
+main.workspace .training-form-section{border-block-start:1px solid #eaeff1;padding-block:24px 0}
+main.workspace .training-form-section:first-of-type{padding-block-start:0}
+main.workspace .training-form-section h3{font-size:16px;font-weight:600}
+main.workspace .training-form-section header p{font-size:14px;color:var(--muted);line-height:1.7;margin-block-start:6px}
+main.workspace .training-form-grid{gap:20px 24px}
+@media(min-width:1180px){
+  main.workspace .training-form>.training-form-section,main.workspace .training-form>form>.training-form-section{display:grid;grid-template-columns:240px minmax(0,1fr);gap:32px;padding-block:28px}
+  main.workspace .training-form>.training-form-section>header{margin:0}
+  main.workspace .training-form>.training-form-section:first-of-type{padding-block-start:0}
+}
+
+/* Touch: every control is at least 44px on phones and touch screens (kept after the desktop sizes above so it wins). */
+@media(max-width:900px),(pointer:coarse){
+  main.workspace .button.compact,main.workspace .ui-sort,main.workspace .home-group-toggle,main.workspace .workspace-quick-search input,main.workspace .workspace-navigation-account .button{min-height:44px}
+  main.workspace .home-group-toggle{display:inline-flex;align-items:center}
+  main.workspace .workspace-quick-search input{block-size:44px}
+  main.workspace .workspace-navigation .workspace-navigation-menu a,main.workspace .workspace-navigation .workspace-navigation-menu .workspace-navigation-children a{min-height:44px}
+  main.workspace .ui-row-more>summary{width:44px;height:44px}
+}
