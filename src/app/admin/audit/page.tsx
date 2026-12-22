@@ -9,6 +9,9 @@ import { DataTable, ListFooter, NameCell, type Column } from '@/components/ui/da
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterBar } from '@/components/ui/filter-bar';
 import { PageHeader } from '@/components/ui/page-header';
+import { SectionTabs } from '@/components/ui/section-tabs';
+import { reportLinks } from '@/lib/access/navigation';
+import { productModulesEnabled } from '@/lib/product/config';
 import { formatDateTime } from '@/lib/format/locale';
 export const metadata = { title: 'سجل الإجراءات' };
 type AuditEvent = { id: string; actor_id: string | null; action: string; target_user_id: string | null; reason: string | null; created_at: string; details: Record<string, unknown> };
@@ -27,6 +30,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const q = ((Array.isArray(rawQuery) ? rawQuery[0] : rawQuery) ?? '').trim().slice(0, 100);
   const { data, error } = await db.rpc('admin_list_audit');
   if (error?.code === 'PT429') return <><PageHeader eyebrow="متابعة العمليات" title="سجل الإجراءات" />
+    <SectionTabs label="التقارير" tabs={reportLinks(context, productModulesEnabled())} current="/admin/audit" />
     <section className="notice" role="status"><p>تكررت طلبات عرض السجل خلال وقت قصير. انتظر دقيقة ثم أعد المحاولة. تبقى بقية مهام الإدارة متاحة.</p>
       <Link href="/admin/audit" prefetch={false}>إعادة تحميل السجل</Link></section></>;
   if (error) throw new Error('Audit could not be loaded');
@@ -46,6 +50,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   return <>
     <PageHeader eyebrow="متابعة العمليات" title="سجل الإجراءات" total={all.length} description="آخر الإجراءات المسجلة على الحسابات والصلاحيات والتدريب. لا يمكن تعديل السجل من هذه المساحة."
       action={<ButtonLink variant="secondary" href="/admin/audit">تحديث</ButtonLink>} />
+    <SectionTabs label="التقارير" tabs={reportLinks(context, productModulesEnabled())} current="/admin/audit" />
     <FilterBar action="/admin/audit" search={{ name: 'q', label: 'الإجراء أو السبب', value: q, placeholder: 'ابحث ضمن أحدث 100 إجراء' }} />
     <DataTable caption="أحدث 100 إجراء" columns={columns} rows={events} rowKey={event => event.id}
       empty={all.length ? <EmptyState text="لا توجد إجراءات تطابق البحث." action={<ButtonLink variant="secondary" href="/admin/audit">مسح البحث</ButtonLink>} /> : <EmptyState text="لا توجد إجراءات مسجلة بعد." />}

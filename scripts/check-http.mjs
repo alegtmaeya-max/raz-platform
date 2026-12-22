@@ -20,7 +20,7 @@ try {
   const cases = [
     ['/', 200, null], ['/courses', 200, null], ['/courses?delivery=online&month=2099-03&price=free&sort=newest&page=2', 200, null], ['/courses?delivery=bad&month=x&price=y&sort=z&page=-1', 200, null], ['/staff/access', 200, null], ['/admin', 307, '/staff/access'],
     ['/admin/accounts', 307, '/staff/access'], ['/admin/roles', 307, '/staff/access'], ['/admin/users', 307, '/staff/access'], ['/admin/users/new', 307, '/staff/access'],
-    ['/admin/users/export', 401, null], ['/account/password', 307, '/access'], ['/account', 307, '/access?next=%2Faccount'], ['/admin/training/trainers', 307, '/staff/access'], ['/admin/audit', 307, '/staff/access'],
+    ['/admin/users/export', 401, null], ['/account/password', 307, '/access'], ['/account', 307, '/access?next=%2Faccount'], ['/admin/training/trainers', 307, '/staff/access'], ['/admin/reports', 307, '/staff/access'], ['/admin/settings', 307, '/staff/access'], ['/admin/audit', 307, '/staff/access'],
     ['/admin/security', 307, '/staff/access'],
     ['/admin/training', 307, '/staff/access'], ['/admin/training/courses', 307, '/staff/access'],
     ['/admin/training/courses/new', 307, '/staff/access'],

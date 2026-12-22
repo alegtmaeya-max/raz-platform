@@ -18,26 +18,63 @@ export function showLearnerSection(roles: readonly string[], enrollments: number
 
 export const PROFILE_LINK: WorkspaceNavItem = { href: '/account', label: 'ملفي الشخصي', icon: 'learner', group: 'account' };
 
+type HubLink = { href: string; label: string };
+export type SettingsHubLink = HubLink & { description: string; group: 'center' | 'team' };
+
+/**
+ * The report pages a person may open, in tab order: «تقارير» is one sidebar entry and these are its tabs. Each keeps its own permission,
+ * so the tabs, the sidebar entry and the pages themselves can never disagree about who sees what.
+ */
+export function reportLinks(context: NavContext, product: boolean): HubLink[] {
+  const can = (key: Permission) => hasPermission(context, key);
+  return [
+    ...(can('training.manage') ? [{ href: '/admin/reports/trainers', label: 'المدربون' }] : []),
+    ...(can('registrations.manage') && product ? [{ href: '/admin/reports/learners', label: 'المتدربون' }] : []),
+    ...(can('audit.view') ? [{ href: '/admin/audit', label: 'سجل الإجراءات' }] : []),
+  ];
+}
+
+/** The pages the «الإعدادات» hub opens. The old routes are unchanged; only the way to reach them is one door. */
+export function settingsLinks(context: NavContext, product: boolean): SettingsHubLink[] {
+  const can = (key: Permission) => hasPermission(context, key);
+  return [
+    ...(can('settings.manage') ? [{ href: '/admin/organization', label: 'بيانات الجهة', description: 'اسم الجهة وبيانات التواصل التي تظهر في الموقع والشهادات والرسائل.', group: 'center' as const }] : []),
+    ...(can('registrations.manage') && product ? [{ href: '/admin/operations', label: 'إعدادات التسجيل', description: 'فتح التسجيل وإغلاقه وسياسة الانسحاب وما يظهر للمتدرب عند التسجيل.', group: 'center' as const }] : []),
+    ...(can('legal.manage') ? [{ href: '/admin/legal', label: 'النصوص القانونية', description: 'سياسة الخصوصية وشروط الاستخدام: التحرير والنشر والإصدارات.', group: 'center' as const }] : []),
+    ...(can('users.view') ? [{ href: '/admin/users', label: 'المستخدمون', description: 'حسابات فريق العمل والمدربين والمتدربين: البحث والتفعيل والتعطيل وإنشاء الحسابات.', group: 'team' as const }] : []),
+    ...(can('roles.manage') ? [{ href: '/admin/roles', label: 'الأدوار والصلاحيات', description: 'ماذا يستطيع كل دور، وإنشاء أدوار مخصصة.', group: 'team' as const }] : []),
+  ];
+}
+
+/** Where /admin/reports goes: the first tab this person may open, or null when they may open none. */
+export function firstReportHref(context: NavContext, product: boolean): string | null {
+  return reportLinks(context, product)[0]?.href ?? null;
+}
+
+/** Settings pages that sit inside the hub: the sidebar entry stays highlighted on them and each shows a link back to the hub. */
+export const SETTINGS_PAGES: ReadonlyArray<{ href: string; match: 'exact' | 'section' }> = [
+  { href: '/admin/organization', match: 'exact' }, { href: '/admin/operations', match: 'exact' }, { href: '/admin/legal', match: 'section' },
+  { href: '/admin/users', match: 'section' }, { href: '/admin/roles', match: 'section' }, { href: '/admin/accounts', match: 'exact' },
+];
+
 export function staffNavLinks(context: NavContext, product: boolean, enrollments = 0): WorkspaceNavItem[] {
   const can = (key: Permission) => hasPermission(context, key);
-  const operations = 'operations' as const, reports = 'reports' as const, settings = 'settings' as const;
+  const operations = 'operations' as const, center = 'center' as const;
+  const reports = reportLinks(context, product), settings = settingsLinks(context, product);
   return [
     { href: '/admin', label: 'الرئيسية', icon: 'home' },
     // The trainer workspace is a different job, so it sits on its own at the top for people who hold both roles.
     ...(can('trainer.portal') ? [{ href: '/trainer', label: 'دفعاتي كمدرب', match: 'section' as const, icon: 'trainer' as const }] : []),
     ...(can('training.manage') ? [{ href: '/admin/training', label: 'الدورات', match: 'section' as const, icon: 'courses' as const, section: operations }] : []),
-    ...(can('registrations.manage') && product ? [{ href: '/admin/enrollments', label: 'التسجيل والدفعات', match: 'section' as const, icon: 'courses' as const, section: operations }] : []),
+    ...(can('registrations.manage') && product ? [{ href: '/admin/enrollments', label: 'التسجيل والدفعات', match: 'section' as const, icon: 'calendar' as const, section: operations }] : []),
     ...(can('registrations.manage') && product ? [{ href: '/admin/learners', label: 'المتدربون', match: 'section' as const, icon: 'learner' as const, section: operations }] : []),
-    ...(can('support.reply') && product ? [{ href: '/admin/support', label: 'رسائل المتدربين', match: 'section' as const, icon: 'support' as const, section: operations }] : []),
-    ...(can('certificates.issue') && product ? [{ href: '/admin/certificates', label: 'الشهادات', match: 'section' as const, icon: 'courses' as const, section: operations }] : []),
-    ...(can('training.manage') ? [{ href: '/admin/reports/trainers', label: 'تقرير المدربين', match: 'section' as const, icon: 'trainer' as const, section: reports }] : []),
-    ...(can('registrations.manage') && product ? [{ href: '/admin/reports/learners', label: 'تقرير المتدربين', match: 'section' as const, icon: 'learner' as const, section: reports }] : []),
-    ...(can('audit.view') ? [{ href: '/admin/audit', label: 'سجل الإجراءات', icon: 'audit' as const, section: reports }] : []),
-    ...(can('settings.manage') ? [{ href: '/admin/organization', label: 'بيانات الجهة', icon: 'settings' as const, section: settings }] : []),
-    ...(can('registrations.manage') && product ? [{ href: '/admin/operations', label: 'إعدادات التسجيل', icon: 'settings' as const, section: settings }] : []),
-    ...(can('legal.manage') ? [{ href: '/admin/legal', label: 'النصوص القانونية', icon: 'audit' as const, section: settings }] : []),
-    ...(can('users.view') ? [{ href: '/admin/users', label: 'المستخدمون', match: 'section' as const, icon: 'team' as const, section: settings }] : []),
-    ...(can('roles.manage') ? [{ href: '/admin/roles', label: 'الأدوار والصلاحيات', match: 'section' as const, icon: 'security' as const, section: settings }] : []),
+    ...(can('certificates.issue') && product ? [{ href: '/admin/certificates', label: 'الشهادات', match: 'section' as const, icon: 'certificate' as const, section: operations }] : []),
+    ...(can('support.reply') && product ? [{ href: '/admin/support', label: 'الدعم', match: 'section' as const, icon: 'support' as const, section: operations }] : []),
+    // «التقارير» and «الإعدادات» are one door each; the pages behind them keep their routes and permissions.
+    ...(reports.length ? [{ href: '/admin/reports', label: 'التقارير', match: 'section' as const, icon: 'reports' as const, section: center,
+      also: reports.filter((link) => !link.href.startsWith('/admin/reports')).map((link) => ({ href: link.href, match: 'section' as const })) }] : []),
+    ...(settings.length ? [{ href: '/admin/settings', label: 'الإعدادات', match: 'section' as const, icon: 'settings' as const, section: center,
+      also: SETTINGS_PAGES.map((page) => ({ href: page.href, match: page.match })) }] : []),
     PROFILE_LINK,
     { href: '/admin/security', label: 'أمان الحساب', icon: 'security', group: 'account' },
     ...(showLearnerSection(context.roles, enrollments) ? [{ href: '/my-courses', label: 'دوراتي كمتدرب', match: 'section' as const, icon: 'learner' as const, group: 'account' as const }] : []),

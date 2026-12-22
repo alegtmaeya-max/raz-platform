@@ -10,6 +10,9 @@ import { ReportNote } from '@/components/ui/report-note';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterBar } from '@/components/ui/filter-bar';
 import { PageHeader } from '@/components/ui/page-header';
+import { SectionTabs } from '@/components/ui/section-tabs';
+import { reportLinks } from '@/lib/access/navigation';
+import { productModulesEnabled } from '@/lib/product/config';
 export const metadata = { title: 'تقرير المتدربين' };
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +30,7 @@ function eligibilityText(l: Pick<Row, 'enrollments' | 'ended' | 'eligible' | 'in
 }
 
 export default async function LearnersReportPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { db } = await requireStaff('registrations.manage');
+  const { db, context } = await requireStaff('registrations.manage');
   const search = parseLearnerSearch(await searchParams);
   const { data, error } = await db.rpc('learners_report', { search_text: search.q, course_filter: search.course || null, offering_filter: search.offering || null,
     status_filter: search.status, cursor_name: search.cursor?.name ?? null, cursor_id: search.cursor?.id ?? null, page_size: LEARNER_PAGE_SIZE });
@@ -50,6 +53,7 @@ export default async function LearnersReportPage({ searchParams }: { searchParam
   return <>
     <PageHeader title="تقرير المتدربين" total={result.total} description="كل متدرب مع حضوره الكلي وما أنجزه وشهاداته وأهليته. القائمة وقواعد المطابقة نفسها في «المتدربون»."
       action={<ButtonLink variant="secondary" href={learnerHref(reset, `${BASE}/export`)}>تصدير CSV</ButtonLink>} />
+    <SectionTabs label="التقارير" tabs={reportLinks(context, productModulesEnabled())} current="/admin/reports/learners" />
     <FilterBar action={BASE} clearHref={BASE}
       search={{ name: 'q', label: 'الاسم أو البريد أو الجوال', value: search.q, placeholder: 'ابحث عن متدرب' }}
       primary={[

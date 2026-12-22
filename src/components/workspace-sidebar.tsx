@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import './workspace-navigation.css';
 
-export type WorkspaceIcon = 'home' | 'courses' | 'settings' | 'support' | 'trainer' | 'team' | 'audit' | 'security' | 'learner' | 'site';
+export type WorkspaceIcon = 'home' | 'courses' | 'calendar' | 'certificate' | 'reports' | 'settings' | 'support' | 'trainer' | 'team' | 'audit' | 'security' | 'learner' | 'site';
 export type WorkspaceNavItem = {
   href: string;
   label: string;
@@ -14,13 +14,18 @@ export type WorkspaceNavItem = {
   icon?: WorkspaceIcon;
   group?: 'main' | 'account';
   /** Heading the link sits under in the staff sidebar; links without one are listed first, with no heading. */
-  section?: 'operations' | 'reports' | 'settings';
+  section?: 'operations' | 'center';
+  /** Other pages that belong under this link (the pages a hub opens), so it stays highlighted while the person is on one of them. */
+  also?: Array<{ href: string; match?: 'exact' | 'section' }>;
 };
 
-const SECTION_TITLES: Record<NonNullable<WorkspaceNavItem['section']>, string> = { operations: 'التشغيل', reports: 'التقارير', settings: 'الإعدادات' };
+const SECTION_TITLES: Record<NonNullable<WorkspaceNavItem['section']>, string> = { operations: 'التدريب', center: 'المركز' };
 
 const PATHS: Record<WorkspaceIcon, string> = {
   home: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  calendar: 'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 2v4M8 2v4M3 10h18',
+  certificate: 'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14 7 22l5-3 5 3-1.5-8',
+  reports: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   courses: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5',
   settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
   support: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
@@ -49,6 +54,7 @@ export function WorkspaceSidebar({ title, eyebrow, description, label, links, ch
   const mobileMenu = useRef<HTMLDetailsElement>(null);
   const active = (item: WorkspaceNavItem) => !item.href.includes('#') && (
     pathname === item.href || (item.match === 'section' && pathname.startsWith(`${item.href}/`))
+    || Boolean(item.also?.some(page => pathname === page.href || (page.match === 'section' && pathname.startsWith(`${page.href}/`))))
   );
   const current = links.find(active)?.label ?? title;
   const main = links.filter(item => item.group !== 'account');
@@ -68,10 +74,7 @@ export function WorkspaceSidebar({ title, eyebrow, description, label, links, ch
   const body = <>
     <nav className="workspace-navigation-menu" aria-label={label}>
       {list(ungrouped)}
-      {sections.map(({ key, items }) => key === 'settings'
-        // Settings are rarely used, so they fold away unless the current page lives there.
-        ? <details key={key} className="workspace-navigation-group" open={items.some(active)}><summary>{SECTION_TITLES[key]}</summary><div>{list(items)}</div></details>
-        : <div key={key} className="workspace-navigation-group" role="group" aria-label={SECTION_TITLES[key]}><p className="workspace-navigation-heading">{SECTION_TITLES[key]}</p>{list(items)}</div>)}
+      {sections.map(({ key, items }) => <div key={key} className="workspace-navigation-group" role="group" aria-label={SECTION_TITLES[key]}><p className="workspace-navigation-heading">{SECTION_TITLES[key]}</p>{list(items)}</div>)}
     </nav>
     <div className="workspace-navigation-account">
       {account.length > 0 && <nav className="workspace-navigation-menu workspace-navigation-secondary" aria-label="الحساب">{list(account)}</nav>}

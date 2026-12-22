@@ -10,6 +10,9 @@ import { ReportNote } from '@/components/ui/report-note';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FilterBar } from '@/components/ui/filter-bar';
 import { PageHeader } from '@/components/ui/page-header';
+import { SectionTabs } from '@/components/ui/section-tabs';
+import { reportLinks } from '@/lib/access/navigation';
+import { productModulesEnabled } from '@/lib/product/config';
 export const metadata = { title: 'تقرير المدربين' };
 export const dynamic = 'force-dynamic';
 
@@ -41,7 +44,7 @@ function sessionColumns<T>(rows: T[], of: (row: T) => SessionCounts): Column<T>[
 }
 
 export default async function TrainersReportPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { db } = await requireStaff('training.manage');
+  const { db, context } = await requireStaff('training.manage');
   const search = parseTrainersSearch(await searchParams);
   const { data, error } = await db.rpc('trainers_report', { from_date: search.from, to_date: search.to, trainer_filter: search.trainer || null, include_idle: search.idle });
   const result = data as Result | null;
@@ -68,6 +71,7 @@ export default async function TrainersReportPage({ searchParams }: { searchParam
   return <>
     <PageHeader title="تقرير المدربين" total={result.total} description="لكل مدرب دفعاته في الفترة، وما قُدّم من جلسات وما لم يُقدَّم، وحضور متدربيه وتقييمهم وما ينتظر تصحيحه."
       action={<ButtonLink variant="secondary" href={trainersHref(search, '/admin/reports/trainers/export')}>تصدير CSV</ButtonLink>} />
+    <SectionTabs label="التقارير" tabs={reportLinks(context, productModulesEnabled())} current="/admin/reports/trainers" />
     <FilterBar action="/admin/reports/trainers" submitLabel="تصفية" clearHref="/admin/reports/trainers"
       primary={[{ kind: 'date', name: 'from', label: 'من', value: search.from }, { kind: 'date', name: 'to', label: 'إلى', value: search.to },
         { kind: 'select', name: 'trainer', label: 'المدرب', value: search.trainer, options: [{ value: '', label: 'كل المدربين' }, ...result.options.map(t => ({ value: t.id, label: t.name }))] }]}
