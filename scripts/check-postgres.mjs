@@ -452,6 +452,14 @@ try {
   // Per-section digests keep failure logs readable without dumping SQL or rows.
   assert.deepEqual(Object.keys(after.data), Object.keys(before.data), 'Restored table set differs');
   for (const table of Object.keys(before.data)) assert.deepEqual(after.data[table], before.data[table], `Restored table differs: ${table}`);
+  { // temporary diagnosis: name the functions that differ after restore
+    const name = row => row[0].split('\n')[0].replace('CREATE OR REPLACE FUNCTION ', '');
+    const bm = new Map(before.structure.functions.map(r => [name(r), r])), am = new Map(after.structure.functions.map(r => [name(r), r]));
+    console.log('DIAG counts', before.structure.functions.length, after.structure.functions.length);
+    let shown = 0;
+    for (const [k, v] of bm) { const w = am.get(k); if ((!w || JSON.stringify(v) !== JSON.stringify(w)) && shown++ < 40) console.log('DIAG', k, '| before', JSON.stringify(v[1]), '| after', JSON.stringify(w && w[1]), '| same definition', Boolean(w && v[0] === w[0])); }
+    for (const k of am.keys()) if (!bm.has(k)) console.log('DIAG only after', k);
+  }
   const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
   for (const section of Object.keys(before.structure)) {
     assert.equal(digest(after.structure[section]), digest(before.structure[section]), `Restored schema differs: ${section}`);
