@@ -15,10 +15,13 @@ import './enrollments.css';
 const pct = (value: number | null) => (value === null ? '—' : `${value.toLocaleString('ar-SA-u-nu-latn', { maximumFractionDigits: 1 })}%`);
 const REGISTRATION_TONE: Record<string, BadgeTone> = { open: 'success', full: 'info', not_open: 'warning', closed: 'neutral', unpublished: 'neutral' };
 
+/** Ten ticks, one per 10% of the seats: filled ticks are teal, and sand once the offering is almost full (85% and over). */
 export function OccupancyBar({ percent, label }: { percent: number | null; label: string }) {
   if (percent === null) return <span className="hint">—</span>;
   const width = Math.min(100, Math.max(0, percent));
-  return <span className="occupancy"><span className="occupancy-bar" role="img" aria-label={`${label}: ${pct(percent)}`}><span style={{ inlineSize: `${width}%` }} data-level={percent >= 100 ? 'full' : percent >= 50 ? 'mid' : 'low'} /></span><strong className="num">{pct(percent)}</strong></span>;
+  const filled = Math.round(width / 10);
+  return <span className="occupancy"><span className="occupancy-bar" role="img" aria-label={`${label}: ${pct(percent)}`} data-level={percent >= 100 ? 'full' : percent >= 85 ? 'hot' : 'ok'}>
+    {Array.from({ length: 10 }, (_, tick) => <i key={tick} className={tick < filled ? 'on' : undefined} />)}</span><strong className="num">{pct(percent)}</strong></span>;
 }
 
 /**

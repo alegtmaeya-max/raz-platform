@@ -248,3 +248,43 @@ main.workspace .training-form-grid{gap:20px 24px}
   main.workspace .workspace-navigation .workspace-navigation-menu a,main.workspace .workspace-navigation .workspace-navigation-menu .workspace-navigation-children a{min-height:44px}
   main.workspace .ui-row-more>summary{width:44px;height:44px}
 }
+
+/* ---------- enrollments: summary strip, alerts, seat ticks ---------- */
+main.workspace .enrollment-cards{gap:1px;background:#eaeff1;border:1px solid var(--line);border-radius:14px;overflow:clip;margin:0;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+main.workspace .enrollment-card{border:0;border-radius:0;background:#fff;padding:20px 24px;gap:6px;color:var(--ink)}
+main.workspace .enrollment-card>span:first-child{font-size:14px;color:var(--muted)}
+main.workspace .enrollment-card strong{font-size:36px;font-weight:500;line-height:1.2;font-variant-numeric:tabular-nums}
+main.workspace .enrollment-card span{color:var(--muted);font-size:14px}
+main.workspace a.enrollment-card:hover{background:#fafcfc;border:0}
+main.workspace a.enrollment-card[aria-current=true]{box-shadow:inset 0 -3px 0 var(--teal);border:0}
+main.workspace .enrollment-alerts{margin:0;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+main.workspace .enrollment-alert{background:var(--sand-bg);border:1px solid #ecd9a8;border-inline-start:3px solid var(--sand);border-radius:14px;padding:16px 20px}
+main.workspace .enrollment-alert h2{font-size:15px;font-weight:600;color:var(--sand-ink);margin-block-end:8px}
+main.workspace .enrollment-alert ul{list-style:none;padding:0;display:grid;gap:6px;font-size:14px}
+main.workspace .enrollment-alert li{color:var(--ink)}
+main.workspace .enrollment-alert li a{color:var(--teal-hover);font-weight:500}
+main.workspace .occupancy{display:flex;align-items:center;gap:12px}
+main.workspace .occupancy-bar{display:flex;gap:3px;align-items:center;inline-size:auto;block-size:auto;background:none;border-radius:0;overflow:visible}
+main.workspace .occupancy-bar>i{inline-size:7px;block-size:16px;border-radius:2px;background:#d3dee2}
+main.workspace .occupancy-bar>i.on{background:var(--teal)}
+main.workspace .occupancy-bar[data-level=hot]>i.on,main.workspace .occupancy-bar[data-level=full]>i.on{background:var(--sand)}
+main.workspace .occupancy strong{font-weight:500;font-size:14px}
+
+/* ---------- trainer: my offerings ---------- */
+main.workspace .page-heading{margin:0}
+main.workspace .page-heading>p{margin-block-start:4px;color:var(--muted);max-width:62ch}
+main.workspace .trainer-group{margin:0}
+main.workspace .trainer-group+.trainer-group{margin-block-start:32px}
+main.workspace .trainer-group>h2,main.workspace .trainer-group>summary{font-size:18px;font-weight:600;margin-block-end:16px}
+main.workspace .trainer-count{font-size:14px;border:0;background:#eaeff1;color:var(--text-2);padding:0 10px;line-height:24px}
+main.workspace .trainer-cards{gap:16px}
+main.workspace .trainer-card{padding:20px 24px;border-radius:14px;gap:8px}
+main.workspace .trainer-card-live{border-inline-start:3px solid var(--teal)}
+main.workspace .trainer-card-past{background:#fff;border-style:dashed}
+main.workspace .trainer-card-head h3{font-size:16px;font-weight:600}
+main.workspace .trainer-card-status{font-size:14px;font-weight:500;color:var(--muted)}
+main.workspace .trainer-card-live .trainer-card-status{color:var(--teal-hover)}
+main.workspace .trainer-card-action{min-height:44px}
+main.workspace .trainer-actions{border-radius:14px;padding:20px 24px;margin:0}
+main.workspace .trainer-next-when b{color:var(--teal-hover);font-weight:500}
+@media(max-width:900px){main.workspace .trainer-cards{grid-template-columns:1fr}main.workspace .trainer-actions{grid-template-columns:1fr}}
