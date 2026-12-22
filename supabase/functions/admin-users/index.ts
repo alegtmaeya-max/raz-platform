@@ -2,7 +2,7 @@
 // bans/unbans, archives and deletes accounts on behalf of an administrator. The administrator's JWT is verified by the platform gateway and again by
 // the database functions it calls; SUPABASE_SERVICE_ROLE_KEY exists only here, never in the web application.
 // SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are provided by the platform: no secrets to set.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.115.0';
 import { handleAdminUsers } from '../_shared/admin-users.ts';
 
 Deno.serve(async (request) => {

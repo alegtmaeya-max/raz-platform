@@ -119,7 +119,7 @@ supabase secrets set RESEND_API_KEY=<…> MAIL_FROM='مركز راز للتدر�
 
 لا يوضع في Vercel أي مفتاح غير `NEXT_PUBLIC_` سوى المفاتيح أعلاه. Preview يشير إلى مشروع dev أو qa، لا إلى الإنتاج.
 
-بعد النشر الأول يجب أن تحمل كل صفحة: `Content-Security-Policy` (مفروض، بلا nonce، قرار ٢١ ديسمبر)، و`Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`، و`X-Frame-Options: DENY`، و`Referrer-Policy: strict-origin-when-cross-origin`، و`X-Content-Type-Options: nosniff`. الصفحات الخاصة تحمل `Cache-Control: private, no-store`.
+بعد النشر الأول يجب أن تحمل كل صفحة: `Content-Security-Policy` (مفروض، بلا nonce، قرار ٢١ ديسمبر)، و`Strict-Transport-Security: max-age=31536000` (سنة، دون `includeSubDomains` ولا `preload`؛ راجع البند ٥ في القسم ٧)، و`X-Frame-Options: DENY`، و`Referrer-Policy: strict-origin-when-cross-origin`، و`X-Content-Type-Options: nosniff`. الصفحات الخاصة تحمل `Cache-Control: private, no-store`.
 
 ## ٧) ربط الدومين
 
