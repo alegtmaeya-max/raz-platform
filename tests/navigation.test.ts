@@ -71,12 +71,12 @@ test('the staff sidebar is grouped: training, then the centre (reports and setti
   assert.equal(admin.find((item)=>item.href==='/admin/settings')?.label,'الإعدادات');
   // the old per-report and per-setting entries are not separate sidebar rows any more
   const sidebar=hrefs(admin);
-  for(const href of ['/admin/reports/trainers','/admin/reports/learners','/admin/audit','/admin/organization','/admin/operations','/admin/legal','/admin/users','/admin/roles'])assert.ok(!sidebar.includes(href),href);
+  for(const href of ['/admin/reports/trainers','/admin/reports/learners','/admin/audit','/admin/organization','/admin/operations','/admin/about','/admin/legal','/admin/users','/admin/roles'])assert.ok(!sidebar.includes(href),href);
   // …but the hubs keep them highlighted and reachable
   const reportsEntry=admin.find((item)=>item.href==='/admin/reports');
   assert.deepEqual(reportsEntry?.also?.map((page)=>page.href),['/admin/audit']);
   assert.deepEqual(reportLinks(ctx(['system_admin']),true).map((link)=>link.href),['/admin/reports/trainers','/admin/reports/learners','/admin/audit']);
-  assert.deepEqual(settingsLinks(ctx(['system_admin']),true).map((link)=>link.href),['/admin/organization','/admin/operations','/admin/legal','/admin/users','/admin/roles']);
+  assert.deepEqual(settingsLinks(ctx(['system_admin']),true).map((link)=>link.href),['/admin/organization','/admin/operations','/admin/about','/admin/legal','/admin/users','/admin/roles']);
   for(const link of settingsLinks(ctx(['system_admin']),true))assert.ok(SETTINGS_PAGES.some((page)=>page.href===link.href),`${link.href} is covered by the back link and the active state`);
   assert.equal(admin.find((item)=>item.href==='/admin/training')?.label,'الدورات');
   assert.equal(admin.find((item)=>item.href==='/admin/enrollments')?.label,'التسجيل والدفعات');
@@ -107,7 +107,7 @@ test('the reports hub follows each report’s own permission; a trainer-only acc
 test('the settings hub lists only what the person may open, and the sidebar entry exists only when there is something behind it',()=>{
   const pages=(context:ReturnType<typeof ctx>,product=true)=>settingsLinks(context,product).map((link)=>link.href);
   assert.deepEqual(pages(ctx(['custom'],['users.view'])),['/admin/users']);
-  assert.deepEqual(pages(ctx(['custom'],['roles.manage','legal.manage'])),['/admin/legal','/admin/roles']);
+  assert.deepEqual(pages(ctx(['custom'],['roles.manage','legal.manage'])),['/admin/about','/admin/legal','/admin/roles']);
   assert.deepEqual(pages(ctx(['custom'],['registrations.manage']),false),[]);
   assert.deepEqual(pages(ctx(['support'],['support.reply'])),[]);
   const entry=(context:ReturnType<typeof ctx>,product=true)=>staffNavLinks(context,product).some((item)=>item.href==='/admin/settings');

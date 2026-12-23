@@ -36,7 +36,9 @@ const LINKS = [
   { href: '/verify', label: 'التحقق من شهادة' },
 ];
 
-export function Header({ organization }: { organization: Organization }) {
+const ABOUT_LINK = { href: '/about', label: 'تعرّف على راز' };
+
+export function Header({ organization, aboutVisible = false }: { organization: Organization; aboutVisible?: boolean }) {
   const pathname = usePathname();
   const signedIn = useSyncExternalStore(noSubscription, hasSessionCookie, () => false);
   // Same rule as the sidebars and the profile page; shown until the server says a staff account has no enrolment.
@@ -80,7 +82,7 @@ export function Header({ organization }: { organization: Organization }) {
       <Image src="/raz-logo.png" alt="" width={52} height={52} priority />
       <span><strong>{brandParts(organization.name).main}</strong>{brandParts(organization.name).sub && <small>{brandParts(organization.name).sub}</small>}</span>
     </Link>
-    <nav className="header-navigation" aria-label="القائمة الرئيسية">{LINKS.filter(link => learner || link.href !== '/my-courses').map(link => <Link href={link.href} key={link.href} aria-current={inSection(link.href) ? 'page' : undefined}>{link.label}</Link>)}</nav>
+    <nav className="header-navigation" aria-label="القائمة الرئيسية">{(aboutVisible ? [LINKS[0], ABOUT_LINK, ...LINKS.slice(1)] : LINKS).filter(link => learner || link.href !== '/my-courses').map(link => <Link href={link.href} key={link.href} aria-current={inSection(link.href) ? 'page' : undefined}>{link.label}</Link>)}</nav>
     <div className="header-actions">
       <button type="button" className="header-search-toggle" aria-label="بحث عن دورة" aria-expanded={searchOpen} aria-controls="header-search-panel" onClick={() => setSearchOpen(open => !open)}>
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
@@ -97,7 +99,7 @@ export function Header({ organization }: { organization: Organization }) {
   </div></header>;
 }
 
-export function Footer({ organization, legalLinks = [] }: { organization: Organization; legalLinks?: { href: string; label: string }[] }) {
+export function Footer({ organization, legalLinks = [], aboutVisible = false }: { organization: Organization; legalLinks?: { href: string; label: string }[]; aboutVisible?: boolean }) {
   const pathname = usePathname();
   if (inWorkspace(pathname)) return null;
   return <footer className={'site-footer'}><div className="container footer-inner">
@@ -108,6 +110,7 @@ export function Footer({ organization, legalLinks = [] }: { organization: Organi
         {organization.phone && <a href={telHref(organization.phone)} dir="ltr">{organization.phone}</a>}</p>}</div>
     <nav aria-label="روابط التذييل">
       <Link href="/courses">الدورات</Link>
+      {aboutVisible && <Link href={ABOUT_LINK.href}>{ABOUT_LINK.label}</Link>}
       <Link href="/verify">التحقق من شهادة</Link>
       <Link href="/help">المساعدة</Link>
       {legalLinks.map(link => <Link href={link.href} key={link.href}>{link.label}</Link>)}

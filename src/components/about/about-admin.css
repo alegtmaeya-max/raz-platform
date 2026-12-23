@@ -1,0 +1,16 @@
+.about-admin-list{list-style:none;margin:0;padding:0;display:grid;gap:1rem}
+.about-admin-row{display:grid;gap:.9rem}
+.about-admin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+.about-admin-head>div{display:flex;flex-direction:column;gap:.2rem;min-inline-size:0}
+.about-admin-head strong{font-size:1.1rem;line-height:1.5}
+.about-admin-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:flex-start}
+.about-admin-actions .product-form{margin:0}
+.about-upload{display:grid;gap:1rem}
+.about-drop{display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:1.75rem 1rem;border:2px dashed #b9cdd4;border-radius:24px;background:#f4f7f9;text-align:center;transition:border-color .15s,background-color .15s}
+.about-drop p{margin:0}
+.about-drop-over{border-color:#17708c;background:#e6f2f6}
+.about-drop-button{margin-block-start:.5rem;cursor:pointer}
+.about-drop-button:focus-within{outline:3px solid #e8b64a;outline-offset:3px}
+.about-upload-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+@media(max-width:700px){.about-admin-head{flex-direction:column}}
+@media(prefers-reduced-motion:reduce){.about-drop{transition:none}}
