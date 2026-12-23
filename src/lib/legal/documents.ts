@@ -16,11 +16,11 @@ function publicClient() {
 
 async function fetchCurrent(): Promise<LegalCurrent> {
   const db = publicClient();
-  if (!db) return { privacy: null, terms: null };
+  if (!db) return { privacy: null, terms: null, refund: null };
   try {
     const { data, error } = await db.rpc('legal_current');
-    return (!error && parseLegalCurrent(data)) || { privacy: null, terms: null };
-  } catch { return { privacy: null, terms: null }; }
+    return (!error && parseLegalCurrent(data)) || { privacy: null, terms: null, refund: null };
+  } catch { return { privacy: null, terms: null, refund: null }; }
 }
 async function fetchPublished(kind: LegalDocType): Promise<PublishedLegalDocument | null> {
   const db = publicClient();

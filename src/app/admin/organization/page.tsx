@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { hasPermission } from '@/lib/access/types';
 import { requireStaff } from '@/lib/access/server';
 import { parseOrganization } from '@/lib/organization-data';
-import { saveOrganization } from '@/lib/organization-actions';
+import { saveBusinessIdentifiers, saveOrganization } from '@/lib/organization-actions';
 import { ActionForm } from '@/components/product/action-form';
 import '@/components/product/product.css';
 
@@ -25,5 +25,13 @@ export default async function OrganizationSettings() {
       <label>رقم الهاتف<input name="phone" type="tel" dir="ltr" maxLength={30} pattern="[0-9+()\-\s]{0,30}" defaultValue={org.phone}/></label>
       <label>العنوان<textarea name="address" rows={2} maxLength={300} defaultValue={org.address}/></label>
       <label>ساعات العمل<textarea name="working_hours" rows={2} maxLength={300} defaultValue={org.working_hours}/></label>
-    </ActionForm></section></div>;
+    </ActionForm></section>
+    <section className="panel"><h2>البيانات النظامية</h2>
+      <p>تظهر في تذييل الموقع. تشترطها أنظمة التجارة الإلكترونية وبوابات الدفع قبل استقبال المدفوعات. اترك غير المتوفر فارغًا.</p>
+      <ActionForm action={saveBusinessIdentifiers} label="حفظ البيانات النظامية">
+        <input type="hidden" name="version" value={org.version}/>
+        <label>رقم السجل التجاري (اختياري)<input name="commercial_register" inputMode="numeric" dir="ltr" maxLength={25} defaultValue={org.commercial_register}/></label>
+        <label>الرقم الضريبي (اختياري)<input name="tax_number" inputMode="numeric" dir="ltr" maxLength={25} defaultValue={org.tax_number}/></label>
+        <label>رقم ترخيص التدريب (اختياري)<input name="training_license" dir="auto" maxLength={60} defaultValue={org.training_license}/></label>
+      </ActionForm></section></div>;
 }

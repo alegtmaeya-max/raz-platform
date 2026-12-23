@@ -38,3 +38,26 @@ export async function submitTrainerProfile(_: ProfileActionResult, form: FormDat
     ? 'استُبدل طلبك السابق بهذا الطلب الجديد. سيبقى ملفك المعروض كما هو حتى يعتمده المسؤول.'
     : 'أُرسل ملفك للاعتماد. سيبقى ملفك المعروض كما هو حتى يعتمده المسؤول.' };
 }
+
+export async function requestAccountClosure(_: ProfileActionResult, form: FormData): Promise<ProfileActionResult> {
+  const raw = form.get('note');
+  const note = typeof raw === 'string' ? raw.replace(/\r\n/g, '\n').trim() : '';
+  if (note.length > 500) return { error: 'اختصر السبب إلى 500 حرف أو أقل.' };
+  const who = await signedIn();
+  if ('error' in who) return { error: who.error };
+  const { error } = await who.db.rpc('account_closure_request', { request_note: note });
+  if (error) return { error: error.code === '42501' ? 'هذا الحساب مرتبط بعمل في المنصة، وإلغاؤه يتم من المسؤول.' : 'لم يكتمل الإرسال. حاول مجددًا.' };
+  revalidatePath('/account');
+  revalidatePath('/admin/users');
+  return { message: 'سُجّل طلبك.' };
+}
+
+export async function withdrawAccountClosure(): Promise<ProfileActionResult> {
+  const who = await signedIn();
+  if ('error' in who) return { error: who.error };
+  const { error } = await who.db.rpc('account_closure_withdraw');
+  if (error) return { error: 'لم يكتمل السحب. حاول مجددًا.' };
+  revalidatePath('/account');
+  revalidatePath('/admin/users');
+  return { message: 'سُحب الطلب، وحسابك مستمر كما هو.' };
+}

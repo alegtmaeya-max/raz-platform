@@ -7,6 +7,9 @@ import { parseOwnProfile } from '@/lib/profile/server';
 import { makkahDate } from '@/components/training/display';
 import { ProfileForm } from './profile-form';
 import { TrainerProfileForm } from './trainer-profile-form';
+import { requestAccountClosure, withdrawAccountClosure } from './actions';
+import { ActionForm } from '@/components/product/action-form';
+import '@/components/product/product.css';
 import './account.css';
 export const metadata = { title: 'ملفي الشخصي', robots: { index: false, follow: false } };
 export const dynamic = 'force-dynamic';
@@ -31,6 +34,9 @@ export default async function AccountPage() {
   const groups = new Map<string, string[]>();
   for (const permission of profile.permissions) groups.set(permission.group, [...(groups.get(permission.group) ?? []), permission.label]);
   const bundle = profile.user;
+  // Staff and trainer accounts are closed by an administrator; a learner may ask from here.
+  const closure = !staff && !profile.roles.length ? await db.rpc('account_closure_status') : null;
+  const closureAt = closure && !closure.error ? (closure.data as { requested_at?: string } | null)?.requested_at : undefined;
   return <main id="main" tabIndex={-1}>
     <section className="account-hero"><div className="container learner-hero-inner">
       <div><span className="eyebrow">حسابي</span><h1>ملفي الشخصي</h1><p>بياناتك وأدوارك والصفحات المتاحة لك في مكان واحد.</p></div>
@@ -94,6 +100,15 @@ export default async function AccountPage() {
         </p>
         {!staff && <p className="hint">يصلك رابط على بريدك الإلكتروني لاختيار كلمة مرور جديدة.</p>}
       </section>
+
+      {closure && !closure.error && <section className="panel account-panel" aria-labelledby="account-closure"><h2 id="account-closure">إلغاء الحساب</h2>
+        <p>{closureAt ? <>أرسلت طلب إلغاء حسابك في {makkahDate(closureAt)}. تراجعه إدارة المركز، ويمكنك سحبه قبل تنفيذه.</>
+          : 'تستطيع طلب إلغاء حسابك. تراجع إدارة المركز الطلب، ثم تحذف الحساب، أو تؤرشفه إن كانت له سجلات يلزم حفظها مثل الشهادات.'}</p>
+        <ActionForm action={closureAt ? withdrawAccountClosure : requestAccountClosure} label={closureAt ? 'سحب الطلب' : 'طلب إلغاء الحساب'}
+          confirm={closureAt ? undefined : { title: 'طلب إلغاء الحساب', lead: 'سيصل طلبك إلى إدارة المركز لإلغاء حسابك.', confirmLabel: 'إرسال الطلب' }}>
+          {!closureAt && <label>السبب (اختياري)<textarea name="note" rows={3} maxLength={500}/></label>}
+        </ActionForm>
+      </section>}
     </div>
   </main>;
 }
