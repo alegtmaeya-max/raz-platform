@@ -1,0 +1,24 @@
+/* The preloader waits a moment before showing, so a quick page change does not flash it. */
+.raz-loader{display:grid;place-items:center;align-content:center;min-height:60vh;animation:raz-appear .25s .15s ease-out backwards}
+.raz-loader svg{width:clamp(76px,11vw,104px);height:auto;overflow:visible}
+.raz-stem{transform-box:fill-box;transform-origin:50% 100%;animation:raz-grow 1.8s cubic-bezier(.3,.7,.2,1) infinite backwards}
+.raz-dot{animation:raz-hop 1.8s .42s cubic-bezier(.3,.7,.3,1) infinite backwards}
+/* The public placeholder is a whole screen tall; keep the mark in the part of it that is visible under the header. */
+.page-loading .raz-loader{min-height:calc(100svh - 10rem)}
+
+@keyframes raz-appear{from{opacity:0}}
+@keyframes raz-grow{
+  0%{transform:scaleY(.12);opacity:0}
+  12%{opacity:1}
+  34%{transform:scaleY(1.05)}
+  44%,80%{transform:scaleY(1);opacity:1}
+  100%{transform:scaleY(.12);opacity:0}
+}
+@keyframes raz-hop{
+  0%{transform:translateY(340px);opacity:0}
+  14%{opacity:1}
+  30%{transform:translateY(-90px)}
+  42%{transform:translateY(14px)}
+  50%,72%{transform:translateY(0);opacity:1}
+  100%{transform:translateY(340px);opacity:0}
+}
