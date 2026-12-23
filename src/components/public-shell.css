@@ -106,3 +106,27 @@ html:has(.site-header){scroll-padding-top:6rem}
   .site-header.is-scrolled .header-inner{max-inline-size:calc(100% - .75rem)}
 }
 @media(prefers-reduced-motion:reduce){.site-header,.site-header .header-inner{transition:none}}
+
+/* Quick search: a magnifier in the header once the page has scrolled (space is always reserved, so nothing moves) */
+.site-header .header-search-toggle{display:inline-grid;place-items:center;inline-size:44px;block-size:44px;flex:none;padding:0;border:0;border-radius:999px;background:#ffffff1f;color:#fff;cursor:pointer;visibility:hidden;opacity:0;transition:opacity .25s ease,background-color .15s ease}
+.site-header.is-scrolled .header-search-toggle{visibility:visible;opacity:1}
+.site-header .header-search-toggle:hover,.site-header .header-search-toggle[aria-expanded=true]{background:#ffffff38}
+.site-header .header-search-toggle:focus-visible{outline:3px solid #e8b64a;outline-offset:2px}
+.site-header .header-search-panel{position:absolute;inset-inline:0;inset-block-start:calc(100% - .25rem);margin-inline:auto;inline-size:min(34rem,calc(100% - 1.5rem));display:flex;gap:.5rem;padding:.5rem;border-radius:999px;background:#0c2b38e6;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);box-shadow:0 16px 36px #0c2b3855,inset 0 0 0 1px #ffffff24}
+.site-header .header-search-panel[hidden]{display:none}
+.site-header .header-search-panel input{flex:1;min-inline-size:0;min-block-size:44px;border:0;border-radius:999px;background:#fff;padding-inline:1.1rem;font:inherit;font-size:1rem;color:#0f2f3c;outline:none}
+.site-header .header-search-panel input::placeholder{color:#5b6f78;opacity:1}
+.site-header .header-search-panel:focus-within{box-shadow:0 16px 36px #0c2b3855,0 0 0 3px #e8b64a}
+.site-header .header-search-panel button{min-block-size:44px;padding-inline:1.4rem;border:0;border-radius:999px;background:#e8b64a;color:#0c2b38;font:inherit;font-size:1rem;font-weight:600;cursor:pointer}
+.site-header .header-search-panel button:hover{background:#f1c866}
+@media(prefers-reduced-motion:reduce){.site-header .header-search-toggle{transition:none}}
+/* On a phone the first row has no room for a fourth item: the magnifier replaces the staff link while scrolled (it stays in the footer) */
+@media(max-width:900px){
+  .site-header .header-search-toggle{display:none}
+  .site-header.is-scrolled .header-search-toggle{display:inline-grid}
+  .site-header.is-scrolled .header-staff-link{display:none}
+  .site-header .header-actions{min-block-size:46.4px}
+  .site-header .header-search-panel{inset-block-start:calc(100% - .35rem)}
+}
+body:has(.site-header) .site-header .header-search-panel input:focus-visible{outline:none;border-radius:999px}
+body:has(.site-header) .site-header .header-search-panel button:focus-visible{outline:3px solid #fff;outline-offset:2px;border-radius:999px}

@@ -58,19 +58,42 @@ export function Header({ organization }: { organization: Organization }) {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => { window.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame); };
   }, [pathname]);
+  // Quick search: a magnifier that only exists once the page has moved; it opens a small search panel under the header.
+  const [searchOpen, setSearchOpen] = useState(false);
+  const searchRoot = useRef<HTMLDivElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  useEffect(() => { setSearchOpen(false); }, [pathname]);
+  useEffect(() => { if (!scrolled) setSearchOpen(false); }, [scrolled]);
+  useEffect(() => {
+    if (!searchOpen) return;
+    searchInput.current?.focus();
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setSearchOpen(false); };
+    const onPointer = (event: PointerEvent) => { if (searchRoot.current && !searchRoot.current.contains(event.target as Node)) setSearchOpen(false); };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onPointer); };
+  }, [searchOpen]);
   if (inWorkspace(pathname)) return null;
   const inSection = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  return <header className={`${pathname === '/' ? 'site-header on-hero' : 'site-header'}${scrolled ? ' is-scrolled' : ''}`}><div className="container header-inner">
+  return <header className={`${pathname === '/' ? 'site-header on-hero' : 'site-header'}${scrolled ? ' is-scrolled' : ''}`}><div className="container header-inner" ref={searchRoot}>
     <Link className="brand" href="/" aria-label={`${organization.name}، الرئيسية`}>
       <Image src="/raz-logo.png" alt="" width={52} height={52} priority />
       <span><strong>{brandParts(organization.name).main}</strong>{brandParts(organization.name).sub && <small>{brandParts(organization.name).sub}</small>}</span>
     </Link>
     <nav className="header-navigation" aria-label="القائمة الرئيسية">{LINKS.filter(link => learner || link.href !== '/my-courses').map(link => <Link href={link.href} key={link.href} aria-current={inSection(link.href) ? 'page' : undefined}>{link.label}</Link>)}</nav>
     <div className="header-actions">
+      <button type="button" className="header-search-toggle" aria-label="بحث عن دورة" aria-expanded={searchOpen} aria-controls="header-search-panel" onClick={() => setSearchOpen(open => !open)}>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>
+      </button>
       <Link className="header-staff-link" href="/staff/access" aria-current={pathname === '/staff/access' ? 'page' : undefined}>دخول لوحة التحكم</Link>
       {signedIn ? <AccountMenu pathname={pathname} learner={learner} />
         : <Link className="button header-account-link" href="/access" aria-current={pathname === '/access' ? 'page' : undefined}>دخول المتدرب</Link>}
     </div>
+    <form className="header-search-panel" id="header-search-panel" action="/courses" method="get" role="search" aria-label="بحث سريع عن دورة" hidden={!searchOpen}>
+      <label htmlFor="header-search-input" className="visually-hidden">ابحث عن دورة</label>
+      <input id="header-search-input" ref={searchInput} name="q" type="search" maxLength={160} placeholder="ابحث عن دورة" />
+      <button type="submit">ابحث</button>
+    </form>
   </div></header>;
 }
 
