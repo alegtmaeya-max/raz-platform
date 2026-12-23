@@ -48,7 +48,7 @@ export function Header({ organization }: { organization: Organization }) {
   }, [signedIn]);
   if (inWorkspace(pathname)) return null;
   const inSection = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  return <header className="site-header"><div className="container header-inner">
+  return <header className={pathname === '/' ? 'site-header on-hero' : 'site-header'}><div className="container header-inner">
     <Link className="brand" href="/" aria-label={`${organization.name}، الرئيسية`}>
       <Image src="/raz-logo.png" alt="" width={52} height={52} priority />
       <span><strong>{brandParts(organization.name).main}</strong>{brandParts(organization.name).sub && <small>{brandParts(organization.name).sub}</small>}</span>
@@ -65,7 +65,7 @@ export function Header({ organization }: { organization: Organization }) {
 export function Footer({ organization, legalLinks = [] }: { organization: Organization; legalLinks?: { href: string; label: string }[] }) {
   const pathname = usePathname();
   if (inWorkspace(pathname)) return null;
-  return <footer className="site-footer"><div className="container footer-inner">
+  return <footer className={pathname === '/' ? 'site-footer on-home' : 'site-footer'}><div className="container footer-inner">
     <div><strong>{organization.name}</strong>{organization.tagline && <p style={{ color: 'inherit', fontSize: '.9rem' }}>{organization.tagline}</p>}
       {(organization.support_email || organization.phone) && <p style={{ color: 'inherit', fontSize: '.9rem' }}>
         {organization.support_email && <a href={`mailto:${organization.support_email}`} dir="ltr">{organization.support_email}</a>}
