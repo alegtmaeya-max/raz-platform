@@ -88,3 +88,21 @@ body:has(.site-header) .button.ghost{background:transparent;border-color:transpa
 body:has(.site-header) .button.ghost:hover{background:#eaf1f4;border-color:transparent;color:var(--pv-deep)}
 body:has(.site-header) .button.danger{background:#fff;border-color:#e5b8bf;color:var(--red)}
 body:has(.site-header) .button.danger:hover{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+
+/* Sticky header: always on screen while the page scrolls (up and down). At the top it is the solid band; once the page moves it turns
+   into a floating glass pill. The header keeps one height in both states, so nothing below it shifts when the state changes. */
+.site-header{position:sticky;top:0;z-index:50;padding-block:.5rem;transition:background-color .3s ease}
+.site-header .header-inner{inline-size:100%;max-inline-size:1240px;min-height:64px;border-radius:999px;padding-inline:1.5rem;
+  transition:max-inline-size .35s ease,background-color .3s ease,box-shadow .3s ease,backdrop-filter .3s ease}
+.site-header.on-hero{position:fixed}
+.site-header.is-scrolled{background:transparent}
+.site-header.is-scrolled .header-inner{max-inline-size:68rem;background:#0c2b38c7;-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  box-shadow:0 12px 32px #0c2b3840,inset 0 0 0 1px #ffffff24}
+@supports not (backdrop-filter:blur(1px)){.site-header.is-scrolled .header-inner{background:#0c2b38f2}}
+html:has(.site-header){scroll-padding-top:6rem}
+@media(max-width:900px){
+  .site-header{padding-block:.35rem}
+  .site-header .header-inner{border-radius:28px;padding-inline:1rem;min-height:0}
+  .site-header.is-scrolled .header-inner{max-inline-size:calc(100% - .75rem)}
+}
+@media(prefers-reduced-motion:reduce){.site-header,.site-header .header-inner{transition:none}}
