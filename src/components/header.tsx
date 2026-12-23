@@ -48,9 +48,19 @@ export function Header({ organization }: { organization: Organization }) {
       .then((body: { show?: boolean } | null) => { if (current && body && body.show === false) setLearner(false); }).catch(() => undefined);
     return () => { current = false; };
   }, [signedIn]);
+  // Glass state once the page has moved: a flag only, the header keeps its height so nothing below it shifts.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const update = () => { frame = 0; const y = window.scrollY; setScrolled(previous => previous ? y > 12 : y > 56); };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => { window.removeEventListener('scroll', onScroll); if (frame) cancelAnimationFrame(frame); };
+  }, [pathname]);
   if (inWorkspace(pathname)) return null;
   const inSection = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  return <header className={pathname === '/' ? 'site-header on-hero' : 'site-header'}><div className="container header-inner">
+  return <header className={`${pathname === '/' ? 'site-header on-hero' : 'site-header'}${scrolled ? ' is-scrolled' : ''}`}><div className="container header-inner">
     <Link className="brand" href="/" aria-label={`${organization.name}، الرئيسية`}>
       <Image src="/raz-logo.png" alt="" width={52} height={52} priority />
       <span><strong>{brandParts(organization.name).main}</strong>{brandParts(organization.name).sub && <small>{brandParts(organization.name).sub}</small>}</span>

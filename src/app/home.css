@@ -6,7 +6,7 @@
 .home-wrap{max-width:1240px;margin-inline:auto;padding-inline:var(--space-3)}
 
 /* Header and footer share src/components/public-shell.css; only the transparent header over the hero lives here. */
-.site-header.on-hero{position:absolute;inset-inline:0;top:0;z-index:20;background:transparent}
+.site-header.on-hero{position:fixed;inset-inline:0;top:0;z-index:50;background:transparent}
 
 /* Hero */
 .home-hero{position:relative;background:#0c2b38;color:#fff;border-radius:0 0 56px 56px;overflow:hidden;padding:9.5rem 0 7rem}
