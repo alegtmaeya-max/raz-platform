@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useRef, useEffect, useState, useSyncExternalStore } from 'react';
 import { brandParts, telHref, type Organization } from '@/lib/organization-data';
 import './header-navigation.css';
+import './public-shell.css';
 
 // Staff and trainer workspaces render their own application shell with a sidebar.
 export function inWorkspace(pathname: string) {
@@ -65,7 +66,7 @@ export function Header({ organization }: { organization: Organization }) {
 export function Footer({ organization, legalLinks = [] }: { organization: Organization; legalLinks?: { href: string; label: string }[] }) {
   const pathname = usePathname();
   if (inWorkspace(pathname)) return null;
-  return <footer className={pathname === '/' ? 'site-footer on-home' : 'site-footer'}><div className="container footer-inner">
+  return <footer className={'site-footer'}><div className="container footer-inner">
     <div><strong>{organization.name}</strong>{organization.tagline && <p style={{ color: 'inherit', fontSize: '.9rem' }}>{organization.tagline}</p>}
       {(organization.support_email || organization.phone) && <p style={{ color: 'inherit', fontSize: '.9rem' }}>
         {organization.support_email && <a href={`mailto:${organization.support_email}`} dir="ltr">{organization.support_email}</a>}

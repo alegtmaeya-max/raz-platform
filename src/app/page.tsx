@@ -8,9 +8,6 @@ import { loadCourseExtras } from '@/lib/course-extras';
 import { loadOrganization } from '@/lib/organization';
 import { homeCards, upcomingTickets } from '@/lib/public-home';
 import { shareMetadata, siteDescription } from '@/lib/seo';
-import '@fontsource/readex-pro/arabic-500.css';
-import '@fontsource/readex-pro/arabic-600.css';
-import '@fontsource/readex-pro/latin-600.css';
 import './home.css';
 export const dynamic = 'force-dynamic';
 
