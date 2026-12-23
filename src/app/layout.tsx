@@ -32,7 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [organization, legal] = await Promise.all([loadOrganization(), loadLegalCurrent()]);
-  const legalLinks = [...(legal.privacy ? [{ href: '/privacy', label: legal.privacy.title }] : []), ...(legal.terms ? [{ href: '/terms', label: legal.terms.title }] : []), ...contactLinks(organization)];
+  const legalLinks = [...(legal.privacy ? [{ href: '/privacy', label: legal.privacy.title }] : []), ...(legal.terms ? [{ href: '/terms', label: legal.terms.title }] : []), ...(legal.refund ? [{ href: '/refund', label: legal.refund.title }] : []), ...contactLinks(organization)];
   return <html lang="ar" dir="rtl"><body>
     <a href="#main" className="skip-link">تجاوز إلى المحتوى</a><Header organization={organization} />{children}<Footer organization={organization} legalLinks={legalLinks} />
   </body></html>;

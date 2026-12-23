@@ -20,7 +20,7 @@ test('only administrators save and publish; the public sees nothing until a vers
     await asAnon(f.db);
     await assert.rejects(save(f.db, 'privacy', BODY, 0));
     assert.equal(await rpc(f.db, "legal_public('privacy')"), null);
-    assert.deepEqual(await rpc(f.db, 'legal_current()'), { privacy: null, terms: null });
+    assert.deepEqual(await rpc(f.db, 'legal_current()'), { privacy: null, terms: null, refund: null });
     // A draft is invisible to the public and to learners.
     await asUser(f.db, 2, { aal: 'aal2' });
     const draft = await save(f.db, 'privacy', BODY, 0);
@@ -175,7 +175,7 @@ test('the qa/dev seed creates drafts only: nothing public, registration stays of
     const after = (await f.db.query<any>(`select version,enabled,policy_id from private.registration_settings`)).rows[0];
     assert.deepEqual(after, before, 'an existing registration policy and its enabled state are never touched');
     await asAnon(f.db);
-    assert.deepEqual(await rpc(f.db, 'legal_current()'), { privacy: null, terms: null });
+    assert.deepEqual(await rpc(f.db, 'legal_current()'), { privacy: null, terms: null, refund: null });
     await asUser(f.db, 2, { aal: 'aal2' });
     const overview = await rpc<any>(f.db, 'legal_admin_overview()');
     await assert.rejects(publish(f.db, 'privacy', overview.privacy.draft.revision), /Placeholders remain/);

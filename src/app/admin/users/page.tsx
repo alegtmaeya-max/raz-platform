@@ -20,6 +20,7 @@ export const metadata = { title: 'المستخدمون' };
 export const dynamic = 'force-dynamic';
 type Row = { user_id: string; full_name: string | null; email: string | null; phone: string | null; status: string; roles: string[]; last_sign_in_at: string | null; must_change_password: boolean };
 type Result = { users: Row[]; total: number; page: number; page_size: number };
+type Closure = { user_id: string; full_name: string | null; email: string | null; requested_at: string; note: string };
 const KINDS: Array<[UserKind, string]> = [['all', 'الجميع'], ['staff', 'فريق العمل'], ['trainee', 'المتدربون'], ['trainer', 'المدربون']];
 
 export default async function UsersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -34,6 +35,9 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const result = data as Result | null;
   if (!result || !Array.isArray(result.users)) throw new Error('Users could not be loaded');
   const canManage = context.roles.includes('system_admin') || context.permissions.includes('users.manage');
+  // A failure here must not hide the user list itself.
+  const closureRead = canManage ? await db.rpc('account_closure_list') : null;
+  const closures = closureRead && !closureRead.error && Array.isArray(closureRead.data) ? closureRead.data as Closure[] : [];
   const lastPage = Math.max(1, Math.ceil(result.total / result.page_size));
   const first = (result.page - 1) * result.page_size + 1;
   const link = (patch: Partial<UserSearch>) => userSearchHref({ ...search, ...patch, page: patch.page ?? 1 });
@@ -55,6 +59,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
         {canManage && <ButtonLink href="/admin/users/new">إنشاء حساب</ButtonLink>}</>} />
     <nav className="user-tabs" aria-label="نوع الحساب">{KINDS.map(([kind, label]) => <Link key={kind} prefetch={false} href={link({ kind })} aria-current={search.kind === kind ? 'page' : undefined}>{label}</Link>)}</nav>
     <SectionTabs label="الفريق والأدوار" tabs={teamLinks(context)} current="/admin/users" />
+    {closures.length > 0 && <section className="panel closure-requests" aria-labelledby="closure-requests-title">
+      <h2 id="closure-requests-title">طلبات إلغاء الحساب ({formatNumber(closures.length)})</h2>
+      <p className="hint">افتح الحساب، ثم استخدم «حذف أو أرشفة الحساب».</p>
+      <ul>{closures.map(item => <li key={item.user_id}><Link href={`/admin/users/${item.user_id}`}>{item.full_name || item.email || 'حساب دون اسم'}</Link>، {makkahDate(item.requested_at)}
+        {item.note && <p className="hint closure-note">{item.note}</p>}</li>)}</ul>
+    </section>}
     <FilterBar action="/admin/users" clearHref={link({ q: '', role: '', status: 'all' })} hidden={{ kind: search.kind === 'all' ? undefined : search.kind }}
       search={{ name: 'q', label: 'الاسم أو البريد أو الجوال', value: search.q, placeholder: 'ابحث عن مستخدم' }}
       primary={[

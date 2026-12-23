@@ -23,7 +23,7 @@ export default async function LegalAdmin() {
   const documents = LEGAL_DOC_TYPES.map(kind => overview ? parseLegalAdmin(overview[kind]) : null);
   if (error || documents.some(doc => !doc)) throw new Error('Legal documents unavailable');
   return <div className="product-shell"><div className="page-heading"><span className="eyebrow">الإعدادات</span><h1>النصوص القانونية</h1>
-    <p>عدّل سياسة الخصوصية والشروط والأحكام، واحفظها مسودة، ثم انشرها. لا يظهر للزوار إلا النص المنشور، وكل نشر يصبح إصدارًا جديدًا برقم وتاريخ ولا يمكن تغييره بعد ذلك.</p></div>
+    <p>عدّل سياسة الخصوصية والشروط والأحكام وسياسة الاسترجاع والإلغاء، واحفظها مسودة، ثم انشرها. لا يظهر للزوار إلا النص المنشور، وكل نشر يصبح إصدارًا جديدًا برقم وتاريخ ولا يمكن تغييره بعد ذلك.</p></div>
     {documents.map(doc => <LegalEditor key={doc!.doc_type} doc={doc!} />)}
   </div>;
 }

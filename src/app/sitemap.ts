@@ -13,8 +13,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const origin = siteOrigin();
   if (!indexingEnabled() || !origin) return [];
   const [legal, organization] = await Promise.all([loadLegalCurrent(), loadOrganization()]);
-  // Only pages that actually exist: privacy and terms once published, contact once an email or phone is entered.
-  const paths = ['/', '/courses', ...(legal.privacy ? ['/privacy'] : []), ...(legal.terms ? ['/terms'] : []), ...contactLinks(organization).map(link => link.href)];
+  // Only pages that actually exist: legal texts once published, contact once an email or phone is entered.
+  const paths = ['/', '/courses', ...(legal.privacy ? ['/privacy'] : []), ...(legal.terms ? ['/terms'] : []), ...(legal.refund ? ['/refund'] : []), ...contactLinks(organization).map(link => link.href)];
   const entries: MetadataRoute.Sitemap = paths.map(path => ({ url: `${origin}${path === '/' ? '' : path}` }));
   let query: Parameters<typeof getCourses>[0];
   for (let i = 0; i < MAX_PAGES; i += 1) {

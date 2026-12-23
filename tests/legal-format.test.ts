@@ -40,7 +40,8 @@ test('placeholders are counted so the editor can warn before publishing', () => 
 
 test('database payloads are validated before use', () => {
   const id = '11111111-1111-4111-8111-111111111111';
-  assert.deepEqual(parseLegalCurrent({ privacy: null, terms: null }), { privacy: null, terms: null });
+  // A payload without the refund key (cached before it existed) reads as «not published».
+  assert.deepEqual(parseLegalCurrent({ privacy: null, terms: null }), { privacy: null, terms: null, refund: null });
   assert.equal(parseLegalCurrent({ privacy: { id: 'x', version: 1, title: 't', published_at: 'd' }, terms: null })?.privacy, null);
   assert.equal(parseLegalCurrent({ privacy: { id, version: 2, title: 't', published_at: '2026-11-28T00:00:00Z' }, terms: null })?.privacy?.version, 2);
   assert.equal(parseLegalCurrent('x'), null);

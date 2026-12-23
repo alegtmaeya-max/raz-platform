@@ -60,7 +60,7 @@ test('the legacy unbounded catalog RPC no longer exists; the bounded readers rem
 // Only the self-scoped and public readers below may answer; everything else must refuse. A new function that answers
 // fails this test until it is reviewed and added here on purpose.
 const ANSWERS_A_PLAIN_USER = new Set([
-  'access_context', 'account_password_changed', 'certificate_mine', 'certificate_verify', 'file_list', 'learner_dashboard',
+  'access_context', 'account_closure_request', 'account_closure_status', 'account_closure_withdraw', 'account_password_changed', 'certificate_mine', 'certificate_verify', 'file_list', 'learner_dashboard',
   'legal_current', 'legal_public', 'meets_attendance', 'my_course_interests', 'my_enrollment_count', 'offering_viewer_state', 'organization_public',
   'profile_read', 'registration_context', 'revoke_current_session', 'training_my_enrollments',
 ]);

@@ -7,7 +7,7 @@ import { shareMetadata } from '@/lib/seo';
 import { LegalText } from './legal-text';
 import { formatDate } from '@/lib/format/locale';
 
-const SUMMARY: Record<LegalDocType, string> = { privacy: 'كيف يتعامل المركز مع بياناتك الشخصية.', terms: 'شروط استخدام المنصة والتسجيل في الدورات.' };
+const SUMMARY: Record<LegalDocType, string> = { privacy: 'كيف يتعامل المركز مع بياناتك الشخصية.', terms: 'شروط استخدام المنصة والتسجيل في الدورات.', refund: 'متى يُلغى التسجيل وكيف يُسترد المبلغ.' };
 const dateFormat = { format: formatDate };
 
 export async function legalDocumentMetadata(kind: LegalDocType) {
@@ -16,7 +16,7 @@ export async function legalDocumentMetadata(kind: LegalDocType) {
   return { title: document.title, ...shareMetadata({ title: document.title, description: SUMMARY[kind], path: `/${kind}`, siteName: organization.name }) };
 }
 
-// Privacy and terms come from the database and appear only once published; otherwise the route is a 404.
+// Legal texts come from the database and appear only once published; otherwise the route is a 404.
 export async function LegalDocumentView({ kind }: { kind: LegalDocType }) {
   const [organization, document] = await Promise.all([loadOrganization(), loadPublishedLegal(kind)]);
   if (!document) notFound();
