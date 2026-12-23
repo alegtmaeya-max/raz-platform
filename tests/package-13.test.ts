@@ -60,7 +60,7 @@ test('the legacy unbounded catalog RPC no longer exists; the bounded readers rem
 // Only the self-scoped and public readers below may answer; everything else must refuse. A new function that answers
 // fails this test until it is reviewed and added here on purpose.
 const ANSWERS_A_PLAIN_USER = new Set([
-  'access_context', 'account_password_changed', 'certificate_mine', 'certificate_verify', 'file_list', 'learner_dashboard',
+  'about_doc_public_one', 'about_docs_public', 'access_context', 'account_password_changed', 'certificate_mine', 'certificate_verify', 'file_list', 'learner_dashboard',
   'legal_current', 'legal_public', 'meets_attendance', 'my_course_interests', 'my_enrollment_count', 'offering_viewer_state', 'organization_public',
   'profile_read', 'registration_context', 'revoke_current_session', 'training_my_enrollments',
 ]);
@@ -79,7 +79,7 @@ test('security: definer functions pin search_path, anon reaches only the public 
     assert.deepEqual(rows.filter(r => r.definer && !pinned(r)).map(r => `${r.schema}.${r.name}`), []);
     assert.deepEqual(rows.filter(r => r.schema === 'public' && JSON.stringify(r.config) !== '["search_path=\\"\\""]').map(r => r.name), []);
     assert.deepEqual(rows.filter(r => r.schema === 'public' && r.anon).map(r => r.name).sort(),
-      ['certificate_verify', 'legal_current', 'legal_public', 'organization_public', 'training_catalog_browse', 'training_catalog_page', 'training_course_extras', 'training_course_page_extras', 'training_public_course']);
+      ['about_doc_public_one', 'about_docs_public', 'certificate_verify', 'legal_current', 'legal_public', 'organization_public', 'training_catalog_browse', 'training_catalog_page', 'training_course_extras', 'training_course_page_extras', 'training_public_course']);
     await createUser(db, 50);
     await asUser(db, 50);
     const answered: string[] = [];
@@ -98,8 +98,8 @@ test('security: anon executes only the private bodies of the public readers, and
   try {
     const anon = await db.query<{ name: string }>(`select p.oid::regprocedure::text as name from pg_proc p join pg_namespace n on n.oid=p.pronamespace
       where n.nspname='private' and has_function_privilege('anon', p.oid, 'EXECUTE') order by 1`);
-    // Only the definer bodies of the six public readers (their invoker wrappers need EXECUTE); no trigger function, no writer.
-    assert.deepEqual(anon.rows.map((r) => r.name.replace(/\(.*$/, '')), ['private.certificate_verify', 'private.legal_current', 'private.legal_public',
+    // Only the definer bodies of the public readers (the About-file reader is also used by the storage policy) (their invoker wrappers need EXECUTE); no trigger function, no writer.
+    assert.deepEqual(anon.rows.map((r) => r.name.replace(/\(.*$/, '')), ['private.about_doc_public_one', 'private.about_doc_readable', 'private.about_docs_public', 'private.certificate_verify', 'private.legal_current', 'private.legal_public',
       'private.organization_public', 'private.training_catalog_browse', 'private.training_catalog_page', 'private.training_course_extras', 'private.training_course_page_extras', 'private.training_public_course']);
     const exports = await db.query<{ name: string; limited: boolean; audited: boolean }>(`select p.proname as name, p.prosrc ~ 'PT429' as limited,
       p.prosrc ~ '(write_audit|audit_events)' as audited from pg_proc p join pg_namespace n on n.oid=p.pronamespace

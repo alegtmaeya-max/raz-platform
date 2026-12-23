@@ -5,7 +5,7 @@ export const actionNames: Record<string, string> = {
   ...Object.fromEntries(Object.entries({ category: 'تصنيف', trainer: 'ملف مدرب', course: 'دورة', offering: 'دفعة', session: 'جلسة' }).flatMap(([entity, label]) => [[`training.${entity}.create`, `إنشاء ${label}`], [`training.${entity}.update`, `تعديل ${label}`]])),
   'training.course.transition': 'تغيير حالة دورة', 'training.offering.transition': 'تغيير حالة دفعة',
   'training.course.deleted': 'حذف دورة', 'training.offering.deleted': 'حذف دفعة', 'training.category.archived': 'أرشفة تصنيف', 'training.category.deleted': 'حذف تصنيف',
-  'accounts.archive': 'أرشفة حساب', 'users.delete_prepared': 'تجهيز حذف بيانات مستخدم', 'users.delete_data': 'حذف بيانات مستخدم', 'legal.published': 'نشر نص قانوني',
+  'accounts.archive': 'أرشفة حساب', 'users.delete_prepared': 'تجهيز حذف بيانات مستخدم', 'users.delete_data': 'حذف بيانات مستخدم', 'legal.published': 'نشر نص قانوني', 'about.document_added': 'رفع ملف تعريفي', 'about.document_updated': 'تعديل ملف تعريفي', 'about.document_published': 'نشر ملف تعريفي', 'about.document_unpublished': 'إعادة ملف تعريفي لمسودة', 'about.document_archived': 'أرشفة ملف تعريفي', 'about.document_restored': 'استعادة ملف تعريفي',
   'learning.assessment_published': 'نشر اختبار', 'learning.assignment_published': 'نشر واجب', 'learning.feedback_published': 'نشر تقييم تجربة', 'learning.file_removed': 'حذف ملف', 'learning.meeting_link_removed': 'إزالة رابط اجتماع',
   'training.offerings.bulk': 'إجراء جماعي على دفعات',
   'training.trainer.assign': 'تعيين مدرب', 'training.trainer.unassign': 'إزالة تعيين مدرب',

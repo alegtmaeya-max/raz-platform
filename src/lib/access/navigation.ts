@@ -40,6 +40,7 @@ export function settingsLinks(context: NavContext, product: boolean): SettingsHu
   return [
     ...(can('settings.manage') ? [{ href: '/admin/organization', label: 'بيانات الجهة', description: 'اسم الجهة وبيانات التواصل التي تظهر في الموقع والشهادات والرسائل.', group: 'center' as const }] : []),
     ...(can('registrations.manage') && product ? [{ href: '/admin/operations', label: 'إعدادات التسجيل', description: 'فتح التسجيل وإغلاقه وسياسة الانسحاب وما يظهر للمتدرب عند التسجيل.', group: 'center' as const }] : []),
+    ...(can('legal.manage') ? [{ href: '/admin/about', label: 'المحتوى التعريفي', description: 'ملفات PDF التعريفية والأدلة والسياسات التي يقرؤها الزوار في الموقع.', group: 'center' as const }] : []),
     ...(can('legal.manage') ? [{ href: '/admin/legal', label: 'النصوص القانونية', description: 'سياسة الخصوصية وشروط الاستخدام: التحرير والنشر والإصدارات.', group: 'center' as const }] : []),
     ...(can('users.view') ? [{ href: '/admin/users', label: 'المستخدمون', description: 'حسابات فريق العمل والمدربين والمتدربين: البحث والتفعيل والتعطيل وإنشاء الحسابات.', group: 'team' as const }] : []),
     ...(can('roles.manage') ? [{ href: '/admin/roles', label: 'الأدوار والصلاحيات', description: 'ماذا يستطيع كل دور، وإنشاء أدوار مخصصة.', group: 'team' as const }] : []),
@@ -85,7 +86,7 @@ export function firstReportHref(context: NavContext, product: boolean): string |
 
 /** Settings pages that sit inside the hub: the sidebar entry stays highlighted on them and each shows a link back to the hub. */
 export const SETTINGS_PAGES: ReadonlyArray<{ href: string; match: 'exact' | 'section' }> = [
-  { href: '/admin/organization', match: 'exact' }, { href: '/admin/operations', match: 'exact' }, { href: '/admin/legal', match: 'section' },
+  { href: '/admin/organization', match: 'exact' }, { href: '/admin/operations', match: 'exact' }, { href: '/admin/about', match: 'section' }, { href: '/admin/legal', match: 'section' },
   { href: '/admin/users', match: 'section' }, { href: '/admin/roles', match: 'section' }, { href: '/admin/accounts', match: 'exact' },
 ];
 

@@ -4,6 +4,7 @@ import { indexingEnabled, siteOrigin } from '@/lib/indexing';
 import { siteDescription, siteShareDefaults } from '@/lib/seo';
 import { contactLinks } from '@/lib/legal/content';
 import { loadLegalCurrent } from '@/lib/legal/documents';
+import { loadAboutDocuments } from '@/lib/about/documents';
 import { loadOrganization } from '@/lib/organization';
 import '@fontsource/ibm-plex-sans-arabic/arabic-400.css';
 import '@fontsource/ibm-plex-sans-arabic/arabic-500.css';
@@ -31,9 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [organization, legal] = await Promise.all([loadOrganization(), loadLegalCurrent()]);
+  const [organization, legal, about] = await Promise.all([loadOrganization(), loadLegalCurrent(), loadAboutDocuments()]);
   const legalLinks = [...(legal.privacy ? [{ href: '/privacy', label: legal.privacy.title }] : []), ...(legal.terms ? [{ href: '/terms', label: legal.terms.title }] : []), ...contactLinks(organization)];
   return <html lang="ar" dir="rtl"><body>
-    <a href="#main" className="skip-link">تجاوز إلى المحتوى</a><Header organization={organization} />{children}<Footer organization={organization} legalLinks={legalLinks} />
+    <a href="#main" className="skip-link">تجاوز إلى المحتوى</a><Header organization={organization} aboutVisible={about.length > 0} />{children}<Footer organization={organization} legalLinks={legalLinks} aboutVisible={about.length > 0} />
   </body></html>;
 }

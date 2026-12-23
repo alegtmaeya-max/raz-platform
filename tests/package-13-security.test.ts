@@ -23,6 +23,7 @@ const GUARDED_HELPERS = /\b(exportRoster|exportResults)\(/;
 // Files that need no account by design, with the reason.
 const OPEN_BY_DESIGN: Record<string, string> = {
   'src/app/my-courses/sign-out.ts': 'ends the caller\'s own session only',
+  'src/app/about/files/[id]/route.ts': 'public introduction files: it hands out a short-lived link only for a PUBLISHED document (about_doc_public_one), never a draft or archived one',
 };
 
 test('every route handler and server action checks the session on the server (or delegates to a guarded helper)', () => {
