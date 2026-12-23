@@ -6,7 +6,7 @@
 .site-header{background:#0c2b38;border:0}
 .site-header .brand,.site-header .brand:hover,.site-header .brand strong{color:#fff}
 .site-header .brand small{color:var(--lime-ink)}
-.site-header .brand img{background:#fff;border-radius:16px;padding:4px;box-sizing:content-box}
+.site-header .brand img{background:#fff;border-radius:16px;padding:4px;box-sizing:border-box}
 .site-header .header-navigation a{color:#fff;border-radius:999px}
 .site-header .header-navigation a:hover,.site-header .header-navigation a[aria-current=page]{background:#fff;color:#0c2b38}
 .site-header .header-staff-link{color:var(--lime-ink)}
