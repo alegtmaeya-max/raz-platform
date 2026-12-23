@@ -36,13 +36,13 @@ test('cover addresses: only well-formed generated paths become public URLs; ever
   assert.equal(isCoverPath(path), true);
   assert.equal(coverSrc(path, 'https://x.supabase.co/'), `https://x.supabase.co/storage/v1/object/public/course-covers/${path}`);
   for (const bad of [`${ID}/../etc.png`, 'x.png', `${ID}/a.svg`, null, undefined, 42]) assert.equal(isCoverPath(bad), false);
-  assert.match(coverSrc('../../secret.png', 'https://x.supabase.co', 'design'), /^\/covers\/default-[1-4]\.svg$/);
-  assert.match(coverSrc(path, null, 'design'), /^\/covers\/default-[1-4]\.svg$/, 'no Supabase address: default');
+  assert.match(coverSrc('../../secret.png', 'https://x.supabase.co', 'design'), /^\/covers\/v2\/default-[1-4]\.svg$/);
+  assert.match(coverSrc(path, null, 'design'), /^\/covers\/v2\/default-[1-4]\.svg$/, 'no Supabase address: default');
 });
 test('the default picture is stable per category and every default exists', () => {
   assert.equal(defaultCover('design'), defaultCover('design'));
-  assert.match(defaultCover(null), /^\/covers\/default-[1-4]\.svg$/);
-  for (let i = 1; i <= 4; i++) assert.match(read(`public/covers/default-${i}.svg`), /^<svg /);
+  assert.match(defaultCover(null), /^\/covers\/v2\/default-[1-4]\.svg$/);
+  for (let i = 1; i <= 4; i++) assert.match(read(`public/covers/v2/default-${i}.svg`), /^<svg /);
   assert.equal(new Set(['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(defaultCover)).size > 1, true, 'categories spread over the pictures');
 });
 test('the upload action checks id, size and real type before storing, cleans up on refusal, and the admin page uses it', () => {

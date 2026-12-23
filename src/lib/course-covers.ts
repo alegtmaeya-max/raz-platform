@@ -26,7 +26,7 @@ export function checkCoverFile(bytes: Uint8Array): CoverCheck {
 export function defaultCover(categorySlug?: string | null): string {
   let hash = 0;
   for (const char of categorySlug ?? '') hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return `/covers/default-${(hash % DEFAULT_COVER_COUNT) + 1}.svg`;
+  return `/covers/v2/default-${(hash % DEFAULT_COVER_COUNT) + 1}.svg`;
 }
 
 const COVER_PATH = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpg|png|webp)$/;
