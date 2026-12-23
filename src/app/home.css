@@ -5,26 +5,8 @@
 .home-v2 h1,.home-v2 h2,.home-v2 h3,.home-v2 .home-badge,.home-v2 .home-node,.home-v2 .home-ticket-date b{font-family:'Readex Pro',var(--font)}
 .home-wrap{max-width:1240px;margin-inline:auto;padding-inline:var(--space-3)}
 
-/* Header and footer on the home page only */
-.site-header.on-hero{position:absolute;inset-inline:0;top:0;z-index:20;background:transparent;border:0}
-.site-header.on-hero .brand,.site-header.on-hero .brand:hover{color:#fff}
-.site-header.on-hero .brand strong{color:#fff}
-.site-header.on-hero .brand small{color:var(--lime-ink)}
-.site-header.on-hero .brand img{background:#fff;border-radius:16px;padding:4px;box-sizing:content-box}
-.site-header.on-hero .header-navigation a{color:#fff;border-radius:999px}
-.site-header.on-hero .header-navigation a:hover,.site-header.on-hero .header-navigation a[aria-current=page]{background:#fff;color:var(--hv-deep,#0c2b38)}
-.site-header.on-hero .header-staff-link{color:var(--lime-ink)}
-.site-header.on-hero .header-staff-link:hover{background:#ffffff1f;color:#fff}
-.site-header.on-hero .header-account-link{background:#e8b64a;border-color:#e8b64a;color:#0c2b38;border-radius:999px}
-.site-header.on-hero .header-account-link:hover{background:#f1c866;border-color:#f1c866;color:#0c2b38}
-@media(min-width:901px){.site-header.on-hero .header-inner .header-navigation{background:#ffffff1f;border-radius:999px;padding:4px;gap:.15rem}}
-@media(max-width:900px){.site-header.on-hero .header-inner .header-navigation{border-block-start-color:#ffffff33}}
-
-.site-footer.on-home{background:#0c2b38;border-radius:56px 56px 0 0;position:relative;overflow:hidden;margin-block-start:var(--space-6)}
-.site-footer.on-home .footer-inner{position:relative;z-index:1;padding-block:var(--space-5) clamp(8rem,21vw,14.5rem)}
-.site-footer.on-home::after{content:'راز';position:absolute;inset-inline:0;bottom:-.12em;text-align:center;font-family:'Readex Pro',var(--font);font-weight:600;
-  font-size:clamp(9rem,24vw,17rem);line-height:1.2;color:transparent;-webkit-text-stroke:2px #ffffff26;pointer-events:none;user-select:none}
-@media(max-width:600px){.site-footer.on-home{border-radius:36px 36px 0 0}}
+/* Header and footer share src/components/public-shell.css; only the transparent header over the hero lives here. */
+.site-header.on-hero{position:absolute;inset-inline:0;top:0;z-index:20;background:transparent}
 
 /* Hero */
 .home-hero{position:relative;background:#0c2b38;color:#fff;border-radius:0 0 56px 56px;overflow:hidden;padding:9.5rem 0 7rem}
