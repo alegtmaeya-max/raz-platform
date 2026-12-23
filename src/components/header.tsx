@@ -7,6 +7,7 @@ import { useRef, useEffect, useState, useSyncExternalStore } from 'react';
 import { brandParts, telHref, type Organization } from '@/lib/organization-data';
 import './header-navigation.css';
 import './public-shell.css';
+import './learner-v2.css';
 
 // Staff and trainer workspaces render their own application shell with a sidebar.
 export function inWorkspace(pathname: string) {
