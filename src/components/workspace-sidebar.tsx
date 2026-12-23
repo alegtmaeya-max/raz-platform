@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import './workspace-navigation.css';
 
 export type WorkspaceIcon = 'home' | 'courses' | 'calendar' | 'certificate' | 'reports' | 'settings' | 'support' | 'trainer' | 'team' | 'audit' | 'security' | 'learner' | 'site';
@@ -88,13 +88,19 @@ export function WorkspaceSidebar({ title, eyebrow, description, label, links, ch
     </div>
   </>;
   // Desktop: the visible name is the link's name (a hidden suffix says where it goes). Phone: only the logo shows, so it carries a label.
-  const brand = <Link className="workspace-brand" href="/" prefetch={false}>
+  // The logo reloads the page the person is on (the public site has its own «عرض الموقع» link in the account group).
+  const reload = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    window.location.reload();
+  };
+  const brand = <a className="workspace-brand" href={pathname} onClick={reload}>
     <Image src="/raz-logo.png" alt="" width={40} height={40} />
-    <span><strong>{title}</strong><small>{eyebrow}</small></span><span className="visually-hidden">، الموقع العام</span>
-  </Link>;
-  const mobileBrand = <Link className="workspace-brand workspace-brand-mobile" href="/" prefetch={false} aria-label="مركز راز للتدريب، الموقع العام">
+    <span><strong>{title}</strong><small>{eyebrow}</small></span><span className="visually-hidden">، تحديث الصفحة</span>
+  </a>;
+  const mobileBrand = <a className="workspace-brand workspace-brand-mobile" href={pathname} onClick={reload} aria-label="مركز راز للتدريب، تحديث الصفحة">
     <Image src="/raz-logo.png" alt="" width={40} height={40} />
-  </Link>;
+  </a>;
 
   return <aside className="workspace-sidebar workspace-navigation" aria-label={eyebrow}>
     <div className="workspace-navigation-desktop">
