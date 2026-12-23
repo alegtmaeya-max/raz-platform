@@ -1,0 +1,61 @@
+/* Learner pages (My courses, course page, account) in the v2 language.
+   Scoped like public-shell.css: only where the public header exists. Colours come from the --pv-* tokens defined there. */
+
+/* Hero bands: rounded bottom, sand eyebrow pill, squiggle under the title */
+body:has(.site-header) :is(.learner-hero,.account-hero){background:var(--pv-deep);border-radius:0 0 44px 44px;padding-block:2.25rem 4rem}
+body:has(.site-header) :is(.learner-hero,.account-hero) h1{font-family:'Readex Pro',var(--font);font-weight:600;position:relative;padding-block-end:.9rem}
+body:has(.site-header) :is(.learner-hero,.account-hero) h1::after{content:'';position:absolute;inset-inline-start:0;bottom:0;inline-size:6.5rem;block-size:10px;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 104 10'%3E%3Cpath d='M2 6c9-7 17 5 26-1s17 5 26-1 17 5 26-1 17 4 22 0' fill='none' stroke='%23e8b64a' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E")}
+body:has(.site-header) :is(.learner-hero,.account-hero) .eyebrow{display:inline-block;background:var(--pv-sand-bg);color:var(--pv-sand-ink);padding:.2rem .85rem;border-radius:999px;font-weight:600}
+body:has(.site-header) :is(.learner-hero,.account-hero) p:not(.eyebrow){color:#cfe3ea}
+body:has(.site-header) .learner-hero .button.secondary{border-color:#ffffff80;border-radius:999px}
+
+/* Shortcuts: three pill-cornered tiles with a sand hover edge */
+body:has(.site-header) .learner-shortcuts a{border-radius:24px;border-color:var(--pv-line);transition:transform .15s,border-color .15s,box-shadow .15s}
+body:has(.site-header) .learner-shortcuts a:hover{border-color:var(--pv-sand);transform:translateY(-2px);box-shadow:0 10px 24px #0c2b3814}
+body:has(.site-header) .learner-shortcuts strong{font-family:'Readex Pro',var(--font);font-weight:600}
+
+/* Next session: a ticket with a dashed perforation */
+body:has(.site-header) .learner-next{border:0;border-radius:28px;border-block-start:6px solid var(--pv-sand);box-shadow:0 12px 32px #0c2b3817;position:relative}
+body:has(.site-header) .learner-next-actions{border-inline-start:2px dashed var(--pv-line);padding-inline-start:1.5rem}
+body:has(.site-header) .learner-next h2,body:has(.site-header) .learner-section>h2{font-family:'Readex Pro',var(--font);font-weight:600}
+body:has(.site-header) .learner-countdown{display:inline-block;background:var(--pv-sand-bg);color:var(--pv-sand-ink);border-radius:999px;padding:.15rem .8rem}
+
+/* Cards, progress, deadlines */
+body:has(.site-header) .learner-card{border-radius:24px;border-color:var(--pv-line);transition:transform .15s,box-shadow .15s}
+body:has(.site-header) .learner-card:hover{transform:translateY(-2px);box-shadow:0 12px 28px #0c2b3814}
+body:has(.site-header) .learner-card h2,body:has(.site-header) .learner-card h3{font-family:'Readex Pro',var(--font);font-weight:600}
+body:has(.site-header) .learner-progress-track{block-size:.625rem;background:#e6eef1}
+body:has(.site-header) .learner-progress-track>span{background:var(--pv-teal)}
+body:has(.site-header) .learner-deadlines li{border-radius:20px;border-color:var(--pv-line)}
+body:has(.site-header) .learner-cert{border-block-start:2px dashed var(--pv-line)}
+
+/* Course page tabs become a pill group */
+body:has(.site-header) .course-tabs{border-block-end:0;margin-block-end:1.5rem}
+body:has(.site-header) .course-tabs ul{display:inline-flex;gap:.25rem;padding:.3rem;background:#eaf1f4;border-radius:999px;max-inline-size:100%;overflow-x:auto}
+body:has(.site-header) .course-tabs a{border:0;border-radius:999px;padding:.55rem 1.15rem;color:var(--pv-deep);white-space:nowrap}
+body:has(.site-header) .course-tabs a:hover{background:#ffffffb3}
+body:has(.site-header) .course-tabs a[aria-current="page"]{background:var(--pv-deep);color:#fff}
+
+/* Product blocks inside the learner course page, assignments and enrolment confirmation */
+body:has(.site-header) :is(.product-shell,.enroll-shell) :is(.product-stat,.enroll-facts){border-radius:20px}
+body:has(.site-header) .product-stat{background:#fff;border:1px solid var(--pv-line)}
+body:has(.site-header) .product-table{border-radius:20px;overflow:hidden}
+body:has(.site-header) .enroll-done{border-radius:28px;border-block-start:6px solid var(--pv-sand)}
+
+/* Account */
+body:has(.site-header) .account-body :is(.account-roles li,.account-counts div,.account-pages a,.account-actions li){border-radius:18px;border-color:var(--pv-line)}
+body:has(.site-header) .account-pages a:hover{border-color:var(--pv-sand)}
+body:has(.site-header) .account-counts dd{font-family:'Readex Pro',var(--font);font-weight:600;color:var(--pv-deep)}
+body:has(.site-header) .account-body .form-success{color:var(--pv-teal)}
+body:has(.site-header) .profile-warning{background:var(--pv-sand-bg);color:var(--pv-sand-ink);border-radius:14px}
+body:has(.site-header) .account-body .form-stack textarea{border-radius:14px}
+
+@media(max-width:760px){
+  body:has(.site-header) :is(.learner-hero,.account-hero){border-radius:0 0 28px 28px;padding-block-end:3.25rem}
+  body:has(.site-header) .learner-next-actions{border-inline-start:0;padding-inline-start:0;border-block-start:2px dashed var(--pv-line);padding-block-start:1rem}
+  body:has(.site-header) .course-tabs ul{display:flex}
+}
+@media(prefers-reduced-motion:reduce){
+  body:has(.site-header) :is(.learner-shortcuts a,.learner-card){transition:none}
+  body:has(.site-header) :is(.learner-shortcuts a:hover,.learner-card:hover){transform:none}
+}
