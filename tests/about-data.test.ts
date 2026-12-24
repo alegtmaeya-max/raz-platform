@@ -41,3 +41,10 @@ test('the public file route only serves what the database says is published', ()
   assert.match(route, /status:\s*404/);
   assert.match(route, /no-store/);
 });
+
+test('reader canvases draw left to right, so Arabic glyphs are not reordered by the RTL page', () => {
+  const reader = readFileSync(new URL('../src/components/about/pdf-reader.tsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/app/about/about.css', import.meta.url), 'utf8');
+  for (const tag of reader.match(/<canvas [^>]*>/g) ?? []) assert.match(tag, /dir="ltr"/);
+  assert.match(css, /\.about-page-canvas[^{]*\{direction:ltr\}/);
+});

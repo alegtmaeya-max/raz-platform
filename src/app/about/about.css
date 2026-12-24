@@ -87,6 +87,7 @@ html.about-reading{overflow:hidden}
 .about-thumb[aria-current=page]{color:#e8b64a}
 .about-thumb[aria-current=page] canvas{outline-color:#e8b64a}
 .about-reader-stage{flex:1;min-inline-size:0;overflow:auto;padding:1.5rem 1rem;display:flex;justify-content:center;align-items:flex-start}
+.about-page-canvas,.about-thumb canvas{direction:ltr}
 .about-page-canvas{display:block;flex:none;max-inline-size:none;border-radius:6px;background:#fff;box-shadow:0 30px 70px #00000066}
 .about-reader-state{align-self:center;display:flex;flex-direction:column;align-items:center;gap:.6rem;text-align:center;color:#c4dde6}
 .about-reader-state strong{font-family:'Readex Pro',var(--font);font-size:1.2rem;color:#fff}
