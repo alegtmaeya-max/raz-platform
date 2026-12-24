@@ -46,7 +46,7 @@ function PageCanvas({ pdf, page, width, label }: { pdf: PDFDocumentProxy; page: 
     })().catch(() => {});
     return () => { stopped = true; task?.cancel(); };
   }, [pdf, page, width]);
-  return <canvas ref={canvas} role="img" aria-label={label} className="about-page-canvas" />;
+  return <canvas ref={canvas} dir="ltr" role="img" aria-label={label} className="about-page-canvas" />;
 }
 
 function Thumb({ pdf, n, active, onPick, label }: { pdf: PDFDocumentProxy; n: number; active: boolean; onPick: () => void; label: string }) {
@@ -75,7 +75,7 @@ function Thumb({ pdf, n, active, onPick, label }: { pdf: PDFDocumentProxy; n: nu
   }, [visible, pdf, n]);
   useEffect(() => { if (active) box.current?.scrollIntoView({ block: 'nearest' }); }, [active]);
   return <button ref={box} type="button" className="about-thumb" aria-current={active ? 'page' : undefined} aria-label={label} onClick={onPick}>
-    <canvas ref={canvas} aria-hidden="true" /><span>{n}</span>
+    <canvas ref={canvas} dir="ltr" aria-hidden="true" /><span>{n}</span>
   </button>;
 }
 
