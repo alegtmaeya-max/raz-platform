@@ -48,3 +48,22 @@ test('reader canvases draw left to right, so Arabic glyphs are not reordered by 
   for (const tag of reader.match(/<canvas [^>]*>/g) ?? []) assert.match(tag, /dir="ltr"/);
   assert.match(css, /\.about-page-canvas[^{]*\{direction:ltr\}/);
 });
+
+test('the about page does not let a dark featured card melt into the hero when there are no tabs', () => {
+  const css = readFileSync(new URL('../src/app/about/about.css', import.meta.url), 'utf8');
+  const lib = readFileSync(new URL('../src/components/about/about-library.tsx', import.meta.url), 'utf8');
+  assert.match(css, /\.about-library-plain>\.container\{margin-block-start:1\.5rem\}/);
+  assert.match(lib, /about-library about-library-plain/);
+});
+
+test('admin action buttons share one height and baseline', () => {
+  const css = readFileSync(new URL('../src/components/about/about-admin.css', import.meta.url), 'utf8');
+  assert.match(css, /\.about-admin-actions\{[^}]*align-items:center/);
+  assert.match(css, /\.about-admin-actions \.product-form fieldset\{margin:0\}/);
+});
+
+test('the favicon files keep a transparent background', () => {
+  const png = readFileSync(new URL('../src/app/icon.png', import.meta.url));
+  assert.equal(png[25], 6, 'icon.png must be RGBA (PNG colour type 6)');
+  assert.ok(readFileSync(new URL('../src/app/favicon.ico', import.meta.url)).length > 100);
+});

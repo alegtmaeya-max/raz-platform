@@ -1,9 +1,12 @@
 /* «تعرّف على راز»: the public library of PDF files and its reader. Same palette as the rest of the public site (see public-shell.css). */
-.about-hero{background:#0c2b38;border-radius:0 0 40px 40px;padding-block:2rem 4.5rem;color:#fff}
+.about-hero{background:#0c2b38;border-radius:0 0 40px 40px;padding-block:3.25rem 4.5rem;color:#fff}
 .about-hero h1{font-size:clamp(2rem,5vw,3rem);line-height:1.3;color:#fff;margin:0 0 .6rem}
 .about-hero p{margin:0;max-inline-size:34rem;font-size:1.1rem;line-height:1.7;color:#c4dde6}
 .about-library{padding-block-end:var(--space-5,3rem)}
 .about-library>.container{margin-block-start:-2.2rem;position:relative}
+/* Without tabs there is nothing white to bridge the hero, and the dark featured card would melt into it, so it starts below the hero instead. */
+.about-library-plain>.container{margin-block-start:1.5rem}
+.about-library-plain .about-panel{margin-block-start:0}
 
 /* Tabs: a white pill that overlaps the hero. */
 .about-tabs{display:inline-flex;flex-wrap:wrap;gap:.25rem;padding:.4rem;border-radius:999px;background:#fff;box-shadow:0 12px 30px #0c2b3822}
@@ -103,7 +106,8 @@ html.about-reading{overflow:hidden}
   .about-fan{inline-size:100%;block-size:220px}
 }
 @media(max-width:700px){
-  .about-hero{border-radius:0 0 28px 28px;padding-block-end:4rem}
+  .about-hero{border-radius:0 0 28px 28px;padding-block:2.5rem 4rem}
+  .about-library-plain>.container{margin-block-start:1.25rem}
   .about-grid{grid-template-columns:minmax(0,1fr)}
   .about-tabs{display:flex;overflow-x:auto;flex-wrap:nowrap;border-radius:28px}
   .about-tabs button{flex:none}

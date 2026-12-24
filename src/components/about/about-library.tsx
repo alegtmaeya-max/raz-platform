@@ -52,7 +52,7 @@ export function AboutLibrary({ docs, initialId }: { docs: AboutDocument[]; initi
     document.getElementById(`about-tab-${next.id}`)?.focus();
   }
 
-  return <div className="about-library">
+  return <div className={tabs.length > 2 ? 'about-library' : 'about-library about-library-plain'}>
     <div className="container">
       {tabs.length > 2 && <div className="about-tabs" role="tablist" aria-label="أنواع الملفات">
         {tabs.map((t, index) => <button key={t.id} id={`about-tab-${t.id}`} type="button" role="tab" aria-selected={tab === t.id} aria-controls="about-panel" tabIndex={tab === t.id ? 0 : -1}
